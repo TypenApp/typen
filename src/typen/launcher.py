@@ -154,7 +154,8 @@ def runtime_report() -> str:
         try:
             for module in modules:
                 importlib.import_module(module)
-        except Exception:  # noqa: S112 - a missing native library raises OSError, not ImportError
+        except Exception as exc:  # a missing native library raises OSError, not ImportError
+            print(f"runtime {label} unavailable: {type(exc).__name__}: {exc}", file=sys.stderr)
             continue
         present.append(label)
     return ",".join(present) or "none"
