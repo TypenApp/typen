@@ -51,6 +51,15 @@ def test_script_prints_the_section() -> None:
     assert out == release_notes(APP_VERSION, CHANGELOG)
 
 
+def test_bundled_lexicon_is_versioned_like_the_pipeline_builds_it() -> None:
+    from pipeline.ingest import RawCorpusDataset
+
+    manifest = json.loads((ROOT / "resources" / "en_base" / "manifest.json").read_text(encoding="utf-8"))
+    assert SEMVER.match(manifest["version"]), manifest["version"]
+    assert manifest["version"] == RawCorpusDataset().version
+    assert manifest["released_at"] == RawCorpusDataset().released_at
+
+
 def test_every_packaged_version_matches_app_version() -> None:
     pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     assert pyproject["project"]["version"] == APP_VERSION

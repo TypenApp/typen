@@ -5,7 +5,7 @@ and perpetual usage vs. 12-month update entitlement verification.
 
 from datetime import UTC, datetime
 
-APP_VERSION: str = "3.0.0"
+APP_VERSION: str = "3.0.1"
 BINARY_SCHEMA_VERSION: int = 2
 
 # Baked in at build time; used offline by update_entitlement.py to verify that

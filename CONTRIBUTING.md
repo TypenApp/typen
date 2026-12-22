@@ -111,6 +111,9 @@ Typen uses [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`, tagge
 - **MINOR**: new features and improvements that need no action.
 - **PATCH**: bug fixes only.
 
+The bundled word list (`resources/en_base/manifest.json`, built by `pipeline/ingest.py`) has its own
+`MAJOR.MINOR.PATCH` version on the same rules: bump it whenever the lexicon is rebuilt with different content.
+
 [CHANGELOG.md](CHANGELOG.md) says what each release actually changes for users, in plain language rather
 than commit subjects. To cut a release:
 
