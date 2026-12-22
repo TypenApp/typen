@@ -28,8 +28,8 @@ class RawWordEntry:
 class RawCorpusDataset:
     """Complete structured language intelligence dataset ready for validation & compilation."""
 
-    version: str = "2.0.0"
-    released_at: str = "2026-11-14T00:00:00Z"
+    version: str = "2.1.0"
+    released_at: str = "2026-12-22T00:00:00Z"
     words: dict[str, RawWordEntry] = field(default_factory=dict)
     direct_typos: dict[str, tuple[str, float]] = field(default_factory=dict)
     bigrams: list[tuple[str, str, float]] = field(default_factory=list)
@@ -39,7 +39,7 @@ class RawCorpusDataset:
     domain_packs: dict[str, dict[str, object]] = field(default_factory=dict)
 
 
-def build_master_english_dataset(version: str = "2.0.0") -> RawCorpusDataset:
+def build_master_english_dataset(version: str = "2.1.0") -> RawCorpusDataset:
     """
     Construct the curated master English language dataset including:
     - Core high/medium/low frequency English vocabulary

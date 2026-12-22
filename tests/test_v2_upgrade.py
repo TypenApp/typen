@@ -45,10 +45,10 @@ def resource_manager() -> ResourceManager:
 
 def test_v2_version_and_full_lexicon_scale(resource_manager: ResourceManager) -> None:
     """Verify Typen V2.1 version numbers and >400,000 word lexicon scale."""
-    assert APP_VERSION == "3.0.0"
+    assert APP_VERSION == "3.0.1"
     assert BINARY_SCHEMA_VERSION == 2
     bundle = resource_manager.active_bundle
-    assert bundle.version == "2.0.0"
+    assert bundle.version == "2.1.0"
     assert bundle.schema_version == 2
     assert bundle.lexicon.word_count > 400_000
 

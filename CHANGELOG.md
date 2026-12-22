@@ -14,6 +14,13 @@ Each release is tagged `vMAJOR.MINOR.PATCH` and published on
 Releases up to 2.1.0 were published as `-beta` pre-releases; from 3.0.0 on, every release is a plain
 `MAJOR.MINOR.PATCH` version.
 
+## [3.0.1] - 2026-12-22
+
+- The built-in word list that shipped with 3.0.0 is now correctly versioned **2.1.0**. It was rebuilt for
+  3.0.0 (new vocabulary packs, proper nouns, the new prediction index) but still said 2.0.0, so word-list
+  updates could have treated it as older than it is. Nothing else changes.
+- The macOS build is still not included; Windows and Linux only.
+
 ## [3.0.0] - 2026-12-22
 
 A big release: Typen is smarter at the words you type, learns what you mean as you write, can read your
@@ -178,6 +185,7 @@ product finishes its move from the old name, AutoCorrect, to Typen, so it is a m
 - macOS and Linux support, with a status indicator for the keyboard hook.
 - Many accuracy improvements to candidate ranking, scoring, grammar and punctuation.
 
+[3.0.1]: https://github.com/TypenApp/typen/releases/tag/v3.0.1
 [3.0.0]: https://github.com/TypenApp/typen/releases/tag/v3.0.0
 [2.1.0]: https://github.com/TypenApp/typen/releases/tag/v2.1.0-beta.1
 [2.0.1]: https://github.com/TypenApp/typen/releases/tag/v2.0.1-beta.1

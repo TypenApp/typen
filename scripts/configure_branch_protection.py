@@ -14,7 +14,7 @@ Policy applied to the default branch (and `master` on `typen`):
 | Block force pushes              | ON                                              |
 | Restrict deletions              | ON                                              |
 | Require signed commits          | Optional (off by default; `--require-signatures`)|
-| Bypass list                     | Organisation owners + repository Admin role     |
+| Bypass list                     | Org owners + repo Admin role (+ deploy keys on typen) |
 
 Usage:
     python scripts/configure_branch_protection.py [--org TypenApp] [--require-signatures] [--dry-run]
@@ -40,8 +40,10 @@ REPOSITORY_ADMIN_ROLE_ID = 5
 # Note: workflows running with GITHUB_TOKEN cannot be given bypass (GitHub rejects
 # the Actions app as a bypass actor: "must be part of the ruleset source or
 # owner organization"). The release workflow therefore commits the merged
-# release manifest to the site's source repository over a deploy key
-# (`SITE_DEPLOY_KEY` / `SITE_REPO` on TypenApp/typen), not to this branch.
+# release manifest over a write deploy key (`SITE_DEPLOY_KEY`; SITE_REPO is
+# TypenApp/typen itself), so deploy keys bypass the ruleset on that repository.
+# This needs deploy keys enabled for the organisation's repositories.
+DEPLOY_KEY_BYPASS_REPOS = {"typen"}
 
 # Required status-check contexts are the GitHub Actions *job names* from each
 # repository's `.github/workflows/ci.yml`. `.github` has no CI, so it gets no
@@ -126,6 +128,8 @@ def build_ruleset(repo_name: str, *, require_signatures: bool = False) -> dict[s
         {"actor_id": 1, "actor_type": "OrganizationAdmin", "bypass_mode": "always"},
         {"actor_id": REPOSITORY_ADMIN_ROLE_ID, "actor_type": "RepositoryRole", "bypass_mode": "always"},
     ]
+    if repo_name in DEPLOY_KEY_BYPASS_REPOS:
+        bypass_actors.append({"actor_id": None, "actor_type": "DeployKey", "bypass_mode": "always"})
     return {
         "name": RULESET_NAME,
         "target": "branch",
