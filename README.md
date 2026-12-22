@@ -16,29 +16,29 @@ trials or licence keys: every feature is available to everyone.
 
 Typen is organised under [`github.com/TypenApp`](https://github.com/TypenApp) across focused repositories:
 
-| Repository | Purpose |
-| --- | --- |
-| [`TypenApp/typen`](https://github.com/TypenApp/typen) | Main desktop application, OS keyboard hooks, Settings UI, packaging and public website |
-| [`TypenApp/language-data`](https://github.com/TypenApp/language-data) | Global English lexicon pipeline, confusion sets, domain vocabulary packs and held-out quality corpus |
+| Repository                                                                | Purpose                                                                                              |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| [`TypenApp/typen`](https://github.com/TypenApp/typen)                     | Main desktop application, OS keyboard hooks, Settings UI, packaging and public website               |
+| [`TypenApp/language-data`](https://github.com/TypenApp/language-data)     | Global English lexicon pipeline, confusion sets, domain vocabulary packs and held-out quality corpus |
 | [`TypenApp/model-resources`](https://github.com/TypenApp/model-resources) | Optional Layer 2 on-device ONNX / GGUF grammar & rewrite model descriptors and Ed25519 signing tools |
-| [`TypenApp/docs`](https://github.com/TypenApp/docs) | Product documentation, architecture guides and CLI reference |
+| [`TypenApp/docs`](https://github.com/TypenApp/docs)                       | Product documentation, architecture guides and CLI reference                                         |
 
 ## Repository layout
 
-| Path | What it is |
-| --- | --- |
-| `src/typen/core` | Spelling, joined-word splitter, confusion-set, punctuation & capitalisation engine (Layer 1) |
-| `src/typen/intelligence` | Zero-copy mmap readers for the V2 binary lexicon artifacts + `AdaptivePersonalLM` prefix trie |
-| `src/typen/input` | `InputSessionManager` keystroke automaton, suffix-diff planner, boundary history stack, undo ledger |
-| `src/typen/adapters` | OS adapters: Win32 LL hook, inline ghost placeholder overlay, Quartz event tap, X11 XRecord/XTest, IBus engine |
-| `src/typen/daemon` | Background service, focus monitor, tray, login-startup registration |
-| `src/typen/licensing` | Always-allowed entitlement seam + the Ed25519 public key that verifies signed updates |
-| `src/typen/ipc` | Authenticated local IPC (Named Pipe / Unix socket) between daemon and Settings |
-| `src/typen/ui` | Settings controller + QML (PySide6) and native fallback windows |
-| `pipeline/` | Lexicon V2 build pipeline, regression runner, manifest merger |
-| `packaging/` | PyInstaller spec, Inno Setup script, macOS/Linux build scripts, plists |
-| `resources/en_base` | Compiled V2 binary language bundle shipped with the app (464,269 words, lexicon v2) |
-| `site/` | Next.js public site (Vercel) |
+| Path                     | What it is                                                                                                     |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `src/typen/core`         | Spelling, joined-word splitter, confusion-set, punctuation & capitalisation engine (Layer 1)                   |
+| `src/typen/intelligence` | Zero-copy mmap readers for the V2 binary lexicon artifacts + `AdaptivePersonalLM` prefix trie                  |
+| `src/typen/input`        | `InputSessionManager` keystroke automaton, suffix-diff planner, boundary history stack, undo ledger            |
+| `src/typen/adapters`     | OS adapters: Win32 LL hook, inline ghost placeholder overlay, Quartz event tap, X11 XRecord/XTest, IBus engine |
+| `src/typen/daemon`       | Background service, focus monitor, tray, login-startup registration                                            |
+| `src/typen/licensing`    | Always-allowed entitlement seam + the Ed25519 public key that verifies signed updates                          |
+| `src/typen/ipc`          | Authenticated local IPC (Named Pipe / Unix socket) between daemon and Settings                                 |
+| `src/typen/ui`           | Settings controller + QML (PySide6) and native fallback windows                                                |
+| `pipeline/`              | Lexicon V2 build pipeline, regression runner, manifest merger                                                  |
+| `packaging/`             | PyInstaller spec, Inno Setup script, macOS/Linux build scripts, plists                                         |
+| `resources/en_base`      | Compiled V2 binary language bundle shipped with the app (464,269 words, lexicon v2)                            |
+| `site/`                  | Next.js public site (Vercel)                                                                                   |
 
 The packaged executable is `typen.exe` (`typen` on macOS and Linux). Everything a user sees says Typen.
 
@@ -62,12 +62,12 @@ only ever raised.
 
 ### Per-platform notes
 
-| | Hook | Injection | Permissions / requirements |
-| --- | --- | --- | --- |
-| Windows | `WH_KEYBOARD_LL` + `WH_MOUSE_LL` | `SendInput` (`KEYEVENTF_UNICODE`) | none |
-| macOS | `CGEventTapCreate` (session tap) | `CGEventPost` Unicode events | Input Monitoring + Accessibility (TCC) |
-| Linux / X11 | XRecord (passive) | XTest, with spare-keycode remap for off-keymap glyphs | `RECORD` and `XTEST` server extensions |
-| Linux / Wayland | IBus engine (`--ibus`) | `delete_surrounding_text` + `commit_text` | `ibus`, `python3-gi`, `gir1.2-ibus-1.0` |
+|                 | Hook                             | Injection                                             | Permissions / requirements              |
+| --------------- | -------------------------------- | ----------------------------------------------------- | --------------------------------------- |
+| Windows         | `WH_KEYBOARD_LL` + `WH_MOUSE_LL` | `SendInput` (`KEYEVENTF_UNICODE`)                     | none                                    |
+| macOS           | `CGEventTapCreate` (session tap) | `CGEventPost` Unicode events                          | Input Monitoring + Accessibility (TCC)  |
+| Linux / X11     | XRecord (passive)                | XTest, with spare-keycode remap for off-keymap glyphs | `RECORD` and `XTEST` server extensions  |
+| Linux / Wayland | IBus engine (`--ibus`)           | `delete_surrounding_text` + `commit_text`             | `ibus`, `python3-gi`, `gir1.2-ibus-1.0` |
 
 The daemon picks the backend at start (`daemon/app.py::_install_platform_hook`) and exposes
 the result as `hook_status` over IPC; the tray and Settings show the remediation when a
@@ -87,6 +87,7 @@ machine (`~/.typen_signing/`, never in this repository).
 ```powershell
 pwsh packaging/build_windows_beta.ps1                     # Typen-3.0.0-win64-setup.exe + portable .zip
 ```
+
 ```bash
 packaging/build_macos_beta.sh                             # Typen-3.0.0-macos-*.dmg + .zip (signs/notarises if AC_SIGN_IDENTITY / AC_NOTARY_* set)
 packaging/build_linux_beta.sh                             # tar.gz + AppImage + .deb (minisign if AC_MINISIGN_KEY set)
@@ -121,15 +122,15 @@ runs the engine at the same commit as the site. Locally, `next dev` proxies the 
 
 Code signing is environment-gated and off by default:
 
-| Platform | Variables | Without them |
-| --- | --- | --- |
-| Windows | `AC_WIN_SIGN_PFX` (+`_PASSWORD`) or `AC_WIN_SIGN_SHA1`, `AC_WIN_SIGN_TIMESTAMP` | unsigned; SmartScreen warns |
-| macOS | `AC_SIGN_IDENTITY`, `AC_NOTARY_KEYCHAIN_PROFILE` or `AC_NOTARY_APPLE_ID`/`_TEAM_ID`/`_PASSWORD` | ad-hoc signed; Gatekeeper warns |
-| Linux | `AC_MINISIGN_KEY` | unsigned (SHA-256 only) |
+| Platform | Variables                                                                                       | Without them                    |
+| -------- | ----------------------------------------------------------------------------------------------- | ------------------------------- |
+| Windows  | `AC_WIN_SIGN_PFX` (+`_PASSWORD`) or `AC_WIN_SIGN_SHA1`, `AC_WIN_SIGN_TIMESTAMP`                 | unsigned; SmartScreen warns     |
+| macOS    | `AC_SIGN_IDENTITY`, `AC_NOTARY_KEYCHAIN_PROFILE` or `AC_NOTARY_APPLE_ID`/`_TEAM_ID`/`_PASSWORD` | ad-hoc signed; Gatekeeper warns |
+| Linux    | `AC_MINISIGN_KEY`                                                                               | unsigned (SHA-256 only)         |
 
 ## Supporting the project
 
-Typen has no paid tier and never will. If it saves you time, consider a donation at
+Typen has no paid tier and never will. If it saves you time and enhances your typing experience, consider a donation at
 <https://github.com/sponsors/TypenApp>. Bug reports and pull requests are equally welcome.
 
 ## Licence

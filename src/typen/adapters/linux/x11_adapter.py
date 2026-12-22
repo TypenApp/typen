@@ -268,7 +268,7 @@ class X11TextInjector:
         mapping = disp.get_keyboard_mapping(min_kc, max_kc - min_kc + 1)
         for offset, syms in enumerate(mapping):
             if all(s == 0 for s in syms):
-                self._spare_keycode = min_kc + offset
+                self._spare_keycode = int(min_kc + offset)
                 return self._spare_keycode
         return None
 

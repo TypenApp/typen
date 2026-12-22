@@ -261,7 +261,7 @@ class OsVoiceEngine:
         except ImportError as exc:
             raise SpeechUnavailable("Windows speech needs comtypes.") from exc
         try:
-            comtypes.CoInitialize()
+            comtypes.CoInitialize()  # type: ignore[no-untyped-call]
         except Exception:
             pass
         try:
