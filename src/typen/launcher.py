@@ -155,6 +155,11 @@ def runtime_report() -> str:
             for module in modules:
                 importlib.import_module(module)
         except Exception as exc:  # a missing native library raises OSError, not ImportError
+            if type(exc).__name__ == "PortAudioError":
+                # PortAudio itself loaded; this machine (e.g. a headless build server) has no sound server.
+                print(f"runtime {label}: no audio output here ({exc})", file=sys.stderr)
+                present.append(label)
+                continue
             print(f"runtime {label} unavailable: {type(exc).__name__}: {exc}", file=sys.stderr)
             continue
         present.append(label)
