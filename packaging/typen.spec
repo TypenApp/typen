@@ -106,6 +106,22 @@ for _pkg in bundled_runtimes:
     runtime_datas += _d
     runtime_binaries += _b
     hidden += [_pkg, *_h]
+runtime_hooks: list = []
+if IS_LINUX and "sounddevice" in bundled_runtimes:
+    # sounddevice ships PortAudio only for Windows and macOS; on Linux it asks the system,
+    # so bundle the build host's libportaudio and point sounddevice at it (rth_portaudio).
+    import glob  # noqa: E402
+
+    _portaudio = sorted(
+        path
+        for pattern in ("/usr/lib/*-linux-gnu/libportaudio.so.2*", "/usr/lib64/libportaudio.so.2*",
+                        "/usr/lib/libportaudio.so.2*")
+        for path in glob.glob(pattern)
+    )
+    if not _portaudio:
+        raise SystemExit("libportaudio2 is not installed on the build host (apt install libportaudio2)")
+    runtime_binaries.append((_portaudio[0], "."))
+    runtime_hooks.append(str(packaging_dir / "rth_portaudio.py"))
 print(f"bundled on-device runtimes: {', '.join(bundled_runtimes) or 'none'}")
 if HAS_PYSIDE6:
     hidden += [
@@ -217,7 +233,7 @@ a = Analysis(
     hiddenimports=hidden,
     hookspath=[],
     hooksconfig={},
-    runtime_hooks=[],
+    runtime_hooks=runtime_hooks,
     excludes=excludes,
     win_no_prefer_redirects=False,
     win_private_assemblies=False,

@@ -14,7 +14,18 @@ Each release is tagged `vMAJOR.MINOR.PATCH` and published on
 Releases up to 2.1.0 were published as `-beta` pre-releases; from 3.0.0 on, every release is a plain
 `MAJOR.MINOR.PATCH` version.
 
+## [3.0.3] - 2026-12-23
+
+- **Linux: the grammar model and natural voice now ship in the AppImage and `.deb`.** The 3.0.2 Linux build
+  did not publish, so this is the first Linux release with them. Typen now carries its own copy of PortAudio,
+  the library that plays the natural voice, so it no longer depends on `libportaudio2` being installed.
+- Windows: no changes from 3.0.2 apart from the version number.
+- The macOS build is still not included.
+
 ## [3.0.2] - 2026-12-23
+
+Windows only: the Linux build failed its pre-release check and was not published (see 3.0.3).
+
 
 - **The grammar model and the natural Kokoro voice now work in the downloadable app.** The 3.0.0 and 3.0.1
   installers left out the engines they run on, so downloading either model ended in "failed" or "runtime
@@ -25,10 +36,6 @@ Releases up to 2.1.0 were published as `-beta` pre-releases; from 3.0.0 on, ever
   from source.
 - The app is larger as a result: about 300 MB installed.
 - Larger language models (llama.cpp) are still not included in the downloadable app.
-- On Linux, the natural voice uses the system's PortAudio library (`libportaudio2`, which the `.deb` now
-  recommends).
-- The macOS build is still not included; Windows and Linux only.
-
 ## [3.0.1] - 2026-12-22
 
 - The built-in word list that shipped with 3.0.0 is now correctly versioned **2.1.0**. It was rebuilt for
@@ -200,6 +207,7 @@ product finishes its move from the old name, AutoCorrect, to Typen, so it is a m
 - macOS and Linux support, with a status indicator for the keyboard hook.
 - Many accuracy improvements to candidate ranking, scoring, grammar and punctuation.
 
+[3.0.3]: https://github.com/TypenApp/typen/releases/tag/v3.0.3
 [3.0.2]: https://github.com/TypenApp/typen/releases/tag/v3.0.2
 [3.0.1]: https://github.com/TypenApp/typen/releases/tag/v3.0.1
 [3.0.0]: https://github.com/TypenApp/typen/releases/tag/v3.0.0

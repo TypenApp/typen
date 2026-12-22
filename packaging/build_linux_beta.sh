@@ -157,7 +157,7 @@ Depends: libc6 (>= 2.31), libx11-6, libxtst6, libxext6
 Replaces: autocorrect-desktop
 Conflicts: autocorrect-desktop
 Breaks: autocorrect-desktop
-Recommends: ibus, python3-gi, gir1.2-ibus-1.0, gnome-shell-extension-appindicator | libayatana-appindicator3-1, libportaudio2
+Recommends: ibus, python3-gi, gir1.2-ibus-1.0, gnome-shell-extension-appindicator | libayatana-appindicator3-1
 Homepage: https://typen.org
 Description: System-wide offline autocorrect and writing assistant
  Corrects spelling, contextual confusions, punctuation and capitalisation as
