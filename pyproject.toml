@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "typen"
-version = "3.0.1"
+version = "3.0.2"
 description = "Typen: offline-first, system-wide desktop autocorrect and writing assistant"
 readme = "README.md"
 requires-python = ">=3.11"

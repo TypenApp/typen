@@ -137,6 +137,29 @@ def _run_settings(data_dir: Path, screen: str | None = None) -> int:
     return settings_main(argv)
 
 
+_RUNTIME_MODULES: dict[str, tuple[str, ...]] = {
+    "onnx": ("onnxruntime", "tokenizers"),
+    "kokoro": ("kokoro_onnx",),
+    "audio": ("sounddevice",),
+    "llama.cpp": ("llama_cpp",),
+}
+
+
+def runtime_report() -> str:
+    """Which on-device runtimes really import here (packaged builds must ship onnx, kokoro and audio)."""
+    import importlib
+
+    present = []
+    for label, modules in _RUNTIME_MODULES.items():
+        try:
+            for module in modules:
+                importlib.import_module(module)
+        except Exception:  # noqa: S112 - a missing native library raises OSError, not ImportError
+            continue
+        present.append(label)
+    return ",".join(present) or "none"
+
+
 def _run_headless_check(data_dir: Path) -> int:
     from typen.daemon.app import TypenDaemon
 
@@ -147,6 +170,7 @@ def _run_headless_check(data_dir: Path) -> int:
         print(
             f"{APP_DISPLAY_NAME} {VERSION_LABEL} OK | "
             f"resources={bundle.bundle_dir} (v{bundle.version}, lexicon v{bundle.schema_version}, schema {bundle.schema_version}) | "
+            f"runtimes={runtime_report()} | "
             f"entitlement={snapshot.status_message}"
         )
     finally:

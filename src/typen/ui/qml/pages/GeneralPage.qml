@@ -109,7 +109,9 @@ Page {
         }
         Body {
             visible: speechCard.kState === "installed" && speechCard.kokoro.runtime === false
-            text: "The natural voice needs the optional speech runtime (pip install \"typen[speech]\"). Until then Typen uses your system voice."
+            text: speechCard.kokoro.packaged
+                ? "This copy of Typen doesn't include the natural-voice runtime, so it uses your system voice. Updating Typen adds it."
+                : "The natural voice needs the optional speech runtime (pip install \"typen[speech]\"). Until then Typen uses your system voice."
             color: Theme.proof
             font.pixelSize: Theme.fsSmall
             wrapMode: Text.WordWrap

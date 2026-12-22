@@ -101,7 +101,7 @@ python -c "import PyInstaller" 2>$null
 if ($LASTEXITCODE -ne 0) { python -m pip install --quiet pyinstaller }
 # The Settings window is PySide6/QML; without it the frozen app would ship the tkinter fallback.
 python -c "import PySide6.QtQml, comtypes" 2>$null
-if ($LASTEXITCODE -ne 0) { python -m pip install --quiet -e ".[ui]" "comtypes>=1.4.0" }
+if ($LASTEXITCODE -ne 0) { python -m pip install --quiet -e ".[ui,local-ai,speech]" "comtypes>=1.4.0" }
 
 # 1. Icon
 python (Join-Path $PSScriptRoot "make_icon.py")
@@ -130,6 +130,10 @@ Write-Host "    $($ver.Trim())"
 $check = & $Exe --headless-check --data-dir $SmokeData 2>&1 | Out-String
 Write-Host "    $($check.Trim())"
 if ($check -notmatch "OK") { throw "Frozen executable failed --headless-check" }
+# The grammar model and the natural voice must work out of the box in a released app.
+foreach ($rt in "onnx", "kokoro", "audio") {
+    if ($check -notmatch "runtimes=[^|]*\b$rt\b") { throw "Frozen executable is missing the $rt runtime (install the local-ai and speech extras before building)" }
+}
 # The Settings window must come up as the QML UI, not the tkinter fallback: start it on the
 # offscreen Qt platform, give it a few seconds, and fail if it died or logged the fallback.
 $env:QT_QPA_PLATFORM = "offscreen"

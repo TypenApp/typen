@@ -70,6 +70,10 @@ SMOKE="$(mktemp -d)/typen_beta_smoke"
 CHECK="$("$BIN" --headless-check --data-dir "$SMOKE" 2>&1 || true)"
 echo "    $CHECK"
 [[ "$CHECK" == *OK* ]] || { echo "Frozen binary failed --headless-check" >&2; exit 1; }
+# The grammar model and the natural voice must work out of the box in a released app.
+for rt in onnx kokoro audio; do
+  [[ "$CHECK" =~ runtimes=[^\|]*$rt ]] || { echo "Frozen binary is missing the $rt runtime (install the local-ai and speech extras before building)" >&2; exit 1; }
+done
 
 mkdir -p "$OUT"; rm -f "$OUT"/*."$PLATFORM".* "$OUT"/*.AppImage "$OUT"/*.deb "$OUT"/*.minisig
 
@@ -153,7 +157,7 @@ Depends: libc6 (>= 2.31), libx11-6, libxtst6, libxext6
 Replaces: autocorrect-desktop
 Conflicts: autocorrect-desktop
 Breaks: autocorrect-desktop
-Recommends: ibus, python3-gi, gir1.2-ibus-1.0, gnome-shell-extension-appindicator | libayatana-appindicator3-1
+Recommends: ibus, python3-gi, gir1.2-ibus-1.0, gnome-shell-extension-appindicator | libayatana-appindicator3-1, libportaudio2
 Homepage: https://typen.org
 Description: System-wide offline autocorrect and writing assistant
  Corrects spelling, contextual confusions, punctuation and capitalisation as
