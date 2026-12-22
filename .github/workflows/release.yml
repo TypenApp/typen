@@ -111,6 +111,9 @@ jobs:
 
   macos:
     needs: prepare
+    # Repository variable SKIP_MACOS=true leaves macOS out of a release (for example when
+    # GitHub has no macOS runner available); the publish job then ships the other platforms.
+    if: vars.SKIP_MACOS != 'true'
     runs-on: macos-latest
     env:
       CHANNEL: ${{ needs.prepare.outputs.channel }}
