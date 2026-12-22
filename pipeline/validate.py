@@ -8,8 +8,8 @@ from __future__ import annotations
 import unicodedata
 from dataclasses import dataclass, field
 
-from autocorrect.intelligence.schema import MorphFlag
 from pipeline.ingest import RawCorpusDataset
+from typen.intelligence.schema import MorphFlag
 
 
 @dataclass(slots=True)

@@ -39,6 +39,8 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
+from typen.intelligence.schema import RegionFlag
+
 # ESDB source text database (wordlist database, v2 branch of en-wl/wordlist).
 ESDB_SCOWL_PRE_URL = "https://raw.githubusercontent.com/en-wl/wordlist/v2/data/scowl-pre.txt"
 ESDB_FILENAME = "scowl-pre.txt"
@@ -87,9 +89,40 @@ class ExternalWord:
     dialects: str = ""  # raw ESDB variant tags ("A Z", "B C D", ...) when present
 
 
+def region_flags_from_dialects(dialects: str) -> RegionFlag:
+    """
+    Convert ESDB variant marks ("A Z", "B C D", "A Cv DV", "_") to a `RegionFlag` mask.
+
+    A=American -> en-US, B=British -> en-GB (+ CA/AU, which share British spelling), C=Canadian,
+    D=Australian; a trailing `v` marks a secondary variant that is still accepted in that region.
+    Z (British -ize) alone means en-GB; next to A it adds nothing, because the `uk_ize_spelling`
+    feature handles -ize for UK users. No marks, or `_`, mean the form is universal.
+    """
+    tokens = dialects.split()
+    if not tokens:
+        return RegionFlag.UNIVERSAL
+    flags = RegionFlag.NONE
+    for token in tokens:
+        base = token[:1]
+        if base == "_":
+            return RegionFlag.UNIVERSAL
+        if base == "A":
+            flags |= RegionFlag.EN_US
+        elif base == "B":
+            flags |= RegionFlag.EN_GB | RegionFlag.EN_CA | RegionFlag.EN_AU
+        elif base == "C":
+            flags |= RegionFlag.EN_CA
+        elif base == "D":
+            flags |= RegionFlag.EN_AU
+    if flags == RegionFlag.NONE:
+        flags = RegionFlag.EN_GB if any(t.startswith("Z") for t in tokens) else RegionFlag.UNIVERSAL
+    return flags
+
+
 def external_data_enabled() -> bool:
     """Allow fully offline/reproducible pipeline runs to skip external data."""
-    return os.environ.get("AUTOCORRECT_EXTERNAL_LEXICON", "1") != "0"
+    value = os.environ.get("TYPEN_EXTERNAL_LEXICON", os.environ.get("AUTOCORRECT_EXTERNAL_LEXICON", "1"))
+    return value != "0"
 
 
 def ensure_esdb_downloaded(cache_dir: Path = EXTERNAL_DATA_DIR) -> Path:
@@ -99,7 +132,7 @@ def ensure_esdb_downloaded(cache_dir: Path = EXTERNAL_DATA_DIR) -> Path:
     if dest.exists() and dest.stat().st_size > 1_000_000:
         return dest
     request = urllib.request.Request(
-        ESDB_SCOWL_PRE_URL, headers={"User-Agent": "AutoCorrect-LanguagePipeline/1.0"}
+        ESDB_SCOWL_PRE_URL, headers={"User-Agent": "Typen-LanguagePipeline/1.0"}
     )
     with urllib.request.urlopen(request, timeout=120) as response:  # noqa: S310 (fixed URL)
         data = response.read()
@@ -321,7 +354,7 @@ def ensure_english_words_json_downloaded(cache_dir: Path = EXTERNAL_DATA_DIR) ->
     if dest.exists() and dest.stat().st_size > 1_000_000:
         return dest
     request = urllib.request.Request(
-        ENGLISH_WORDS_JSON_URL, headers={"User-Agent": "AutoCorrect-LanguagePipeline/2.0"}
+        ENGLISH_WORDS_JSON_URL, headers={"User-Agent": "Typen-LanguagePipeline/2.0"}
     )
     with urllib.request.urlopen(request, timeout=120) as response:  # noqa: S310 (fixed URL)
         data = response.read()
@@ -412,7 +445,7 @@ def ensure_misspellings_downloaded(cache_dir: Path = EXTERNAL_DATA_DIR) -> Path:
     if dest.exists() and dest.stat().st_size > 50_000:
         return dest
     request = urllib.request.Request(
-        WIKIPEDIA_MISSPELLINGS_URL, headers={"User-Agent": "AutoCorrect-LanguagePipeline/1.0"}
+        WIKIPEDIA_MISSPELLINGS_URL, headers={"User-Agent": "Typen-LanguagePipeline/1.0"}
     )
     with urllib.request.urlopen(request, timeout=120) as response:  # noqa: S310 (fixed URL)
         data = response.read()
@@ -420,6 +453,105 @@ def ensure_misspellings_downloaded(cache_dir: Path = EXTERNAL_DATA_DIR) -> Path:
     tmp.write_bytes(data)
     tmp.replace(dest)
     return dest
+
+
+# ---------------------------------------------------------------------------
+# Real n-gram corpora for the prediction forward index
+# ---------------------------------------------------------------------------
+# * Peter Norvig's `count_2w.txt` (top ~286k word bigrams from a web-scale corpus, MIT).
+# * The Brown corpus (1M words of running prose, via nltk_data) for trigram continuations.
+# Both are cached under `data/external`; when offline and not cached the pipeline simply
+# builds the forward index from the curated n-grams alone.
+NORVIG_BIGRAMS_URL = "https://norvig.com/ngrams/count_2w.txt"
+NORVIG_BIGRAMS_FILENAME = "norvig-count_2w.txt"
+BROWN_URL = "https://raw.githubusercontent.com/nltk/nltk_data/gh-pages/packages/corpora/brown.zip"
+BROWN_FILENAME = "nltk-brown.zip"
+
+
+def _download_cached(url: str, dest: Path, min_bytes: int) -> Path:
+    if dest.exists() and dest.stat().st_size > min_bytes:
+        return dest
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    request = urllib.request.Request(url, headers={"User-Agent": "Typen-LanguagePipeline/2.0"})
+    with urllib.request.urlopen(request, timeout=120) as response:  # noqa: S310 (fixed URL)
+        data = response.read()
+    tmp = dest.with_suffix(".tmp")
+    tmp.write_bytes(data)
+    tmp.replace(dest)
+    return dest
+
+
+def ensure_bigram_corpus_downloaded(cache_dir: Path = EXTERNAL_DATA_DIR) -> Path:
+    return _download_cached(NORVIG_BIGRAMS_URL, cache_dir / NORVIG_BIGRAMS_FILENAME, 1_000_000)
+
+
+def ensure_brown_downloaded(cache_dir: Path = EXTERNAL_DATA_DIR) -> Path:
+    return _download_cached(BROWN_URL, cache_dir / BROWN_FILENAME, 1_000_000)
+
+
+_ALPHA_TOKEN_RE = re.compile(r"[a-z]+(?:'[a-z]+)?")
+
+
+def load_web_bigrams(cache_dir: Path = EXTERNAL_DATA_DIR) -> dict[tuple[str, str], int]:
+    """Case-folded {(w1, w2): count} from the web bigram corpus, or {} when unavailable."""
+    if not external_data_enabled():
+        return {}
+    try:
+        path = ensure_bigram_corpus_downloaded(cache_dir)
+    except Exception:
+        return {}
+    out: dict[tuple[str, str], int] = {}
+    with open(path, encoding="utf-8", errors="replace") as handle:
+        for line in handle:
+            pair, _, count = line.rstrip("\n").partition("\t")
+            parts = pair.split(" ")
+            if len(parts) != 2 or not count.isdigit():
+                continue
+            w1, w2 = parts[0].lower(), parts[1].lower()
+            if not (_ALPHA_TOKEN_RE.fullmatch(w1) and _ALPHA_TOKEN_RE.fullmatch(w2)):
+                continue
+            key = (w1, w2)
+            out[key] = out.get(key, 0) + int(count)
+    return out
+
+
+def load_brown_sentences(cache_dir: Path = EXTERNAL_DATA_DIR) -> list[list[str]]:
+    """Tokenised, lower-cased sentences of the Brown corpus, or [] when unavailable."""
+    if not external_data_enabled():
+        return []
+    try:
+        path = ensure_brown_downloaded(cache_dir)
+    except Exception:
+        return []
+    import zipfile
+
+    sentences: list[list[str]] = []
+    with zipfile.ZipFile(path) as archive:
+        for name in archive.namelist():
+            base = name.rsplit("/", 1)[-1]
+            if not base.startswith("c") or base == "cats.txt" or base == "CONTENTS":
+                continue
+            text = archive.read(name).decode("utf-8", errors="replace")
+            for raw_line in text.splitlines():
+                tokens: list[str] = []
+                for item in raw_line.split():
+                    word, _, tag = item.rpartition("/")
+                    if not word:
+                        continue
+                    word = word.lower()
+                    if _ALPHA_TOKEN_RE.fullmatch(word):
+                        tokens.append(word)
+                    elif tag in {".", "?", "!"} and tokens:
+                        sentences.append(tokens)
+                        tokens = []
+                    else:
+                        # Punctuation/numerals break the n-gram window.
+                        if tokens:
+                            sentences.append(tokens)
+                        tokens = []
+                if tokens:
+                    sentences.append(tokens)
+    return sentences
 
 
 def parse_misspellings(text: str) -> dict[str, str]:

@@ -18,8 +18,8 @@ pipeline/data/external/*
 !pipeline/data/external/README.md
 
 dist/
-packaging/autocorrect.ico
-packaging/autocorrect.icns
+packaging/typen.ico
+packaging/typen.icns
 packaging/icons/
 *.exe
 *.msi

@@ -27,7 +27,7 @@ export const DOC_ARTICLES: DocArticle[] = [
     shortTitle: "Getting Started",
     category: "Foundation",
     summary:
-      "Install Typen on Windows (stable), macOS or Linux (public beta), understand the tray service and Settings window, grant the OS permissions each platform needs, and check that corrections are live.",
+      "Install Typen on Windows (stable), macOS (alpha) or Linux (public beta), understand the tray service and Settings window, grant the OS permissions each platform needs, and check that corrections are live.",
     readingTime: "5 min read",
     sections: [
       {
@@ -49,7 +49,7 @@ export const DOC_ARTICLES: DocArticle[] = [
         paragraphs: [
           "Windows is the stable platform: the build has been verified end to end on real machines. Download the installer (.exe) or portable (.zip) build from the Download page — every file is attached to the matching GitHub release — and compare its SHA-256 with the value shown there. The Windows build is not code-signed yet, so SmartScreen will show a warning on first run: choose More info, then Run anyway.",
           "The installer offers launch-at-login and creates Start menu shortcuts for the service and for Settings. After launch the Typen mark (a black tile with \"Aa_\" and a red squiggle; white on dark taskbars, grey while paused) appears in the system tray, and on the very first run the Settings window opens so you can see the service is live. The keyboard hook is only attached once the tray icon is on screen, so Pause and Quit are always reachable. Right-click the icon to pause, open Settings, or quit; launching the Start-menu entry again while the service is running opens Settings instead of a second copy. The portable build is a one-folder PyInstaller bundle: unzip it anywhere and run typen.exe.",
-          "On Windows, Typen uses SetWindowsHookExW (WH_KEYBOARD_LL) to observe keys and Raw Input (WM_INPUT) to notice mouse clicks, paired with atomic SendInput (KEYEVENTF_UNICODE) packets tagged with AUTOCORRECT_EXTRA_INFO_TAG so synthetic keystrokes are never re-evaluated. The hook callback does nothing but queue the event and return, so Typen can never hold up the system input chain; all correction work runs on a separate worker thread, and if that worker ever falls behind, the hook releases itself and the tray reports 'Not correcting' rather than slowing your machine down.",
+          "On Windows, Typen uses SetWindowsHookExW (WH_KEYBOARD_LL) to observe keys and Raw Input (WM_INPUT) to notice mouse clicks, paired with atomic SendInput (KEYEVENTF_UNICODE) packets tagged with TYPEN_EXTRA_INFO_TAG so synthetic keystrokes are never re-evaluated. The hook callback does nothing but queue the event and return, so Typen can never hold up the system input chain; all correction work runs on a separate worker thread, and if that worker ever falls behind, the hook releases itself and the tray reports 'Not correcting' rather than slowing your machine down.",
         ],
         codeBlock: {
           language: "powershell",
@@ -70,18 +70,18 @@ Get-FileHash .\\Typen-<version>-win64-setup.exe -Algorithm SHA256
       },
       {
         id: "macos-setup",
-        heading: "macOS 12+ Setup (Input Monitoring & Accessibility) — Beta",
+        heading: "macOS 12+ Setup (Input Monitoring & Accessibility) — Alpha",
         paragraphs: [
-          "The macOS build is in public beta: feature-complete, with less real-world mileage than the Windows build. Check the Downloads page for availability: the macOS build is listed there only once it has been published. Open the .dmg and drag Typen to /Applications. Because Typen listens to keystrokes through a Quartz Event Tap (CGEventTapCreate) and types corrections with CGEventPost, macOS requires two permissions: Input Monitoring (to read keys) and Accessibility (to inject replacements).",
+          "The macOS build is in alpha: it is built and packaged by the release pipeline but has not yet been tested on a real Mac, so expect rough edges and please report what you find. Check the Downloads page for availability: the macOS build is listed there only once it has been published. Open the .dmg and drag Typen to /Applications. Because Typen listens to keystrokes through a Quartz Event Tap (CGEventTapCreate) and types corrections with CGEventPost, macOS requires two permissions: Input Monitoring (to read keys) and Accessibility (to inject replacements).",
           "On first launch macOS shows both prompts. Approve them in System Settings -> Privacy & Security -> Input Monitoring and -> Accessibility, then relaunch. If a permission is missing, the menu-bar status reads 'Not correcting' with the exact step to fix it; the service keeps running so Settings remains available.",
-          "Every focus change checks IsSecureEventInputEnabled() and the focused element's AXSecureTextField role, so password prompts and Secure Keyboard Entry terminals are never read. Launch at login is a per-user LaunchAgent (~/Library/LaunchAgents/io.autocorrect.desktop.plist) that is loaded with launchctl immediately. Data lives in ~/Library/Application Support/Typen.",
+          "Every focus change checks IsSecureEventInputEnabled() and the focused element's AXSecureTextField role, so password prompts and Secure Keyboard Entry terminals are never read. Launch at login is a per-user LaunchAgent (~/Library/LaunchAgents/io.typen.desktop.plist) that is loaded with launchctl immediately. Data lives in ~/Library/Application Support/Typen.",
         ],
       },
       {
         id: "linux-setup",
         heading: "Linux Setup (X11 & Wayland via IBus) — Beta",
         paragraphs: [
-          "The Linux build is in public beta: feature-complete, with less real-world mileage than the Windows build. Check the Downloads page for availability: Linux artifacts (.deb, AppImage, portable tar.gz) are listed there only once they have been published, each with a minisign signature. Data lives in $XDG_DATA_HOME/autocorrect (default ~/.local/share/autocorrect) and launch at login uses an XDG autostart entry.",
+          "The Linux build is in public beta: feature-complete, but not yet tested on a real Linux machine, so please report what you find. Check the Downloads page for availability: Linux artifacts (.deb, AppImage, portable tar.gz) are listed there only once they have been published, each with a minisign signature. Data lives in $XDG_DATA_HOME/typen (default ~/.local/share/typen) and launch at login uses an XDG autostart entry.",
           "X11 sessions: the service uses the XRecord extension to observe keys and XTest to type corrections; window class and title (EWMH _NET_ACTIVE_WINDOW / WM_CLASS) identify password managers, polkit and keyring prompts, and terminals. Because XRecord observes keys after delivery, the delimiter you typed is deleted and re-typed together with the corrected word.",
           "Wayland sessions: compositors do not allow global key hooks, so the service reports 'Not correcting' and asks you to enable the IBus engine. Install ibus, python3-gi and gir1.2-ibus-1.0 (the .deb recommends them), then add 'English (Typen)' under Settings -> Keyboard -> Input Sources and switch to it. The engine receives IBUS_INPUT_PURPOSE_PASSWORD / PIN and the NO_SPELLCHECK hint from applications, so secure fields are never touched, and replaces text with delete_surrounding_text + commit_text.",
         ],
@@ -109,8 +109,8 @@ Get-FileHash .\\Typen-<version>-win64-setup.exe -Algorithm SHA256
         id: "logs-and-flags",
         heading: "Logs and Command-Line Flags",
         paragraphs: [
-          "Typen writes a rotating log (1 MB x 5 files) to <data dir>/logs/typen.log; the service's data directory is %USERPROFILE%\\.autocorrect_desktop on Windows, ~/Library/Application Support/Typen on macOS and ~/.local/share/typen on Linux. The log records hook installation, hotkey registration, health degradations and any unhandled exception, so it is the first thing to attach to a bug report. Set TYPEN_LOG_LEVEL=DEBUG for more detail.",
-          "The same flags work with python -m autocorrect.launcher when running from source, and --data-dir <path> points any of them at an alternative data directory.",
+          "Typen writes a rotating log (1 MB x 5 files) to <data dir>/logs/typen.log; the service's data directory is %USERPROFILE%\\.typen_desktop on Windows, ~/Library/Application Support/Typen on macOS and ~/.local/share/typen on Linux. The log records hook installation, hotkey registration, health degradations and any unhandled exception, so it is the first thing to attach to a bug report. Set TYPEN_LOG_LEVEL=DEBUG for more detail.",
+          "The same flags work with python -m typen.launcher when running from source, and --data-dir <path> points any of them at an alternative data directory.",
         ],
         codeBlock: {
           language: "powershell",
@@ -159,7 +159,7 @@ Get-FileHash .\\Typen-<version>-win64-setup.exe -Algorithm SHA256
         ],
         codeBlock: {
           language: "python",
-          title: "SuffixDiffPlanner Example (src/autocorrect/input/diff_planner.py)",
+          title: "SuffixDiffPlanner Example (src/typen/input/diff_planner.py)",
           code: `plan = SuffixDiffPlanner.plan(
     original_full="recieved ",
     target_full="received ",
@@ -202,8 +202,8 @@ Get-FileHash .\\Typen-<version>-win64-setup.exe -Algorithm SHA256
         id: "out-of-process-ipc",
         heading: "Out-of-Process UI & Authenticated Local IPC",
         paragraphs: [
-          "The Settings interface (typen-settings) never opens SQLite for direct writes while the daemon is active, and never loads duplicate mmap lexicon files. Instead, it connects to LocalIPCServer inside typen-daemon over a Windows Named Pipe or a 0600 Unix Domain Socket (~/.autocorrect_desktop/ipc.sock).",
-          "Every request is authenticated using a 256-bit random hex token stored in ~/.autocorrect_desktop/ipc.token (chmod 0600). Changes made in any screen update the daemon's zero-latency PreferenceMemoryOverlay between keystrokes.",
+          "The Settings interface (typen-settings) never opens SQLite for direct writes while the daemon is active, and never loads duplicate mmap lexicon files. Instead, it connects to LocalIPCServer inside typen-daemon over a Windows Named Pipe or a 0600 Unix Domain Socket (~/.typen_desktop/ipc.sock).",
+          "Every request is authenticated using a 256-bit random hex token stored in ~/.typen_desktop/ipc.token (chmod 0600). Changes made in any screen update the daemon's zero-latency PreferenceMemoryOverlay between keystrokes.",
         ],
       },
       {
@@ -230,64 +230,84 @@ Get-FileHash .\\Typen-<version>-win64-setup.exe -Algorithm SHA256
         heading: "Qt 6 / PySide6-Essentials LGPLv3 Compliance Architecture",
         paragraphs: [
           "Typen depends exclusively on PySide6-Essentials (QtCore, QtGui, QtQml, QtQuick, QtQuickControls2, QtQuickLayouts, QtQuickDialogs, QtSvg) under the GNU Lesser General Public License v3 (LGPLv3).",
-          "GPLv3-only modules (such as QtCharts, QtGraphs, QtQuick3D, and QtVirtualKeyboard) are strictly excluded and verified at both runtime and build time via src/autocorrect/ui/lgpl_compliance.py. Packaging uses one-folder (never one-file) mode so any Qt shared libraries (.dll / .dylib / .so) remain user-replaceable on disk. The current Windows build does not bundle Qt at all; it ships the native fallback Settings window.",
+          "GPLv3-only modules (such as QtCharts, QtGraphs, QtQuick3D, and QtVirtualKeyboard) are strictly excluded and verified at both runtime and build time via src/typen/ui/lgpl_compliance.py. Packaging uses one-folder (never one-file) mode so any Qt shared libraries (.dll / .dylib / .so) remain user-replaceable on disk. The current Windows build does not bundle Qt at all; it ships the native fallback Settings window.",
         ],
       },
     ],
   },
   {
     slug: "productivity",
-    title: "Productivity: Snippets, Domain Packs & App Profiles",
+    title: "Productivity: Snippets, Domain Packs, Read Aloud & App Profiles",
     shortTitle: "Productivity",
     category: "Features",
     summary:
-      "Expand text snippets with dynamic date/time macros, enable the 6 specialized domain vocabulary packs, and tailor typing behaviour per application.",
-    readingTime: "5 min read",
+      "Expand text snippets with dynamic date/time macros, enable the 14 specialised domain vocabulary packs, have any text read aloud, and tailor typing behaviour per application.",
+    readingTime: "6 min read",
     sections: [
       {
         id: "snippet-engine",
         heading: "Text Expansion Snippets & Dynamic Macros",
         paragraphs: [
-          "SnippetEngine (src/autocorrect/productivity/snippet_engine.py) matches prefix-triggered or word-boundary shortcuts in O(1) time before standard lexical evaluation.",
-          "Triggers can begin with prefix symbols such as ';' or '@' (e.g. ';sig', ';addr', '@@email') and support automatic UTC/local template interpolation via {{date}} and {{time}}.",
+          "SnippetEngine (src/typen/productivity/snippet_engine.py) expands a trigger only when it is typed with the snippet prefix (`;` by default, or `@@` / `//` in Settings). A snippet saved as `addr` expands when you type `;addr`; typing plain `addr` always stays a normal word, so assigning a shortcut never takes a word away from you. Triggers are stored without the prefix, so changing the prefix keeps every snippet working.",
+          "Expansions support automatic UTC/local template interpolation via {{date}} and {{time}}.",
         ],
         codeBlock: {
           language: "json",
           title: "Example Snippet Definitions",
           code: `[
   {
-    "trigger": ";sig",
+    "trigger": "sig",
     "expansion": "Best regards,\\nthe Typen team",
-    "description": "Standard email sign-off"
+    "description": "Standard email sign-off (type ;sig)"
   },
   {
-    "trigger": ";stamp",
+    "trigger": "stamp",
     "expansion": "Reviewed on {{date}} at {{time}} UTC",
-    "description": "Audit timestamp macro"
+    "description": "Audit timestamp macro (type ;stamp)"
   }
 ]`,
         },
       },
       {
         id: "domain-vocabulary-packs",
-        heading: "6 Bundled Domain Vocabulary Packs",
+        heading: "14 Bundled Domain Vocabulary Packs",
         paragraphs: [
-          "Domain packs overlay specialized terminology and domain-specific direct typo tables onto the active ResourceBundle without bloating baseline memory:",
+          "Domain packs overlay several hundred specialist words, correctly cased names and a direct-typo table each onto the active ResourceBundle without bloating baseline memory. Names that are also everyday words ('signal', 'slack', 'word') are only capitalised when the context says they are a name, so turning a pack on never makes ordinary sentences look odd.",
         ],
         bullets: [
-          "programming.pack.json: Kubernetes, PostgreSQL, idempotency, kubectl, GraphQL, PySide6.",
-          "medicine.pack.json: arrhythmia, pharmacokinetics, ophthalmology, cholecystectomy.",
-          "finance.pack.json: reconciliation, amortisation, EBITDA, fiduciary, derivatives.",
-          "law.pack.json: jurisprudence, indemnification, affidavit, estoppel, habeas.",
-          "business.pack.json: deliverables, stakeholder, procurement, omni-channel.",
-          "academic.pack.json: epistemology, historiography, econometrics, longitudinal.",
+          "programming: Kubernetes, PostgreSQL, idempotency, kubectl, GraphQL, PyTorch.",
+          "medicine: arrhythmia, pharmacokinetics, ophthalmology, cholecystectomy.",
+          "finance: reconciliation, amortisation, EBITDA, fiduciary, derivatives.",
+          "law: jurisprudence, indemnification, affidavit, estoppel, habeas corpus.",
+          "business: deliverables, stakeholder, procurement, HubSpot, OKRs.",
+          "academic: epistemology, historiography, econometrics, longitudinal.",
+          "engineering: torque, cantilever, impedance, thermocouple, SolidWorks.",
+          "science: mitochondria, stoichiometry, chromatography, exoplanet.",
+          "design: kerning, wireframe, affordance, design tokens, InDesign.",
+          "marketing: retargeting, attribution, ROAS, lookalike audiences.",
+          "education: formative, scaffolding, SENCO, EHCP, Ofsted.",
+          "gaming: respawn, cooldown, metroidvania, PlayStation, Valorant.",
+          "uk-public (NHS & UK public sector): safeguarding, commissioning, councillor, DWP, HMRC.",
+          "african-names (Nigerian & African names and places): Chukwuemeka, Oluwaseun, Lagos, Abuja, jollof.",
+        ],
+      },
+      {
+        id: "read-aloud",
+        heading: "Read Aloud",
+        paragraphs: [
+          "Select text in any app and press **Ctrl+Alt+S** (change it under General → Shortcuts) to hear it. With nothing selected, Typen reads the whole text field. Press the shortcut again, or Esc, to stop. The tray menu has a **Read aloud** item too; because opening the menu takes focus away from the field, it falls back to whatever text is on the clipboard.",
+          "The Kokoro model is released from memory after five idle minutes. Password fields are never read. Two voices are available, both entirely on this computer:",
+        ],
+        bullets: [
+          "**Kokoro** (recommended): the open-weight Kokoro-82M neural voice, about 115 MB, downloaded from General → Read aloud and verified against pinned SHA-256 hashes. Auto picks a British voice for British, Australian and similar English variants and an American voice otherwise; you can choose any of the twelve voices. Needs the optional speech runtime (`pip install typen[speech]`; bundled in the desktop builds).",
+          "**System voice**: Windows SAPI, macOS `say` or Linux `spd-say` / `espeak-ng`. Works with no download and is the automatic fallback.",
         ],
       },
       {
         id: "app-profiles",
         heading: "Per-Application Typing Profiles",
         paragraphs: [
-          "ApplicationProfileManager automatically adapts correction behaviour when you switch windows. For example, in Visual Studio Code (code.exe), punctuation assistance, double-space periods, and auto-capitalisation are disabled while the 'programming' domain pack is active. In Microsoft Word (winword.exe), full prose assistance and the 'business' + 'academic' packs are enabled.",
+          "ApplicationProfileManager automatically adapts correction behaviour when you switch windows. For example, in Visual Studio Code (code.exe), punctuation assistance, double-space periods, and auto-capitalisation are disabled while the 'programming' domain pack is active. In Microsoft Word (winword.exe), Typen leaves punctuation to Word's own AutoCorrect and enables the 'business' + 'academic' packs.",
         ],
       },
     ],
@@ -351,6 +371,17 @@ Get-FileHash .\\Typen-<version>-win64-setup.exe -Algorithm SHA256
         paragraphs: [
           "Typen is architected so that your typed documents, messages, and passwords can never be reconstructed from disk. SQLitePreferenceStore (preferences.sqlite3) stores only your explicit custom dictionary words, rejected correction pairs, preferred variants, and aggregate counters.",
           "The active word buffer holds at most the single word currently being typed, and the context ring buffer holds at most 5 integer word IDs—both flushed immediately on every window switch or mouse click.",
+          "Two things are kept beyond that, both on your computer only. Your personal prediction model remembers words and the pairs they often follow, so predictions improve. Typen Wrapped, described below, keeps encrypted per-year counts.",
+        ],
+      },
+      {
+        id: "typen-wrapped",
+        heading: "Typen Wrapped: What Is Counted and When You See It",
+        paragraphs: [
+          "Wrapped is a year-end recap built from counts, never sentences. It records how often you use each word that is in Typen's dictionary, when you type (hour and weekday), your speed, how many fixes were needed and which app you were in. Names, passwords and anything outside the dictionary are never recorded, and neither is word order.",
+          "Each year is stored in its own encrypted record (AES-256-GCM) in wrapped.sqlite3 in your data folder, with the key held in your operating system's credential store and a protected backup beside it. Nothing is uploaded.",
+          "The year being collected is sealed, even from you. It opens automatically at 00:00 UTC on the Monday of New Year's Eve week (for 2026, 28 December) and stays visible until 31 January, when you can flip through and export share cards. Past years can be revisited at any time. Wrapped is read-only: no setting, button or command in Typen deletes or edits it. Pausing the 'Keep counting for Wrapped' setting only stops new counting.",
+          "Only uninstalling Typen erases Wrapped. The uninstaller warns that it will be lost forever, and offers to keep your data and preferences in a folder Typen finds again if you reinstall.",
         ],
       },
       {
@@ -427,7 +458,7 @@ Get-FileHash .\\Typen-<version>-win64-setup.exe -Algorithm SHA256
 python -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev,ui]"
 pytest
-python -m autocorrect.launcher --headless-check`,
+python -m typen.launcher --headless-check`,
         },
       },
     ],
@@ -445,13 +476,13 @@ python -m autocorrect.launcher --headless-check`,
         id: "cli-commands",
         heading: "Installed CLI Entry Points (pyproject.toml)",
         paragraphs: [
-          "The packaged typen.exe accepts --settings, --headless-check, --no-tray, --data-dir, --version, --stop, --safe-mode and --resume. From a source checkout, Typen registers these command-line entry points in pyproject.toml:",
+          "The packaged typen.exe accepts --settings, --headless-check, --no-tray, --data-dir, --version, --stop, --safe-mode and --resume. The uninstaller also uses --keep-user-data (leave your data for a reinstall to restore) and --erase-user-data, which deletes nothing unless --confirm is also given. From a source checkout, Typen registers these command-line entry points in pyproject.toml:",
         ],
         codeBlock: {
           language: "bash",
           title: "CLI Commands Reference",
           code: `# 0. Same entry point as the packaged executable (service + tray, or --settings)
-typen --data-dir ~/.autocorrect_desktop
+typen --data-dir ~/.typen_desktop
 typen --settings
 
 # 0b. Service control: shut down cleanly, start without hooks, or leave safe mode
@@ -460,10 +491,10 @@ typen --safe-mode
 typen --resume
 
 # 1. Start only the background hook daemon & Local IPC server (foreground, Ctrl+C to stop)
-typen-daemon --live --data-dir ~/.autocorrect_desktop
+typen-daemon --live --data-dir ~/.typen_desktop
 
 # 2. Launch the out-of-process Settings UI (QML when PySide6 is installed)
-typen-settings --data-dir ~/.autocorrect_desktop
+typen-settings --data-dir ~/.typen_desktop
 
 # 3. Run headless health check of all UI controller screens & SQLite store
 typen-settings --headless-check
@@ -479,7 +510,7 @@ typen-pipeline build --version 2.0.0 --out-dir ./build/en_2.0.0`,
         id: "local-sandbox",
         heading: "Testing Safely with typen-sandbox",
         paragraphs: [
-          "During development or evaluation, typen-sandbox starts a local HTTP server on 127.0.0.1:8765 connected to the real Python InputSessionManager and AutocorrectEngine with dry_run_hooks=True.",
+          "During development or evaluation, typen-sandbox starts a local HTTP server on 127.0.0.1:8765 connected to the real Python InputSessionManager and TypenEngine with dry_run_hooks=True.",
           "Every keystroke in the browser textarea is serialized and evaluated against the mmap lexicon, displaying live telemetry for Active Word Buffer, Caret State, Sentence Capitaliser, Undo Transaction Slot, and evaluation latency in milliseconds.",
           "The same code powers the demo on this website. The site never simulates corrections: /api/demo is a Python serverless function that imports the engine and the en_base resources vendored from the same commit, and every visitor gets an isolated session (own word buffer, undo ledger and custom dictionary) keyed by an X-Session-Id header. Because a request may land on a fresh instance, each keystroke also carries the text before the caret and the visitor's dictionary words, from which a new instance primes an equivalent session without re-correcting anything. During local development `next dev` proxies /api/demo to typen-sandbox on 127.0.0.1:8765 instead.",
         ],

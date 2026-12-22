@@ -7,17 +7,17 @@
     <key>CFBundleExecutable</key>
     <string>typen</string>
     <key>CFBundleIdentifier</key>
-    <string>io.autocorrect.desktop</string>
+    <string>io.typen.desktop</string>
     <key>CFBundleName</key>
     <string>Typen</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleIconFile</key>
-    <string>autocorrect.icns</string>
+    <string>typen.icns</string>
     <key>CFBundleShortVersionString</key>
-    <string>2.1.0</string>
+    <string>3.0.0</string>
     <key>CFBundleVersion</key>
-    <string>2.1.0</string>
+    <string>3.0.0</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>LSMinimumSystemVersion</key>

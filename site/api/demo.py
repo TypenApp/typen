@@ -2,7 +2,7 @@
 Live demo backend: the real Typen engine as a Vercel Python function.
 
 Every keystroke in the website demo is sent here and processed by the same
-`InputSessionManager` + `AutocorrectEngine` the desktop daemon runs. Nothing is
+`InputSessionManager` + `TypenEngine` the desktop daemon runs. Nothing is
 simulated. The engine package and its language resources are copied into
 `api/_vendor/` at install time by `scripts/vendor-engine.mjs`, so the function
 always runs the engine from the same commit as the site.
@@ -18,13 +18,12 @@ Routes (all under /api/demo, see next.config.mjs rewrites):
 
 Visitors are isolated by the X-Session-Id header. Instances come and go, so a
 `key` request also carries the text already in the field; a session that is
-new on this instance is primed from it first (see autocorrect.demo_host).
+new on this instance is primed from it first (see typen.demo_host).
 """
 
 from __future__ import annotations
 
 import json
-import os
 import sys
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler
@@ -36,18 +35,19 @@ _VENDOR = _HERE / "_vendor"
 if str(_VENDOR) not in sys.path:
     sys.path.insert(0, str(_VENDOR))
 
-from autocorrect.demo_host import EngineHost, normalise_route  # noqa: E402
+from typen.demo_host import EngineHost, normalise_route  # noqa: E402
+from typen.legacy_env import get_env  # noqa: E402
 
 # Serverless filesystems are read-only except /tmp. Per-visitor SQLite files and
 # the resource manager's scratch space live there; the mmap'd lexicon is read
 # straight from the bundle.
-_WORK_DIR = Path(os.environ.get("AUTOCORRECT_DEMO_WORK_DIR", "/tmp/autocorrect-demo"))  # noqa: S108 — /tmp is the only writable path on Vercel
+_WORK_DIR = Path(get_env("TYPEN_DEMO_WORK_DIR", "/tmp/typen-demo"))  # noqa: S108 — /tmp is the only writable path on Vercel
 
 HOST = EngineHost(
     work_dir=_WORK_DIR,
     bundled_dir=_VENDOR / "resources" / "en_base",
-    max_sessions=int(os.environ.get("AUTOCORRECT_DEMO_MAX_SESSIONS", "256")),
-    idle_ttl_s=float(os.environ.get("AUTOCORRECT_DEMO_IDLE_TTL_S", str(20 * 60))),
+    max_sessions=int(get_env("TYPEN_DEMO_MAX_SESSIONS", "256") or "256"),
+    idle_ttl_s=float(get_env("TYPEN_DEMO_IDLE_TTL_S", str(20 * 60)) or str(20 * 60)),
 )
 
 # A batch of up to 400 keys with timestamps plus 600 chars of priming text.
@@ -55,7 +55,7 @@ MAX_BODY = 48 * 1024
 
 
 class handler(BaseHTTPRequestHandler):  # noqa: N801 - name required by the Vercel Python runtime
-    server_version = "autocorrect-demo"
+    server_version = "typen-demo"
 
     def log_message(self, format: str, *args: object) -> None:  # quiet
         return

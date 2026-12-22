@@ -95,18 +95,18 @@ export function Dash({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * Small uppercase tag for a platform's maturity. `beta` is drawn in the proof
- * red so it reads as a caution; `stable` and `coming-soon` stay quiet.
+ * Small uppercase tag for a platform's maturity. `beta` and `alpha` are drawn in
+ * the proof red so they read as a caution; `stable` and `coming-soon` stay quiet.
  */
 export function StatusBadge({
   status,
   className = "",
 }: {
-  status: "stable" | "beta" | "coming-soon";
+  status: "stable" | "beta" | "alpha" | "coming-soon";
   className?: string;
 }) {
   const tone =
-    status === "beta"
+    status === "beta" || status === "alpha"
       ? "border-proof/50 text-proof"
       : "border-line text-ink-faint";
   const label = status === "coming-soon" ? "coming soon" : status;

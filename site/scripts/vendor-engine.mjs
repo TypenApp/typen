@@ -4,7 +4,7 @@
  * engine on Vercel.
  *
  * Runs as part of the install step (see vercel.json). The copy is git-ignored:
- * `src/autocorrect` and `resources/en_base` in the repository root stay the
+ * `src/typen` and `resources/en_base` in the repository root stay the
  * single source of truth, and the function always ships the engine at the same
  * commit as the site.
  */
@@ -17,7 +17,7 @@ const site = resolve(here, "..");
 const repo = resolve(site, "..");
 const vendor = join(site, "api", "_vendor");
 
-const engineSrc = join(repo, "src", "autocorrect");
+const engineSrc = join(repo, "src", "typen");
 const resourcesSrc = join(repo, "resources", "en_base");
 
 if (!existsSync(engineSrc) || !existsSync(resourcesSrc)) {
@@ -34,7 +34,7 @@ const skip = (p) =>
 
 rmSync(vendor, { recursive: true, force: true });
 mkdirSync(vendor, { recursive: true });
-cpSync(engineSrc, join(vendor, "autocorrect"), { recursive: true, filter: (p) => !skip(p) });
+cpSync(engineSrc, join(vendor, "typen"), { recursive: true, filter: (p) => !skip(p) });
 cpSync(resourcesSrc, join(vendor, "resources", "en_base"), { recursive: true, filter: (p) => !skip(p) });
 
 function sizeOf(dir) {

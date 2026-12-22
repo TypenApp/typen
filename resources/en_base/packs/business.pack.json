@@ -1,6 +1,7 @@
 {
   "pack_id": "business",
-  "version": "2.0.0",
+  "name": "Business & Operations",
+  "version": "3.0.0",
   "released_at": "2026-11-14T00:00:00Z",
   "words": {
     "deliverable": {
@@ -48,6 +49,11 @@
       "casing_flag": 0,
       "exact_casing": null
     },
+    "productisation": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
     "go-to-market": {
       "log_freq": -5.8,
       "casing_flag": 0,
@@ -79,46 +85,6 @@
       "exact_casing": null
     },
     "workstreams": {
-      "log_freq": -5.8,
-      "casing_flag": 0,
-      "exact_casing": null
-    },
-    "kpis": {
-      "log_freq": -5.8,
-      "casing_flag": 0,
-      "exact_casing": null
-    },
-    "okrs": {
-      "log_freq": -5.8,
-      "casing_flag": 0,
-      "exact_casing": null
-    },
-    "saas": {
-      "log_freq": -5.8,
-      "casing_flag": 0,
-      "exact_casing": null
-    },
-    "paas": {
-      "log_freq": -5.8,
-      "casing_flag": 0,
-      "exact_casing": null
-    },
-    "iaas": {
-      "log_freq": -5.8,
-      "casing_flag": 0,
-      "exact_casing": null
-    },
-    "b2b": {
-      "log_freq": -5.8,
-      "casing_flag": 0,
-      "exact_casing": null
-    },
-    "b2c": {
-      "log_freq": -5.8,
-      "casing_flag": 0,
-      "exact_casing": null
-    },
-    "d2c": {
       "log_freq": -5.8,
       "casing_flag": 0,
       "exact_casing": null
@@ -163,49 +129,19 @@
       "casing_flag": 0,
       "exact_casing": null
     },
+    "synergies": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
     "procurement": {
       "log_freq": -5.8,
       "casing_flag": 0,
       "exact_casing": null
     },
-    "sla": {
-      "log_freq": -5.8,
-      "casing_flag": 0,
-      "exact_casing": null
-    },
-    "slas": {
-      "log_freq": -5.8,
-      "casing_flag": 0,
-      "exact_casing": null
-    },
-    "rfp": {
-      "log_freq": -5.8,
-      "casing_flag": 0,
-      "exact_casing": null
-    },
-    "rfps": {
-      "log_freq": -5.8,
-      "casing_flag": 0,
-      "exact_casing": null
-    },
-    "rfq": {
-      "log_freq": -5.8,
-      "casing_flag": 0,
-      "exact_casing": null
-    },
-    "kpi": {
-      "log_freq": -5.8,
-      "casing_flag": 0,
-      "exact_casing": null
-    },
-    "okr": {
-      "log_freq": -5.8,
-      "casing_flag": 0,
-      "exact_casing": null
-    },
     "notion": {
-      "log_freq": -5.8,
-      "casing_flag": 0,
+      "log_freq": -5.6,
+      "casing_flag": 16,
       "exact_casing": null
     },
     "linear": {
@@ -219,16 +155,1901 @@
       "exact_casing": null
     },
     "slack": {
-      "log_freq": -5.8,
-      "casing_flag": 0,
+      "log_freq": -5.6,
+      "casing_flag": 16,
       "exact_casing": null
     },
     "zoom": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "confluence": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "roadmap": {
       "log_freq": -5.8,
       "casing_flag": 0,
       "exact_casing": null
     },
-    "confluence": {
+    "roadmaps": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "milestone": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "milestones": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "timeline": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "timelines": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "kickoff": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "kick-off": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "retrospective": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "retrospectives": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "retro": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "retros": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "standup": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "standups": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "stand-up": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "sprint": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "sprints": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "backlog": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "backlogs": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "scrum": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "kanban": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "agile": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "waterfall": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "prioritisation": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "prioritization": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "prioritise": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "prioritize": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "deprioritise": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "deprioritize": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "triage": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "escalation": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "escalations": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "escalate": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "escalated": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "owner": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "owners": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "ownership": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "accountability": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "accountable": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "responsible": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "raci": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "bandwidth": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "capacity": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "utilisation": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "utilization": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "resourcing": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "allocation": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "forecast": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "forecasting": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "runway": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "budget": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "budgets": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "budgeting": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "headwinds": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "tailwinds": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "tradeoff": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "tradeoffs": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "trade-off": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "trade-offs": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "bottleneck": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "bottlenecks": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "leverage": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "leveraged": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "scalability": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "scalable": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "scale-up": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "scaleup": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "scale-ups": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "startup": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "startups": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "founder": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "founders": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "cofounder": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "co-founder": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "entrepreneur": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "entrepreneurs": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "entrepreneurial": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "intrapreneur": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "unicorn": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "unicorns": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "bootstrapped": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "incubator": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "incubators": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "accelerator": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "accelerators": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "pitch": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "pitches": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "pitchdeck": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "investor": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "investors": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "fundraising": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "board": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "boardroom": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "chairperson": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "non-executive": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "executive": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "executives": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "c-suite": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "leadership": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "managerial": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "management": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "mentorship": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "mentoring": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "coaching": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "upskilling": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "reskilling": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "hiring": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "recruitment": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "recruiter": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "recruiters": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "talent": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "headhunter": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "onboard": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "offboard": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "attrition": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "turnover": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "engagement": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "wellbeing": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "well-being": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "hybrid": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "remote": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "in-office": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "return-to-office": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "workplace": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "workforce": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "contractor": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "contractors": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "freelancer": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "freelancers": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "consultant": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "consultants": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "consultancy": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "outsourcing": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "offshoring": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "nearshoring": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "insourcing": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "vendor": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "vendors": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "supplier": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "suppliers": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "sourcing": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "tender": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "tenders": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "tendering": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "bid": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "bids": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "proposal": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "proposals": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "contract": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "contracts": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "contractual": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "renewal": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "renewals": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "negotiation": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "negotiations": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "negotiate": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "invoice": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "invoicing": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "purchase-order": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "logistics": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "supply-chain": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "inventory": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "warehousing": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "fulfilment": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "fulfillment": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "distribution": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "distributor": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "distributors": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "wholesale": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "wholesaler": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "retail": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "retailer": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "retailers": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "e-commerce": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "ecommerce": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "marketplace": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "marketplaces": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "dropshipping": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "subscription": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "subscriptions": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "freemium": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "premium": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "pricing": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "price-point": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "discounting": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "margin": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "margins": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "revenue": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "revenues": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "profit": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "profitability": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "cashflow": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "cash-flow": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "p&l": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "P&L"
+    },
+    "forecasted": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "quarterly": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "annual": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "year-over-year": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "yoy": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "quarter-over-quarter": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "qoq": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "month-over-month": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "mom": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "benchmark": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "benchmarking": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "kpi": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "KPI"
+    },
+    "kpis": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "KPIs"
+    },
+    "metric": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "metrics": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "dashboard": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "dashboards": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "analytics": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "insight": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "insights": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "data-driven": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "north-star": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "objective": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "objectives": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "key-results": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "strategy": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "strategic": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "strategist": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "tactical": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "operational": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "operations": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "ops": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "bizops": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "revops": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "salesops": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "marketing": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "sales": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "prospect": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "prospects": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "prospecting": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "lead": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "leads": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "qualified": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "mql": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "sql": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "opportunity": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "opportunities": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "conversion": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "conversions": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "funnel": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "funnels": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "acquisition": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "activation": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "referral": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "referrals": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "retention-rate": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "nps": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "NPS"
+    },
+    "csat": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "CSAT"
+    },
+    "customer-success": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "account-management": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "key-account": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "enterprise": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "smb": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "SMB"
+    },
+    "mid-market": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "segment": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "segments": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "segmentation": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "persona": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "personas": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "positioning": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "differentiation": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "value-proposition": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "usp": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "USP"
+    },
+    "competitor": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "competitors": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "competitive": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "landscape": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "swot": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "pestle": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "porter's": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "due-diligence": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "merger": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "divestiture": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "spin-off": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "restructure": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "restructuring": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "reorg": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "reorganisation": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "reorganization": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "redundancy": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "redundancies": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "layoff": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "layoffs": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "furlough": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "compliance": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "governance": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "policy": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "policies": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "procedure": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "procedures": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "sop": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "sops": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "audit": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "risk": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "risks": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "mitigation": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "contingency": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "continuity": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "resilience": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "sustainability": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "esg": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "ESG"
+    },
+    "csr": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "CSR"
+    },
+    "diversity": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "inclusion": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "equity": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "belonging": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "dei": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "DEI"
+    },
+    "stakeholder-management": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "change-management": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "transformation": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "digital": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "digitisation": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "digitization": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "automation": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "workflow": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "workflows": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "streamline": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "streamlined": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "efficiency": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "efficiencies": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "optimisation": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "optimization": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "lean": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "six-sigma": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "kaizen": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "continuous": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "improvement": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "best-practice": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "best-practices": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "playbook": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "playbooks": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "framework": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "frameworks": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "template": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "templates": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "memo": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "memos": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "briefing": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "debrief": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "debriefing": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "minutes": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "agenda": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "agendas": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "action-items": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "follow-up": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "follow-ups": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "touch-base": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "circle-back": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "offsite": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "offsites": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "all-hands": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "town-hall": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "webinar": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "webinars": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "keynote": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "presentation": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "presentations": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "deck": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "decks": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "one-pager": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "whitepaper": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "whitepapers": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "case-study": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "testimonial": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "testimonials": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "collateral": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "brochure": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "newsletter": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "newsletters": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "announcement": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "press-release": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "spokesperson": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "stakeholders'": {
       "log_freq": -5.8,
       "casing_flag": 0,
       "exact_casing": null
@@ -250,8 +2071,8 @@
     },
     "discord": {
       "log_freq": -5.6,
-      "casing_flag": 1,
-      "exact_casing": "Discord"
+      "casing_flag": 16,
+      "exact_casing": null
     },
     "asana": {
       "log_freq": -5.6,
@@ -267,11 +2088,6 @@
       "log_freq": -5.6,
       "casing_flag": 1,
       "exact_casing": "Atlassian"
-    },
-    "hubspot": {
-      "log_freq": -5.6,
-      "casing_flag": 4,
-      "exact_casing": "HubSpot"
     },
     "salesforce": {
       "log_freq": -5.6,
@@ -298,35 +2114,15 @@
       "casing_flag": 1,
       "exact_casing": "Canva"
     },
-    "linkedin": {
-      "log_freq": -5.6,
-      "casing_flag": 4,
-      "exact_casing": "LinkedIn"
-    },
-    "youtube": {
-      "log_freq": -5.6,
-      "casing_flag": 4,
-      "exact_casing": "YouTube"
-    },
-    "tiktok": {
-      "log_freq": -5.6,
-      "casing_flag": 4,
-      "exact_casing": "TikTok"
-    },
-    "whatsapp": {
-      "log_freq": -5.6,
-      "casing_flag": 4,
-      "exact_casing": "WhatsApp"
-    },
     "telegram": {
       "log_freq": -5.6,
-      "casing_flag": 1,
-      "exact_casing": "Telegram"
+      "casing_flag": 16,
+      "exact_casing": null
     },
     "signal": {
       "log_freq": -5.6,
-      "casing_flag": 1,
-      "exact_casing": "Signal"
+      "casing_flag": 16,
+      "exact_casing": null
     },
     "spotify": {
       "log_freq": -5.6,
@@ -350,15 +2146,506 @@
     },
     "intercom": {
       "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "trello": {
+      "log_freq": -5.6,
       "casing_flag": 1,
-      "exact_casing": "Intercom"
+      "exact_casing": "Trello"
+    },
+    "monday": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Monday"
+    },
+    "basecamp": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Basecamp"
+    },
+    "clickup": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "ClickUp"
+    },
+    "loom": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "calendly": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Calendly"
+    },
+    "docusign": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "DocuSign"
+    },
+    "dropbox": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Dropbox"
+    },
+    "box": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "gusto": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "rippling": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "deel": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Deel"
+    },
+    "workday": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "greenhouse": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "lever": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "upwork": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Upwork"
+    },
+    "fiverr": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Fiverr"
+    },
+    "gumroad": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Gumroad"
+    },
+    "patreon": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Patreon"
+    },
+    "etsy": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Etsy"
+    },
+    "amazon": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "google": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "microsoft": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Microsoft"
+    },
+    "apple": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "meta": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Meta"
+    },
+    "outlook": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "gmail": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Gmail"
+    },
+    "teams": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "excel": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "powerpoint": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "PowerPoint"
+    },
+    "word": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "onedrive": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "OneDrive"
+    },
+    "sharepoint": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "SharePoint"
+    },
+    "yammer": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "webex": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Webex"
+    },
+    "skype": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Skype"
+    },
+    "pipedrive": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Pipedrive"
+    },
+    "freshdesk": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Freshdesk"
+    },
+    "freshworks": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Freshworks"
+    },
+    "mailchimp": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Mailchimp"
+    },
+    "typeform": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Typeform"
+    },
+    "tally": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "qualtrics": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Qualtrics"
+    },
+    "gong": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "outreach": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "apollo": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Apollo"
+    },
+    "clearbit": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Clearbit"
+    },
+    "crunchbase": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Crunchbase"
+    },
+    "glassdoor": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Glassdoor"
+    },
+    "indeed": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "hubspot": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "HubSpot"
+    },
+    "linkedin": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "LinkedIn"
+    },
+    "youtube": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "YouTube"
+    },
+    "tiktok": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "TikTok"
+    },
+    "whatsapp": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "WhatsApp"
+    },
+    "surveymonkey": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "SurveyMonkey"
+    },
+    "godaddy": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "GoDaddy"
+    },
+    "wetransfer": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "WeTransfer"
+    },
+    "imessage": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "iMessage"
+    },
+    "facetime": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "FaceTime"
+    },
+    "okr": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "OKR"
+    },
+    "okrs": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "OKRs"
+    },
+    "saas": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "SaaS"
+    },
+    "paas": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "PaaS"
+    },
+    "iaas": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "IaaS"
+    },
+    "b2b": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "B2B"
+    },
+    "b2c": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "B2C"
+    },
+    "d2c": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "D2C"
+    },
+    "sla": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "SLA"
+    },
+    "slas": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "SLAs"
+    },
+    "rfp": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "RFP"
+    },
+    "rfps": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "RFPs"
+    },
+    "rfq": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "RFQ"
+    },
+    "ceo": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "CEO"
+    },
+    "cfo": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "CFO"
+    },
+    "cto": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "CTO"
+    },
+    "cmo": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "CMO"
+    },
+    "cpo": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "CPO"
+    },
+    "cro": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "CRO"
+    },
+    "chro": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "CHRO"
+    },
+    "vp": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "VP"
+    },
+    "svp": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "SVP"
+    },
+    "evp": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "EVP"
+    },
+    "hr": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "HR"
+    },
+    "pr": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "PR"
+    },
+    "roi": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "ROI"
+    },
+    "mrr": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "MRR"
+    },
+    "cac": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "CAC"
+    },
+    "ltv": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "LTV"
+    },
+    "sme": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "SME"
+    },
+    "smes": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "SMEs"
+    },
+    "mvp": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "MVP"
+    },
+    "poc": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "PoC"
     }
   },
   "direct_typos": {
     "stakholder": "stakeholder",
+    "stakeholer": "stakeholder",
     "deliverbles": "deliverables",
+    "delieverable": "deliverable",
     "monetizaton": "monetization",
     "shpoify": "Shopify",
-    "linkdin": "LinkedIn"
+    "linkdin": "LinkedIn",
+    "linkedn": "LinkedIn",
+    "busines": "business",
+    "buisness": "business",
+    "bussiness": "business",
+    "managment": "management",
+    "mangement": "management",
+    "stratgy": "strategy",
+    "strategey": "strategy",
+    "recruitement": "recruitment",
+    "procurment": "procurement",
+    "logisitcs": "logistics",
+    "colleage": "colleague",
+    "collegue": "colleague",
+    "collegues": "colleagues",
+    "schedual": "schedule",
+    "shedule": "schedule",
+    "calender": "calendar",
+    "prioritze": "prioritize",
+    "prioritse": "prioritise",
+    "accomodate": "accommodate",
+    "entreprenuer": "entrepreneur",
+    "entrepeneur": "entrepreneur",
+    "milstone": "milestone",
+    "roadamp": "roadmap"
   }
 }

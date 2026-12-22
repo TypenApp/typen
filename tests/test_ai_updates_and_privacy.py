@@ -28,29 +28,29 @@ from pipeline.sign_release import (
 )
 from pipeline.validate import validate_and_sanitize_dataset
 
-from autocorrect.ai.api_key_manager import (
+from typen.ai.api_key_manager import (
     ApiKeyManager,
     SecretRedactingFilter,
     redact_secrets,
 )
-from autocorrect.ai.local_model_manager import LocalModelManager
-from autocorrect.ai.provider_manager import (
+from typen.ai.local_model_manager import LocalModelManager
+from typen.ai.provider_manager import (
     AIProviderId,
     AIRewriteRequest,
     BYOKProviderManager,
 )
-from autocorrect.ai.spending_controls import (
+from typen.ai.spending_controls import (
     LocalOnlyLockdownError,
     SpendingController,
     SpendLimitExceededError,
 )
-from autocorrect.ai.usage_tracker import UsageTracker
-from autocorrect.core.engine import AutocorrectEngine
-from autocorrect.input.session_state import InputSessionManager
-from autocorrect.intelligence.resource_manager import DEFAULT_BUNDLED_DIR, ResourceManager
-from autocorrect.preferences.sqlite_store import SQLitePreferenceStore
-from autocorrect.productivity.snippet_engine import SnippetEngine
-from autocorrect.updates.language_resource_updater import (
+from typen.ai.usage_tracker import UsageTracker
+from typen.core.engine import TypenEngine
+from typen.input.session_state import InputSessionManager
+from typen.intelligence.resource_manager import DEFAULT_BUNDLED_DIR, ResourceManager
+from typen.preferences.sqlite_store import SQLitePreferenceStore
+from typen.productivity.snippet_engine import SnippetEngine
+from typen.updates.language_resource_updater import (
     LanguageResourceUpdater,
     ResourceUpdateDescriptor,
 )
@@ -170,18 +170,19 @@ def test_layer2_local_ai_pause_pill_and_hotkey_triggers() -> None:
     assert hk.suggested_sentence == "They were happy with the result."
     assert hk.presentation_mode == "HOTKEY_REWRITE"
 
-    # Idle timeout unloads model from RAM
-    assert local_ai.is_model_loaded
-    assert local_ai.check_idle_unload(now_monotonic=time.monotonic() + 400.0)
+    # No downloaded model is in memory, so Typen must not claim one is loaded; the built-in
+    # context engine is what is running. (Idle unload of real models: tests/test_local_ai.py.)
+    assert local_ai.is_engine_ready
     assert not local_ai.is_model_loaded
+    assert not local_ai.check_idle_unload(now_monotonic=time.monotonic() + 400.0)
 
 
 def test_pro_snippets_and_domain_packs(tmp_path: Path) -> None:
     rm = ResourceManager(bundled_dir=DEFAULT_BUNDLED_DIR)
     rm.set_enabled_domain_packs({"programming", "medicine", "finance"})
-    engine = AutocorrectEngine(rm)
+    engine = TypenEngine(rm)
     snippets = SnippetEngine()
-    snippets.add_snippet(";sig", "Best regards, AutoCorrect Team")
+    snippets.add_snippet(";sig", "Best regards, Typen Team")
     session = InputSessionManager(engine=engine, snippet_matcher=snippets)
     try:
         # Domain pack direct typo ('kubernets' -> 'Kubernetes', 'reconcilation' -> 'reconciliation')
@@ -193,7 +194,7 @@ def test_pro_snippets_and_domain_packs(tmp_path: Path) -> None:
         from tests.test_core_standard import _type_string
 
         expanded = _type_string(session, ";sig ")
-        assert expanded == "Best regards, AutoCorrect Team "
+        assert expanded == "Best regards, Typen Team "
     finally:
         rm.close()
 
@@ -209,7 +210,7 @@ def test_independent_signed_resource_updates_delta_and_rollback(
     - Expired update entitlement rejection while keeping existing local resources working.
     - Atomic hot-swap and rollback to `last_known_good`.
     """
-    monkeypatch.setenv("AUTOCORRECT_EXTERNAL_LEXICON", "0")
+    monkeypatch.setenv("TYPEN_EXTERNAL_LEXICON", "0")
     priv_key = Ed25519PrivateKey.generate()
     pub_key = priv_key.public_key()
 
@@ -242,7 +243,7 @@ def test_independent_signed_resource_updates_delta_and_rollback(
     patch_sha, patch_size = create_zstd_delta_patch(v1_bytes, v2_bytes, patch_path)
     patch_bytes = patch_path.read_bytes()
 
-    from autocorrect.version import BINARY_SCHEMA_VERSION
+    from typen.version import BINARY_SCHEMA_VERSION
 
     descriptor = ResourceUpdateDescriptor(
         version="1.0.9",
@@ -260,7 +261,7 @@ def test_independent_signed_resource_updates_delta_and_rollback(
     rm = ResourceManager(bundled_dir=v1_dir, user_resources_dir=user_res_dir)
     rm.load_best_available()
     updater = LanguageResourceUpdater(rm, user_res_dir, pub_key)
-    engine = AutocorrectEngine(rm)
+    engine = TypenEngine(rm)
 
     try:
         assert rm.active_bundle.version == "1.0.8"
@@ -333,7 +334,7 @@ def test_preferences_import_export_and_performance_benchmarks(tmp_path: Path) ->
     cold_load_ms = (time.perf_counter() - t0) * 1000.0
     assert cold_load_ms < 400.0  # Spec budget: < 400ms startup
 
-    engine = AutocorrectEngine(rm, preferences=prefs.overlay)
+    engine = TypenEngine(rm, preferences=prefs.overlay)
     try:
         sample_words = [
             "received",
@@ -357,3 +358,27 @@ def test_preferences_import_export_and_performance_benchmarks(tmp_path: Path) ->
         assert median_ms < 2.5
     finally:
         rm.close()
+
+
+def test_keyring_entries_migrate_from_pre_rename_service(monkeypatch: pytest.MonkeyPatch) -> None:
+    from typen.ai import api_key_manager as akm
+
+    store: dict[tuple[str, str], str] = {(akm.LEGACY_KEYRING_SERVICE_NAME, "openai"): "sk-legacy-key-123456"}
+
+    class FakeKeyring:
+        def get_password(self, service: str, user: str) -> str | None:
+            return store.get((service, user))
+
+        def set_password(self, service: str, user: str, value: str) -> None:
+            store[(service, user)] = value
+
+        def delete_password(self, service: str, user: str) -> None:
+            store.pop((service, user), None)
+
+    monkeypatch.setattr(akm, "_get_keyring", lambda: FakeKeyring())
+    mgr = akm.ApiKeyManager()
+    assert mgr.get_api_key("openai") == "sk-legacy-key-123456"
+    assert store[(akm.KEYRING_SERVICE_NAME, "openai")] == "sk-legacy-key-123456"
+    assert (akm.LEGACY_KEYRING_SERVICE_NAME, "openai") not in store
+    mgr.delete_api_key("openai")
+    assert mgr.get_api_key("openai") is None

@@ -10,22 +10,22 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from autocorrect.daemon.app import AutoCorrectDaemon
-from autocorrect.daemon.focus_monitor import FocusMonitor
-from autocorrect.input.ports import FocusContext, KeyAction, KeyEvent
-from autocorrect.ipc import LocalIPCClient
-from autocorrect.licensing import DONATE_URL, EntitlementManager, EntitlementSnapshot
-from autocorrect.productivity.app_profiles import ApplicationProfile
-from autocorrect.ui import SettingsController
+from typen.daemon.app import TypenDaemon
+from typen.daemon.focus_monitor import FocusMonitor
+from typen.input.ports import FocusContext, KeyAction, KeyEvent
+from typen.ipc import LocalIPCClient
+from typen.licensing import DONATE_URL, EntitlementManager, EntitlementSnapshot
+from typen.productivity.app_profiles import ApplicationProfile
+from typen.ui import SettingsController
 
 
-def _daemon(tmp_path: Path, *, start_ipc: bool = False) -> AutoCorrectDaemon:
-    d = AutoCorrectDaemon(data_dir=tmp_path, dry_run_hooks=True)
+def _daemon(tmp_path: Path, *, start_ipc: bool = False) -> TypenDaemon:
+    d = TypenDaemon(data_dir=tmp_path, dry_run_hooks=True)
     d.start(start_ipc=start_ipc)
     return d
 
 
-def _type(daemon: AutoCorrectDaemon, text: str) -> list[tuple[str, str]]:
+def _type(daemon: TypenDaemon, text: str) -> list[tuple[str, str]]:
     replacements: list[tuple[str, str]] = []
     for ch in text:
         key = "Space" if ch == " " else ch
@@ -66,7 +66,7 @@ def test_everything_is_unlocked_in_the_daemon(tmp_path: Path) -> None:
         assert (";sig", "best regards") in _type(d, ";sig ")
         # ...Local AI loads...
         d.local_ai.load_model()
-        assert d.local_ai.is_model_loaded
+        assert d.local_ai.is_engine_ready
         # ...and domain packs follow the user's preference.
         d.set_user_domain_packs({"programming"})
         assert "programming" in d.resource_manager.active_bundle.domain_packs
@@ -75,11 +75,11 @@ def test_everything_is_unlocked_in_the_daemon(tmp_path: Path) -> None:
 
 
 def test_daemon_restores_persisted_domain_packs_on_start(tmp_path: Path) -> None:
-    d1 = AutoCorrectDaemon(data_dir=tmp_path, dry_run_hooks=True)
+    d1 = TypenDaemon(data_dir=tmp_path, dry_run_hooks=True)
     d1.start(start_ipc=False)
     d1.preference_store.set_setting("enabled_domain_packs", "law,finance")
     d1.stop()
-    d2 = AutoCorrectDaemon(data_dir=tmp_path, dry_run_hooks=True)
+    d2 = TypenDaemon(data_dir=tmp_path, dry_run_hooks=True)
     try:
         d2.start(start_ipc=False)
         assert set(d2.resource_manager.active_bundle.domain_packs) == {"law", "finance"}

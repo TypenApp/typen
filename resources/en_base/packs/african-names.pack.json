@@ -1,0 +1,3432 @@
+{
+  "pack_id": "african-names",
+  "name": "Nigerian & African Names and Places",
+  "version": "3.0.0",
+  "released_at": "2026-11-14T00:00:00Z",
+  "words": {
+    "jollof": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "suya": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "egusi": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "amala": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "ewedu": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "gbegiri": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "akara": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "moi-moi": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "moin-moin": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "puff-puff": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "chin-chin": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "fufu": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "garri": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "gari": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "eba": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "ogbono": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "okra": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "efo-riro": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "pepper-soup": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "nkwobi": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "isi-ewu": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "abacha": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "ofada": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "asun": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "kilishi": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "zobo": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "kunu": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "fura": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "tuwo": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "masa": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "dambu": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "boli": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "plantain": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "dodo": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "ugba": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "ukwa": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "oha": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "afang": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "edikang-ikong": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "banga": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "ofe-onugbu": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "bitterleaf": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "waakye": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "kenkey": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "banku": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "kelewele": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "shito": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "ugali": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "sukuma": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "nyama-choma": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "chapati": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "mandazi": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "pilau": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "injera": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "teff": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "berbere": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "jollof-rice": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "bunny-chow": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "bobotie": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "biltong": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "boerewors": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "chakalaka": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "pap": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "sadza": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "mealie": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "mealies": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "agbada": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "buba": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "iro": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "gele": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "aso-oke": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "aso-ebi": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "ankara": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "kente": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "dashiki": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "kaftan": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "isiagu": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "george-wrapper": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "babban-riga": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "naira": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "kobo": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "cedi": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "cedis": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "shilling": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "shillings": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "rand": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "birr": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "dalasi": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "leone": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "danfo": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "okada": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "keke": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "molue": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "harmattan": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "owambe": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "nollywood": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "afrobeats": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "afrobeat": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "highlife": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "juju": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "fuji": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "apala": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "amapiano": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "kwaito": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "gqom": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "bongo": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "benga": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "makossa": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "soukous": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "mbalax": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "ubuntu": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "harambee": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "uhuru": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "jambo": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "karibu": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "habari": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "asante": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "sawubona": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "akwaaba": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "ndewo": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "ekaabo": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "sannu": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "pidgin": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "yoruba": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "igbo": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "hausa": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "fulani": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ijaw": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "kanuri": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "tiv": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "ibibio": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "efik": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "edo": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "urhobo": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "itsekiri": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "swahili": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "kiswahili": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "amharic": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "zulu": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "xhosa": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "sesotho": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "setswana": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "shona": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "ndebele": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "kinyarwanda": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "luganda": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "wolof": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "twi": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "akan": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ewe": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "ga": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "fante": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "somali": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "oromo": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "tigrinya": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "berber": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "chukwuemeka": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "chinedu": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "chidi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "chioma": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ifeanyi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ikenna": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "nnamdi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "nneka": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "obinna": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ogechi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "uchenna": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ugochukwu": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "adaeze": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "amaka": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "chiamaka": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ebere": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "emeka": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ezinne": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ngozi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "nkechi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "nkem": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "onyeka": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "somtochukwu": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "kelechi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "kosisochukwu": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "oluchi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ifunanya": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ijeoma": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "uzoma": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "okechukwu": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "chibuike": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "chinonso": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "chinwe": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "tochukwu": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "nwabueze": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "nwosu": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "okafor": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "okonkwo": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "okeke": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "nwankwo": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "onwuka": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "anyanwu": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ugwu": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ogbonna": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "chukwu": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "chimamanda": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "chinua": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ngozika": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "chidinma": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "adaobi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "nkiruka": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "obiageli": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "chisom": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "chinaza": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ebuka": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ikechukwu": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "chukwudi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "chidubem": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ekene": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "kenechukwu": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "nonso": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ugonna": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "zikora": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "amarachi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "chidera": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "adebayo": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "adewale": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "adeola": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "adeyemi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "akinwale": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "babatunde": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "bolanle": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "bukola": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "folake": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "funmilayo": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ibukun": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "kehinde": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "taiwo": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "olumide": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "olusegun": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "oluwaseun": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "oluwatobi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "oluwafemi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "temitope": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "titilayo": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "yetunde": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ayomide": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "damilola": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "damilare": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ifeoluwa": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "mayowa": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "morenikeji": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "omolara": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "omotola": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "segun": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "tunde": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "bisi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "dayo": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "femi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "kemi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "lekan": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "niyi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "seyi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "toyin": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "wole": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "abiodun": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "adebisi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ajayi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "akinola": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "balogun": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "fashola": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ogunbanjo": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ogunleye": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "oladipo": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "olawale": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "adeleke": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "adekunle": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "adesina": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "adeniyi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "akintola": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "olamide": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "oyinkansola": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "tolulope": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "opeyemi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "oluwadamilare": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "feyisayo": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ayodeji": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ayobami": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "adetola": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "oreoluwa": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "abubakar": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "aisha": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "aminu": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "bashir": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "danjuma": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "garba": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "hadiza": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "hafsat": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ibrahim": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "idris": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "jibril": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "kabiru": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "lawal": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "maryam": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "mustapha": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "nasir": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "rabiu": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "sadiq": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "salisu": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "shehu": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "suleiman": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "usman": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "yakubu": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "zainab": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "zubairu": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "aliyu": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "auwal": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "balarabe": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "dahiru": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "gambo": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "haruna": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "isah": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "lamido": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "muhammadu": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "tijjani": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "yahaya": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "kwame": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "kofi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "akosua": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "yaw": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "abena": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "kwabena": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "efua": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "esi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "kojo": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "kwesi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "mensah": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "owusu": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "boateng": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "osei": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "addo": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "amoah": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "adjei": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ama": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "akua": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "afua": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "adwoa": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "kwaku": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "kwadwo": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "yaa": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "agyeman": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ofori": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "appiah": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "wanjiru": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "njeri": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "kamau": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "kimani": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "mwangi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "otieno": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "odhiambo": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "achieng": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "akinyi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "wafula": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "barasa": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "chebet": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "kiprop": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "kipchoge": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "mutua": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "mwende": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "nyambura": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "wambui": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "wairimu": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ngugi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "onyango": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ochieng": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "wanjiku": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "thabo": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "sipho": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "themba": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "lindiwe": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "nomsa": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "zanele": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "thandiwe": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "nokuthula": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "mandla": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "bongani": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "sibusiso": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "siyabonga": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "lerato": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "palesa": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "tshepo": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "kagiso": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "naledi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "lwazi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ayanda": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "nkosana": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "zodwa": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "tendai": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "tatenda": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "farai": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "chipo": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "tafadzwa": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "kudzai": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "nyasha": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "chiedza": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "mbali": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "zinhle": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "sizwe": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "vusi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "nomvula": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "busisiwe": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "abebe": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "alemayehu": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "tigist": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "selam": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "mulugeta": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "meseret": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "yohannes": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "desta": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "dawit": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "girma": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "tesfaye": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "aminata": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "mamadou": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ousmane": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ibrahima": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "fatoumata": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "moussa": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "cheikh": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "seydou": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "abdoulaye": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "mariama": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "achebe": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "soyinka": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "adichie": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "mandela": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "nkrumah": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "nyerere": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "kenyatta": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "okri": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "mbeki": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "biko": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "lumumba": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "sankara": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "selassie": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "maathai": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "makeba": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "kuti": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "fela": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "awolowo": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "azikiwe": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "obasanjo": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "tinubu": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "okonjo-iweala": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "Okonjo-Iweala"
+    },
+    "lagos": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "abuja": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "kano": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ibadan": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "enugu": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "onitsha": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "owerri": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "calabar": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "kaduna": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ilorin": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "abeokuta": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "akure": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "asaba": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "warri": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "uyo": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "yola": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "maiduguri": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "sokoto": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "minna": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "lokoja": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "makurdi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "gombe": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "bauchi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "katsina": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "awka": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "nsukka": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ikeja": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "lekki": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ikoyi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "yaba": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "surulere": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ajah": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ikorodu": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "badagry": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "epe": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "oshodi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "agege": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ogbomosho": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "osogbo": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ife": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ijebu": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ondo": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ekiti": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ogun": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "oyo": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "osun": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "kwara": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "kogi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "benue": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "nasarawa": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "plateau": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "taraba": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "adamawa": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "borno": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "yobe": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "jigawa": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "kebbi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "zamfara": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "niger": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "delta": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "bayelsa": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "rivers": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "anambra": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "imo": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "abia": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ebonyi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "akwa": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ibom": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "port-harcourt": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "Port-Harcourt"
+    },
+    "kumasi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "takoradi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "tema": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "tamale": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "accra": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "mombasa": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "kisumu": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "nakuru": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "eldoret": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "nairobi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "kampala": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "entebbe": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "jinja": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "gulu": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "dodoma": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "arusha": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "zanzibar": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "mwanza": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "kigali": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "bujumbura": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "dakar": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "abidjan": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "bamako": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ouagadougou": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "niamey": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "conakry": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "freetown": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "monrovia": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "banjul": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "bissau": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "lome": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "cotonou": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "porto-novo": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "lusaka": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "harare": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "bulawayo": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "gaborone": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "windhoek": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "maputo": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "luanda": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "kinshasa": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "brazzaville": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "douala": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "yaounde": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "libreville": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "malabo": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "bangui": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ndjamena": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "khartoum": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "juba": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "addis": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ababa": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "asmara": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "djibouti": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "mogadishu": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "hargeisa": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "antananarivo": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "lilongwe": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "blantyre": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "maseru": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "mbabane": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "johannesburg": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "pretoria": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "durban": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "soweto": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "cairo": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "alexandria": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "tunis": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "algiers": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "rabat": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "casablanca": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "marrakech": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "tripoli": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "benghazi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "nigeria": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ghana": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "kenya": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "uganda": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "tanzania": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "rwanda": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "burundi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ethiopia": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "eritrea": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "somalia": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "somaliland": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "sudan": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "egypt": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "libya": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "tunisia": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "algeria": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "morocco": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "mauritania": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "senegal": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "gambia": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "mali": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "burkina": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "faso": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "liberia": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "cameroon": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "gabon": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "congo": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "angola": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "zambia": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "zimbabwe": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "malawi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "mozambique": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "botswana": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "namibia": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "lesotho": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "eswatini": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "madagascar": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "mauritius": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "seychelles": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "comoros": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "togo": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "benin": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "sahara": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "sahel": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "kilimanjaro": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "serengeti": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "maasai": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "masai": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "okavango": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "zambezi": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "limpopo": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "ashanti": {
+      "log_freq": -5.6,
+      "casing_flag": 9,
+      "exact_casing": null
+    },
+    "gtbank": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "GTBank"
+    },
+    "firstbank": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "FirstBank"
+    },
+    "uba": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "UBA"
+    },
+    "paystack": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "Paystack"
+    },
+    "flutterwave": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "Flutterwave"
+    },
+    "interswitch": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "Interswitch"
+    },
+    "moniepoint": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "Moniepoint"
+    },
+    "opay": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "OPay"
+    },
+    "palmpay": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "PalmPay"
+    },
+    "jumia": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "Jumia"
+    },
+    "konga": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "Konga"
+    },
+    "momo": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "MoMo"
+    },
+    "m-pesa": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "M-Pesa"
+    },
+    "nafdac": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "NAFDAC"
+    },
+    "inec": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "INEC"
+    },
+    "nnpc": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "NNPC"
+    },
+    "cbn": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "CBN"
+    },
+    "efcc": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "EFCC"
+    },
+    "icpc": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "ICPC"
+    },
+    "waec": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "WAEC"
+    },
+    "neco": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "NECO"
+    },
+    "nysc": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "NYSC"
+    },
+    "unilag": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "UNILAG"
+    },
+    "asuu": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "ASUU"
+    },
+    "nin": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "NIN"
+    },
+    "bvn": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "BVN"
+    },
+    "nepa": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "NEPA"
+    },
+    "phcn": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "PHCN"
+    },
+    "mtn": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "MTN"
+    },
+    "dstv": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "DSTV"
+    },
+    "ecowas": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "ECOWAS"
+    },
+    "au": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "AU"
+    },
+    "knust": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "KNUST"
+    },
+    "uct": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "UCT"
+    },
+    "afcon": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "AFCON"
+    }
+  },
+  "direct_typos": {
+    "nigera": "Nigeria",
+    "nigerai": "Nigeria",
+    "lagso": "Lagos",
+    "abjua": "Abuja",
+    "jollf": "jollof",
+    "jolof": "jollof",
+    "chukwuemka": "Chukwuemeka",
+    "oluwasuen": "Oluwaseun",
+    "olusgun": "Olusegun",
+    "babtunde": "Babatunde",
+    "adebyo": "Adebayo",
+    "ngozzi": "Ngozi",
+    "nairbi": "Nairobi",
+    "johanesburg": "Johannesburg",
+    "johannesberg": "Johannesburg",
+    "kilimanjro": "Kilimanjaro",
+    "ethopia": "Ethiopia",
+    "ethiopa": "Ethiopia",
+    "zimbabwae": "Zimbabwe",
+    "mozambiqe": "Mozambique",
+    "tanzana": "Tanzania",
+    "camerron": "Cameroon"
+  }
+}

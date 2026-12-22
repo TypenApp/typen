@@ -9,10 +9,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from autocorrect.core.engine import AutocorrectEngine
-from autocorrect.core.models import EvaluationContext
-from autocorrect.intelligence.resource_manager import ResourceManager
-from autocorrect.intelligence.schema import RegionFlag
+from typen.core.engine import TypenEngine
+from typen.core.models import EvaluationContext
+from typen.intelligence.resource_manager import ResourceManager
+from typen.intelligence.schema import RegionFlag
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,7 +33,7 @@ def run_golden_corpus_regression(bundle_dir: Path) -> RegressionMetrics:
     3. False Positive Rate (FPR) on valid prose, technical identifiers, and proper nouns <= 0.1%
     """
     rm = ResourceManager(bundled_dir=bundle_dir)
-    engine = AutocorrectEngine(rm)
+    engine = TypenEngine(rm)
 
     try:
         # 1. OOV Typo Pairs: (input_token, expected_output, is_sentence_start)

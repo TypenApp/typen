@@ -10,7 +10,7 @@ trials or licence keys: every feature is available to everyone.
 - Organisation: <https://github.com/TypenApp>
 - Downloads: GitHub Releases (<https://github.com/TypenApp/typen/releases>)
 - Donate: <https://github.com/sponsors/TypenApp>
-- Current version: `2.1.0` / `v2.1.0-beta.1` (see `site/src/data/release-manifest.json`)
+- Current version: `3.0.0` / `v3.0.0` (see [CHANGELOG.md](CHANGELOG.md) for what each release changes)
 
 ## Official `TypenApp` repositories
 
@@ -27,14 +27,14 @@ Typen is organised under [`github.com/TypenApp`](https://github.com/TypenApp) ac
 
 | Path | What it is |
 | --- | --- |
-| `src/autocorrect/core` | Spelling, joined-word splitter, confusion-set, punctuation & capitalisation engine (Layer 1) |
-| `src/autocorrect/intelligence` | Zero-copy mmap readers for the V2 binary lexicon artifacts + `AdaptivePersonalLM` prefix trie |
-| `src/autocorrect/input` | `InputSessionManager` keystroke automaton, suffix-diff planner, boundary history stack, undo ledger |
-| `src/autocorrect/adapters` | OS adapters: Win32 LL hook, inline ghost placeholder overlay, Quartz event tap, X11 XRecord/XTest, IBus engine |
-| `src/autocorrect/daemon` | Background service, focus monitor, tray, login-startup registration |
-| `src/autocorrect/licensing` | Always-allowed entitlement seam + the Ed25519 public key that verifies signed updates |
-| `src/autocorrect/ipc` | Authenticated local IPC (Named Pipe / Unix socket) between daemon and Settings |
-| `src/autocorrect/ui` | Settings controller + QML (PySide6) and native fallback windows |
+| `src/typen/core` | Spelling, joined-word splitter, confusion-set, punctuation & capitalisation engine (Layer 1) |
+| `src/typen/intelligence` | Zero-copy mmap readers for the V2 binary lexicon artifacts + `AdaptivePersonalLM` prefix trie |
+| `src/typen/input` | `InputSessionManager` keystroke automaton, suffix-diff planner, boundary history stack, undo ledger |
+| `src/typen/adapters` | OS adapters: Win32 LL hook, inline ghost placeholder overlay, Quartz event tap, X11 XRecord/XTest, IBus engine |
+| `src/typen/daemon` | Background service, focus monitor, tray, login-startup registration |
+| `src/typen/licensing` | Always-allowed entitlement seam + the Ed25519 public key that verifies signed updates |
+| `src/typen/ipc` | Authenticated local IPC (Named Pipe / Unix socket) between daemon and Settings |
+| `src/typen/ui` | Settings controller + QML (PySide6) and native fallback windows |
 | `pipeline/` | Lexicon V2 build pipeline, regression runner, manifest merger |
 | `packaging/` | PyInstaller spec, Inno Setup script, macOS/Linux build scripts, plists |
 | `resources/en_base` | Compiled V2 binary language bundle shipped with the app (464,269 words, lexicon v2) |
@@ -73,7 +73,7 @@ The daemon picks the backend at start (`daemon/app.py::_install_platform_hook`) 
 the result as `hook_status` over IPC; the tray and Settings show the remediation when a
 hook could not be installed instead of silently doing nothing.
 
-User data directory: `~/.autocorrect_desktop` (Windows), `~/Library/Application Support/Typen`
+User data directory: `~/.typen_desktop` (Windows), `~/Library/Application Support/Typen`
 (macOS), `$XDG_DATA_HOME/typen` (Linux). Override with `--data-dir` or `TYPEN_DATA_DIR`.
 
 ## Signed updates
@@ -85,23 +85,24 @@ machine (`~/.typen_signing/`, never in this repository).
 ## Building release artifacts
 
 ```powershell
-pwsh packaging/build_windows_beta.ps1 -Channel beta.1     # Typen-2.1.0-win64-setup.exe + portable .zip
+pwsh packaging/build_windows_beta.ps1                     # Typen-3.0.0-win64-setup.exe + portable .zip
 ```
 ```bash
-packaging/build_macos_beta.sh --channel beta.1            # Typen-2.1.0-beta.1-macos-*.dmg + .zip (signs/notarises if AC_SIGN_IDENTITY / AC_NOTARY_* set)
-packaging/build_linux_beta.sh --channel beta.1            # tar.gz + AppImage + .deb (minisign if AC_MINISIGN_KEY set)
+packaging/build_macos_beta.sh                             # Typen-3.0.0-macos-*.dmg + .zip (signs/notarises if AC_SIGN_IDENTITY / AC_NOTARY_* set)
+packaging/build_linux_beta.sh                             # tar.gz + AppImage + .deb (minisign if AC_MINISIGN_KEY set)
 ```
 
-The channel names the GitHub Release (`v2.1.0-beta.1`) that hosts every
-platform's files. Windows is the stable platform, so its files and version are
-plain `2.1.0`; the macOS and Linux betas are `2.1.0-beta.1`. Each script leaves
+Releases use plain `MAJOR.MINOR.PATCH` versions (see [Versioning](CONTRIBUTING.md#versioning-and-the-changelog)):
+the GitHub Release is `v3.0.0` and hosts every platform's files, all versioned `3.0.0`.
+Pass `--channel beta.1` (`-Channel beta.1` on Windows) only for a pre-release such as
+`v3.1.0-beta.1`. Each script leaves
 its artifacts in `dist/installer/` with a `release-manifest-<platform>.json`, and
 runs `pipeline/merge_release_manifests.py` to refresh
 `site/src/data/release-manifest.json`. **Binaries are never committed.**
 To publish, push a tag:
 
 ```bash
-git tag v2.1.0-beta.1 && git push origin v2.1.0-beta.1
+git tag v3.0.0 && git push origin v3.0.0
 ```
 
 `.github/workflows/release.yml` then builds all three platforms, attaches the
@@ -113,7 +114,7 @@ the site only ever lists platforms and files that were actually built.
 ### Website live demo
 
 The demo on the home page is the real engine running as a Vercel Python function
-(`site/api/demo.py`). `site/scripts/vendor-engine.mjs` copies `src/autocorrect` and
+(`site/api/demo.py`). `site/scripts/vendor-engine.mjs` copies `src/typen` and
 `resources/en_base` into `site/api/_vendor/` at install time, so the function always
 runs the engine at the same commit as the site. Locally, `next dev` proxies the demo to
 `typen-sandbox --no-browser` on `127.0.0.1:8765` instead.

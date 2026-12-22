@@ -14,21 +14,21 @@ from __future__ import annotations
 
 import pytest
 
-from autocorrect.core.engine import AutocorrectEngine
-from autocorrect.input.ports import FocusContext, KeyAction, KeyEvent
-from autocorrect.input.session_state import InputSessionManager
-from autocorrect.intelligence.resource_manager import DEFAULT_BUNDLED_DIR, ResourceManager
+from typen.core.engine import TypenEngine
+from typen.input.ports import FocusContext, KeyAction, KeyEvent
+from typen.input.session_state import InputSessionManager
+from typen.intelligence.resource_manager import DEFAULT_BUNDLED_DIR, ResourceManager
 
 
 @pytest.fixture(scope="module")
-def engine() -> AutocorrectEngine:
+def engine() -> TypenEngine:
     rm = ResourceManager(bundled_dir=DEFAULT_BUNDLED_DIR)
-    yield AutocorrectEngine(rm)
+    yield TypenEngine(rm)
     rm.close()
 
 
 @pytest.fixture()
-def session(engine: AutocorrectEngine) -> InputSessionManager:
+def session(engine: TypenEngine) -> InputSessionManager:
     return InputSessionManager(engine=engine)
 
 

@@ -1,9 +1,9 @@
 """
 Integration & Unit Tests for:
-- Authenticated Local IPC Server & Client (`src/autocorrect/ipc/`)
-- 10-Screen Desktop Customisation Controller (`src/autocorrect/ui/settings_main.py`)
-- PySide6 / Qt 6 LGPLv3 Commercial Compliance Guard (`src/autocorrect/ui/lgpl_compliance.py`)
-- Declarative QML 10-Screen Structure (`src/autocorrect/ui/qml/Main.qml`)
+- Authenticated Local IPC Server & Client (`src/typen/ipc/`)
+- 10-Screen Desktop Customisation Controller (`src/typen/ui/settings_main.py`)
+- PySide6 / Qt 6 LGPLv3 Commercial Compliance Guard (`src/typen/ui/lgpl_compliance.py`)
+- Declarative QML 10-Screen Structure (`src/typen/ui/qml/Main.qml`)
 """
 
 from __future__ import annotations
@@ -12,12 +12,12 @@ from pathlib import Path
 
 import pytest
 
-from autocorrect.daemon.app import AutoCorrectDaemon
-from autocorrect.ipc import (
+from typen.daemon.app import TypenDaemon
+from typen.ipc import (
     IPCRequest,
     LocalIPCClient,
 )
-from autocorrect.ui import (
+from typen.ui import (
     GPL_FORBIDDEN_QT_MODULES,
     LGPL_ALLOWED_QT_MODULES,
     SCREEN_NAMES,
@@ -25,8 +25,8 @@ from autocorrect.ui import (
     assert_no_gpl_qt_modules_loaded,
     scan_distribution_dir_for_gpl_binaries,
 )
-from autocorrect.ui.qml_bridge import QML_FILE_PATH
-from autocorrect.version import APP_VERSION, BINARY_SCHEMA_VERSION
+from typen.ui.qml_bridge import QML_FILE_PATH
+from typen.version import APP_VERSION, BINARY_SCHEMA_VERSION
 
 
 def test_ipc_authentication_and_protocol_guards(tmp_path: Path) -> None:
@@ -36,7 +36,7 @@ def test_ipc_authentication_and_protocol_guards(tmp_path: Path) -> None:
     - Rejects mismatched `protocol_version`.
     - Allows authenticated `LocalIPCClient` calls and survives daemon restart/reconnection.
     """
-    daemon = AutoCorrectDaemon(data_dir=tmp_path, dry_run_hooks=True)
+    daemon = TypenDaemon(data_dir=tmp_path, dry_run_hooks=True)
     daemon.start(start_ipc=True)
     try:
         assert daemon.ipc_server.is_running
@@ -72,7 +72,7 @@ def test_ipc_authentication_and_protocol_guards(tmp_path: Path) -> None:
         daemon.stop()
 
     # 4. Restart daemon and confirm client automatically reconnects with the rotated token
-    daemon2 = AutoCorrectDaemon(data_dir=tmp_path, dry_run_hooks=True)
+    daemon2 = TypenDaemon(data_dir=tmp_path, dry_run_hooks=True)
     daemon2.start(start_ipc=True)
     try:
         client2 = LocalIPCClient(data_dir=tmp_path)
@@ -84,12 +84,12 @@ def test_ipc_authentication_and_protocol_guards(tmp_path: Path) -> None:
 def test_all_10_desktop_ui_screens_end_to_end_over_live_ipc(tmp_path: Path) -> None:
     """
     End-to-end verification that `SettingsController` drives all 10 screens
-    over authenticated Local IPC against a running `AutoCorrectDaemon`, mutating
+    over authenticated Local IPC against a running `TypenDaemon`, mutating
     the live daemon's engine overlay, domain packs, snippets, profiles, AI controls,
     and about state without duplicating the engine in the UI process.
     """
-    assert len(SCREEN_NAMES) == 11
-    daemon = AutoCorrectDaemon(data_dir=tmp_path, dry_run_hooks=True)
+    assert len(SCREEN_NAMES) == 12
+    daemon = TypenDaemon(data_dir=tmp_path, dry_run_hooks=True)
     daemon.start(start_ipc=True)
     controller = SettingsController(data_dir=tmp_path, use_memory_keyring=True)
 
@@ -210,7 +210,10 @@ def test_all_10_desktop_ui_screens_end_to_end_over_live_ipc(tmp_path: Path) -> N
         )
         assert ai_state2["byok"]["local_only_mode"] is True
         assert ai_state2["byok"]["daily_limit_usd"] == "3.50"
-        assert ai_state2["local_ai"]["model_loaded"] is True
+        # The daemon loaded the built-in engine; no downloaded model exists, so none is "loaded".
+        assert ai_state2["local_ai"]["daemon_online"] is True
+        assert ai_state2["local_ai"]["engine_ready"] is True
+        assert ai_state2["local_ai"]["model_loaded"] is False
         assert daemon.spending_controller.local_only_mode is True
 
         # --- Screen 7: Application-Specific Profiles ---
@@ -234,9 +237,10 @@ def test_all_10_desktop_ui_screens_end_to_end_over_live_ipc(tmp_path: Path) -> N
 
         # --- Screen 8: Text Expansion Snippets ---
         snips = controller.upsert_snippet(";addr", "100 Bishopsgate, London", "Office address")
-        assert any(s["trigger"] == ";addr" for s in snips)
+        assert any(s["trigger"] == "addr" for s in snips)  # stored without the prefix
         assert daemon.snippet_engine.match_snippet(";addr") == "100 Bishopsgate, London"
-        assert daemon.preference_store.list_snippets() == [(";addr", "100 Bishopsgate, London")]
+        assert daemon.snippet_engine.match_snippet("addr") is None  # the bare word never expands
+        assert daemon.preference_store.list_snippets() == [("addr", "100 Bishopsgate, London")]
         controller.delete_snippet(";addr")
         assert daemon.snippet_engine.match_snippet(";addr") is None
         snip_state = controller.update_snippet_settings(snippet_case_matching=False)
@@ -277,7 +281,7 @@ def test_lgplv3_compliance_and_qml_10_screen_declaration(tmp_path: Path) -> None
     assert assert_no_gpl_qt_modules_loaded() == []
 
     # Simulate a distribution folder with an accidental GPLv3 binary
-    fake_dist = tmp_path / "autocorrect.dist"
+    fake_dist = tmp_path / "typen.dist"
     fake_dist.mkdir()
     (fake_dist / "Qt6Core.dll").write_bytes(b"ok")
     (fake_dist / "Qt6Quick.dll").write_bytes(b"ok")

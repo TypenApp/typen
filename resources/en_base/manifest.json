@@ -2,16 +2,16 @@
   "version": "2.0.0",
   "schema_version": 2,
   "released_at": "2026-11-14T00:00:00Z",
-  "word_count": 460805,
+  "word_count": 461532,
   "artifacts": {
-    "lexicon.bin": "1acdeaf82a8a43b83da944511ad37aae4331b907e39bbaff3ea5a6a03b357658",
-    "lexicon_meta.bin": "40809210d4a6a846c9426f60c84571ec33a6ea639dfbe07d4361a36f5e8b223f",
-    "symspell_idx.bin": "b5b13f4f91b25960f98ffc12df38deb8c43528ec0fbb34138f9e21b741129b2d",
-    "direct_typos.bin": "4ca7401911ff13c000f09f30d1696f060d1cd2bf61073f8d3a4ac85bd263902b",
-    "context_ngram.bin": "ae2e2033c511eecaeca05d6ef5364647a3f640b935d7b35927f14628e9625aad",
-    "neural_ctx_int8.bin": "bb06b6e60ddd1ff108f3f809c9a6fc7a17b7b7da21b36c6d8346b2bb262a270a",
+    "lexicon.bin": "5d39cd8cd3b81508b5b27499ddac1d8c6b3ffcf695c1b54f3ec24009032af7ae",
+    "lexicon_meta.bin": "a61ee3bbbceef6f21a7fe1a76e53e02e9bb5a4ae58e38fa31da1cf97336f13dc",
+    "symspell_idx.bin": "0ab06977b14294ce86f9c2ceebec4d9f5584169d423b0759a4a68bcfd5578bbf",
+    "direct_typos.bin": "6cd067ca42611ac2374be7ddd9daf79822c16f7af1ac14261c003eb8ea726114",
+    "context_ngram.bin": "586cb09b78fd4dc5c15555e8e540210cc9f2d65a020ea377c2e4f19ea0332c72",
+    "neural_ctx_int8.bin": "f2402105e92e40e7da4e9ff5af81ad2ce649b01768b3f3ee992ac42b018b44a5",
     "abbreviations.bin": "2c5b366b2427a4a0d11439d72aba1b4b5d39c2d2b4ed96d010a4109087182a35",
-    "exact_casing.json": "d6a5f7589fafad50825ccbdeb43341104935794897af986c9850cf7358c38b08",
+    "exact_casing.json": "27880ac5b37a839e8eeed15349677a3ab3022b45987217b86e05753a1bc908b4",
     "confusion_sets.json": "c2cb06c0be0e8a709131ba554b91e8bbca20797a7369b66eee0ccd639f74b9c4"
   }
 }

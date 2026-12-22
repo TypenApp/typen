@@ -53,6 +53,43 @@ POSSESSIVE_HEAD_NOUNS_CORPUS: tuple[str, ...] = (
     "side", "end", "start", "beginning", "top", "bottom", "left", "right",
 )
 
+ITS_CONTRACTION_OPENERS: tuple[str, ...] = (
+    "that", "if", "because", "and", "but", "when", "while", "since", "so", "think",
+    "know", "hope", "said", "say", "as", "although", "though", "whether", "once", "until",
+    "unless", "why", "how", "what", "where", "then", "yes", "no", "well", "oh", "ok",
+    "okay", "yeah", "maybe", "perhaps", "guess", "believe", "seems", "or", "yet", "now",
+    "actually", "honestly", "basically", "clearly", "surely", "probably", "wonder",
+    "realise", "realize", "notice", "remember", "mean", "suppose", "assume", "glad", "sure",
+)
+
+ITS_POSSESSIVE_VERBS: tuple[str, ...] = (
+    "see", "saw", "seen", "seeing", "lose", "lost", "losing", "keep", "kept", "change",
+    "changed", "check", "fix", "fixed", "find", "found", "update", "updated", "test",
+    "improve", "improved", "reduce", "increase", "match", "reach", "restore", "reset",
+    "inspect", "explain", "describe", "love", "hate", "enjoy", "admire", "respect", "wag",
+    "wagged", "shake", "lick", "licked", "wave", "waved",
+)
+
+ITS_POSSESSIVE_NOUNS_CORPUS: tuple[str, ...] = (
+    "own", "name", "color", "colour", "size", "value", "place", "way", "head", "tail",
+    "wings", "eyes", "effect", "effects", "impact", "performance", "behavior", "behaviour",
+    "status", "structure", "purpose", "meaning", "role", "battery", "capacity", "contents",
+    "results", "features", "origin", "creator", "owner", "author", "first", "last", "main",
+    "entire", "whole", "overall", "current", "original", "final", "design", "price", "cost",
+    "weight", "length", "speed", "power", "strength", "weakness", "history", "future",
+    "source", "cause", "life", "mission", "location", "position", "version", "scope",
+)
+
+ITS_PREDICATE_FOLLOWERS_CORPUS: tuple[str, ...] = (
+    "a", "an", "the", "not", "been", "going", "very", "so", "too", "always", "never",
+    "okay", "ok", "fine", "great", "important", "possible", "impossible", "clear",
+    "obvious", "true", "false", "still", "just", "already", "really", "now", "time",
+    "here", "there", "what", "because", "like", "hard", "easy", "good", "bad", "better",
+    "worse", "best", "gone", "done", "over", "almost", "probably", "definitely",
+    "actually", "only", "all", "about", "getting", "coming", "raining", "late", "early",
+    "worth", "supposed", "up", "down", "on", "off", "in", "out", "nothing", "something",
+)
+
 MODALS_AND_INFINITIVE_AUX: tuple[str, ...] = (
     "can", "could", "will", "would", "shall", "should", "may", "might",
     "must", "can't", "cannot", "won't", "couldn't", "wouldn't", "shouldn't",
@@ -195,6 +232,28 @@ def build_expanded_ngrams(
     for poss in POSSESSIVE_DETERMINERS:
         for noun in POSSESSIVE_HEAD_NOUNS_CORPUS:
             add_bi(poss, noun, -1.40)
+
+    # 3b. Incoming evidence for its / it's. Subordinators, conjunctions and discourse words
+    # introduce a clause, so the contraction follows them; verbs of perception/change and
+    # (above) prepositions take a possessed noun. Scores keep the contraction slightly ahead
+    # after clause openers and the possessive clearly ahead after prepositions.
+    for opener in ITS_CONTRACTION_OPENERS:
+        add_bi(opener, "it's", -1.30)
+        add_bi(opener, "its", -3.60)
+    for verb in ITS_POSSESSIVE_VERBS:
+        add_bi(verb, "its", -1.55)
+        add_bi(verb, "it's", -3.20)
+    for prep in PREPOSITIONS:
+        add_bi(prep, "its", -1.30)
+        add_bi(prep, "it's", -3.60)
+    for noun in ITS_POSSESSIVE_NOUNS_CORPUS:
+        add_bi("its", noun, -1.30)
+        add_bi("it's", noun, -3.40)
+    for pred in ITS_PREDICATE_FOLLOWERS_CORPUS:
+        add_bi("it's", pred, -1.30)
+        add_bi("its", pred, -3.60)
+    for trig_a, trig_b in (("see", "its"), ("seeing", "its"), ("lost", "its"), ("lose", "its")):
+        add_bi(trig_a, trig_b, -1.20)
 
     # Common articles/demonstratives -> head nouns
     for det in ("the", "this", "that", "every", "each", "no", "any", "some"):

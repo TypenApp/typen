@@ -3,7 +3,7 @@ Build and optionally Ed25519-sign per-platform `app_update` descriptors for
 in-app application updates.
 
 When `AC_ED25519_PRIVATE_KEY_HEX` is set (pair of the public key baked into
-`autocorrect.licensing.root_key`), each platform entry in the merged release
+`typen.licensing.root_key`), each platform entry in the merged release
 manifest gains:
 
     "app_update": { "descriptor": {...}, "signature_b64": "..." }   # preferred kind

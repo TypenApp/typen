@@ -1,6 +1,7 @@
 {
   "pack_id": "programming",
-  "version": "2.0.0",
+  "name": "Programming & DevOps",
+  "version": "3.0.0",
   "released_at": "2026-11-14T00:00:00Z",
   "words": {
     "idempotency": {
@@ -33,7 +34,22 @@
       "casing_flag": 0,
       "exact_casing": null
     },
+    "serialisation": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "deserialisation": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
     "containerization": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "containerisation": {
       "log_freq": -5.8,
       "casing_flag": 0,
       "exact_casing": null
@@ -78,7 +94,17 @@
       "casing_flag": 0,
       "exact_casing": null
     },
+    "memoisation": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
     "virtualization": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "virtualisation": {
       "log_freq": -5.8,
       "casing_flag": 0,
       "exact_casing": null
@@ -94,6 +120,11 @@
       "exact_casing": null
     },
     "monorepo": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "monorepos": {
       "log_freq": -5.8,
       "casing_flag": 0,
       "exact_casing": null
@@ -118,7 +149,32 @@
       "casing_flag": 0,
       "exact_casing": null
     },
+    "refactor": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "refactored": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "refactors": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
     "transpiler": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "transpile": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "transpiled": {
       "log_freq": -5.8,
       "casing_flag": 0,
       "exact_casing": null
@@ -128,7 +184,22 @@
       "casing_flag": 0,
       "exact_casing": null
     },
+    "bundlers": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
     "linter": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "linters": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "linting": {
       "log_freq": -5.8,
       "casing_flag": 0,
       "exact_casing": null
@@ -148,17 +219,7 @@
       "casing_flag": 0,
       "exact_casing": null
     },
-    "ssr": {
-      "log_freq": -5.8,
-      "casing_flag": 0,
-      "exact_casing": null
-    },
-    "csr": {
-      "log_freq": -5.8,
-      "casing_flag": 0,
-      "exact_casing": null
-    },
-    "isr": {
+    "rehydration": {
       "log_freq": -5.8,
       "casing_flag": 0,
       "exact_casing": null
@@ -188,56 +249,6 @@
       "casing_flag": 0,
       "exact_casing": null
     },
-    "grpc": {
-      "log_freq": -5.8,
-      "casing_flag": 0,
-      "exact_casing": null
-    },
-    "graphql": {
-      "log_freq": -5.6,
-      "casing_flag": 4,
-      "exact_casing": "GraphQL"
-    },
-    "restful": {
-      "log_freq": -5.8,
-      "casing_flag": 0,
-      "exact_casing": null
-    },
-    "oauth": {
-      "log_freq": -5.8,
-      "casing_flag": 0,
-      "exact_casing": null
-    },
-    "oidc": {
-      "log_freq": -5.8,
-      "casing_flag": 0,
-      "exact_casing": null
-    },
-    "pkce": {
-      "log_freq": -5.8,
-      "casing_flag": 0,
-      "exact_casing": null
-    },
-    "jwt": {
-      "log_freq": -5.8,
-      "casing_flag": 0,
-      "exact_casing": null
-    },
-    "saml": {
-      "log_freq": -5.8,
-      "casing_flag": 0,
-      "exact_casing": null
-    },
-    "rbac": {
-      "log_freq": -5.8,
-      "casing_flag": 0,
-      "exact_casing": null
-    },
-    "abac": {
-      "log_freq": -5.8,
-      "casing_flag": 0,
-      "exact_casing": null
-    },
     "zero-trust": {
       "log_freq": -5.8,
       "casing_flag": 0,
@@ -248,12 +259,27 @@
       "casing_flag": 0,
       "exact_casing": null
     },
+    "sandboxed": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
     "vectorization": {
       "log_freq": -5.8,
       "casing_flag": 0,
       "exact_casing": null
     },
+    "vectorisation": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
     "quantization": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "quantisation": {
       "log_freq": -5.8,
       "casing_flag": 0,
       "exact_casing": null
@@ -268,7 +294,22 @@
       "casing_flag": 0,
       "exact_casing": null
     },
+    "tokenizers": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "tokenization": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
     "fine-tuning": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "fine-tuned": {
       "log_freq": -5.8,
       "casing_flag": 0,
       "exact_casing": null
@@ -289,6 +330,11 @@
       "exact_casing": null
     },
     "sharding": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "sharded": {
       "log_freq": -5.8,
       "casing_flag": 0,
       "exact_casing": null
@@ -328,17 +374,3212 @@
       "casing_flag": 0,
       "exact_casing": null
     },
-    "gemini": {
-      "log_freq": -5.8,
-      "casing_flag": 0,
-      "exact_casing": null
-    },
     "tailwind": {
       "log_freq": -5.8,
       "casing_flag": 0,
       "exact_casing": null
     },
     "cursor": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "async": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "await": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "asynchronous": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "synchronous": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "callback": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "callbacks": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "promise": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "promises": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "coroutine": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "coroutines": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "goroutine": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "goroutines": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "mutex": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "mutexes": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "semaphore": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "semaphores": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "deadlock": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "deadlocks": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "livelock": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "spinlock": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "threadpool": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "runtime": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "runtimes": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "compiler": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "compilers": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "interpreter": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "bytecode": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "opcode": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "opcodes": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "assembler": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "linker": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "linking": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "debugger": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "debugging": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "breakpoint": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "breakpoints": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "stacktrace": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "traceback": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "backtrace": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "namespace": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "namespaces": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "enum": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "enums": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "struct": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "structs": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "tuple": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "tuples": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "iterable": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "iterator": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "iterators": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "generator": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "generators": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "decorator": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "decorators": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "closure": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "closures": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "lambda": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "lambdas": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "getter": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "getters": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "setter": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "setters": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "accessor": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "accessors": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "constructor": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "constructors": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "destructor": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "destructors": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "polymorphism": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "polymorphic": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "encapsulation": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "inheritance": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "mixin": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "mixins": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "monad": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "monads": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "functor": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "functors": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "immutable": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "immutability": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "mutable": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "mutability": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "nullable": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "nullability": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "boolean": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "booleans": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "integer": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "integers": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "float": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "floats": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "bitwise": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "bitmask": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "bitmasks": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "endianness": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "hexadecimal": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "unicode": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "utf-8": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "ascii": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "codec": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "codecs": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "regex": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "regexes": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "lexer": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "lexers": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "parser": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "parsers": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "tokenize": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "tokenized": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "tokenizing": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "stdin": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "stdout": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "stderr": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "subprocess": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "subprocesses": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "daemon": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "daemons": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "cron": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "crontab": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "cronjob": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "cronjobs": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "systemd": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "init": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "chmod": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "chown": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "sudo": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "symlink": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "symlinks": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "filesystem": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "filesystems": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "inode": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "inodes": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "localhost": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "hostname": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "hostnames": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "subnet": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "subnets": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "netmask": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "gateway": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "proxy": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "proxies": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "reverse-proxy": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "dns": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "DNS"
+    },
+    "ipv4": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "ipv6": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "tcp": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "TCP"
+    },
+    "udp": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "UDP"
+    },
+    "http": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "HTTP"
+    },
+    "https": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "HTTPS"
+    },
+    "tls": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "TLS"
+    },
+    "ssl": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "SSL"
+    },
+    "handshake": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "keepalive": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "cors": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "CORS"
+    },
+    "csrf": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "CSRF"
+    },
+    "xss": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "XSS"
+    },
+    "sql": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "SQL"
+    },
+    "nosql": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "NoSQL"
+    },
+    "orm": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "ORM"
+    },
+    "orms": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "schema": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "schemas": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "migration": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "migrations": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "upsert": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "upserts": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "transactional": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "rollback": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "rollbacks": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "idempotence": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "denormalized": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "denormalization": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "normalization": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "indexing": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "reindex": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "reindexing": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "pagination": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "paginate": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "paginated": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "cursor-based": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "cache": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "caching": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "cached": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "cache-control": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "memcached": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "ttl": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "eviction": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "invalidation": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "stale-while-revalidate": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "cdn": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "CDN"
+    },
+    "cdns": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "edge-function": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "load-balancer": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "autoscaling": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "autoscaler": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "horizontal": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "vertical": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "scalability": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "availability": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "durability": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "consistency": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "eventual": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "partition": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "partitioning": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "replica": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "replicas": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "leader": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "follower": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "heartbeat": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "heartbeats": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "healthcheck": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "healthchecks": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "liveness": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "readiness": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "probe": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "probes": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "deployment": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "deployments": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "rollout": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "rollouts": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "canary": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "blue-green": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "feature-flag": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "feature-flags": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "toggles": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "changelog": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "changelogs": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "semver": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "versioning": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "prerelease": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "hotfix": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "hotfixes": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "bugfix": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "bugfixes": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "backport": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "backports": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "cherry-pick": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "rebase": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "rebasing": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "squash": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "squashed": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "upstream": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "downstream": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "codebase": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "codebases": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "repo": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "repos": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "gitignore": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "dotfile": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "dotfiles": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "diff": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "diffs": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "patchset": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "commit": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "commits": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "committer": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "branch": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "branches": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "merge": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "merges": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "mergeable": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "pull-request": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "pull-requests": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "code-review": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "reviewer": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "reviewers": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "ci": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "CI"
+    },
+    "cd": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "CD"
+    },
+    "pipeline": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "pipelines": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "workflow": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "workflows": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "runner": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "runners": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "artifact": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "artifacts": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "buildpack": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "dockerfile": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "dockerfiles": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "container": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "containers": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "containerized": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "image": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "images": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "registry": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "registries": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "helm": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "kubectl": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "minikube": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "pod": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "pods": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "sidecar": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "sidecars": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "ingress": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "egress": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "daemonset": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "statefulset": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "configmap": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "configmaps": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "namespace-scoped": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "manifest": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "manifests": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "yaml": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "YAML"
+    },
+    "toml": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "TOML"
+    },
+    "json": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "jsonl": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "csv": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "xml": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "XML"
+    },
+    "html": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "HTML"
+    },
+    "css": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "CSS"
+    },
+    "scss": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "sass": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "less": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "postcss": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "PostCSS"
+    },
+    "autoprefixer": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "minify": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "minified": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "minification": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "uglify": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "obfuscate": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "obfuscated": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "obfuscation": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "sourcemap": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "sourcemaps": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "polyfill": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "polyfills": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "shim": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "shims": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "transpilation": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "esm": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "commonjs": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "modules": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "dependency": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "dependencies": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "devdependencies": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "lockfile": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "lockfiles": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "vendoring": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "vendored": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "package": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "packages": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "packaging": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "wheel": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "wheels": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "virtualenv": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "venv": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "pipenv": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "conda": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "pip": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "pnpm": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "npm": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "npx": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "yarn": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "deno": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Deno"
+    },
+    "bun": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "cargo": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "crate": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "crates": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "rustup": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "rustc": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "clippy": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "gofmt": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "golang": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Golang"
+    },
+    "pytest": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "unittest": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "mocha": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "jest": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "vitest": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "cypress": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "playwright": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "selenium": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "puppeteer": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "e2e": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "integration-test": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "unit-test": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "snapshot": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "snapshots": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "fixture": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "fixtures": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "mock": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "mocks": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "mocking": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "stub": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "stubs": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "spy": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "spies": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "flaky": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "flakiness": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "coverage": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "benchmark": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "benchmarks": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "benchmarking": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "profiler": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "profiling": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "flamegraph": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "flamegraphs": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "heap": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "stack": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "overflow": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "underflow": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "segfault": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "segfaults": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "null-pointer": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "dereference": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "dereferencing": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "pointer": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "pointers": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "allocator": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "allocation": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "deallocation": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "garbage-collection": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "garbage-collector": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "refcount": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "refcounting": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "borrow-checker": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "lifetime": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "lifetimes": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "trait": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "traits": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "generics": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "generic": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "templated": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "template": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "templates": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "macro": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "macros": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "preprocessor": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "header": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "headers": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "include": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "includes": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "stdlib": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "frontend": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "backend": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "fullstack": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "full-stack": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "devops": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "DevOps"
+    },
+    "devsecops": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "DevSecOps"
+    },
+    "sre": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "SRE"
+    },
+    "on-call": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "oncall": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "pager": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "runbook": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "runbooks": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "postmortem": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "postmortems": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "incident": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "incidents": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "uptime": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "downtime": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "sla": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "SLA"
+    },
+    "slo": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "SLO"
+    },
+    "slos": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "sli": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "SLI"
+    },
+    "slis": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "outage": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "outages": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "alerting": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "dashboards": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "tracing": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "traces": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "span": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "spans": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "metric": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "metrics": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "log": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "logs": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "logging": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "logger": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "loggers": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "structured-logging": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "opentelemetry": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "OpenTelemetry"
+    },
+    "prometheus": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Prometheus"
+    },
+    "grafana": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Grafana"
+    },
+    "kibana": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Kibana"
+    },
+    "elasticsearch": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Elasticsearch"
+    },
+    "logstash": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "fluentd": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "jaeger": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "zipkin": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "api": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "API"
+    },
+    "apis": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "sdk": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "SDK"
+    },
+    "sdks": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "cli": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "CLI"
+    },
+    "clis": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "gui": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "GUI"
+    },
+    "tui": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "repl": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "ide": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "IDE"
+    },
+    "ides": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "lsp": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "intellisense": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "autocomplete": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "autocompletion": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "keybinding": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "keybindings": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "plugin": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "plugins": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "extension": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "extensions": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "addon": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "addons": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "theme": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "themes": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "accessibility": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "a11y": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "i18n": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "l10n": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "localization": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "localisation": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "internationalization": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "rtl": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "ltr": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "responsive": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "viewport": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "flexbox": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "grid-template": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "media-query": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "dark-mode": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "component": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "components": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "props": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "stateful": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "stateless": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "hook": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "hooks": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "reducer": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "reducers": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "selector": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "selectors": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "router": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "routing": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "routes": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "endpoint": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "endpoints": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "handler": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "handlers": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "controller": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "controllers": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "serializer": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "serializers": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "validator": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "validators": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "payload": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "payloads": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "request": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "requests": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "response": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "responses": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "header-only": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "multipart": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "form-data": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "querystring": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "query": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "queries": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "mutation": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "mutations": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "subscription": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "subscriptions": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "resolver": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "resolvers": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "schema-first": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "codegen": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "boilerplate": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "scaffold": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "scaffolding": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "scaffolded": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "cli-tool": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "shebang": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "hashbang": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "posix": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "unix": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "linux": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "macos": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "macOS"
+    },
+    "windows": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "wsl": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "powershell": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "PowerShell"
+    },
+    "bash": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "zsh": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "fish": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "shellscript": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "tmux": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "ssh": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "scp": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "rsync": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "sftp": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "curl": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "wget": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "grep": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "sed": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "awk": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "jq": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "llm": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "LLM"
+    },
+    "llms": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "rag": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "agentic": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "embedding": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "vector": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "vectors": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "transformer": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "transformers": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "attention": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "backpropagation": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "gradient": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "gradients": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "optimizer": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "optimizers": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "epoch": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "epochs": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "hyperparameter": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "hyperparameters": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "overfitting": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "underfitting": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "regularization": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "dropout": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "softmax": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "relu": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "sigmoid": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "tensor": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "tensors": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "dataset": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "datasets": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "dataloader": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "preprocessing": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "augmentation": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "inference-time": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "checkpoint": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "checkpoints": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "finetune": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "finetuning": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "lora": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "qlora": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "gguf": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "onnx": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "tokenisation": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "prompt": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "prompts": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "jailbreak": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "hallucination": {
+      "log_freq": -5.8,
+      "casing_flag": 0,
+      "exact_casing": null
+    },
+    "hallucinations": {
       "log_freq": -5.8,
       "casing_flag": 0,
       "exact_casing": null
@@ -347,6 +3588,1071 @@
       "log_freq": -5.6,
       "casing_flag": 1,
       "exact_casing": "Kubernetes"
+    },
+    "redis": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Redis"
+    },
+    "supabase": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Supabase"
+    },
+    "vercel": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Vercel"
+    },
+    "netlify": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Netlify"
+    },
+    "cloudflare": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Cloudflare"
+    },
+    "anthropic": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Anthropic"
+    },
+    "claude": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Claude"
+    },
+    "nvidia": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Nvidia"
+    },
+    "bitbucket": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Bitbucket"
+    },
+    "docker": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "terraform": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Terraform"
+    },
+    "ansible": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Ansible"
+    },
+    "svelte": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "neovim": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Neovim"
+    },
+    "raycast": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Raycast"
+    },
+    "nuitka": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Nuitka"
+    },
+    "kotlin": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Kotlin"
+    },
+    "scala": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Scala"
+    },
+    "haskell": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Haskell"
+    },
+    "clojure": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Clojure"
+    },
+    "erlang": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Erlang"
+    },
+    "elixir": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "rust": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "ruby": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "rails": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "django": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Django"
+    },
+    "flask": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "laravel": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Laravel"
+    },
+    "symfony": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Symfony"
+    },
+    "angular": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "vue": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Vue"
+    },
+    "nuxt": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Nuxt"
+    },
+    "remix": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "astro": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Astro"
+    },
+    "vite": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Vite"
+    },
+    "webpack": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Webpack"
+    },
+    "rollup": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Rollup"
+    },
+    "parcel": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "babel": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "prettier": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "jenkins": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Jenkins"
+    },
+    "bazel": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Bazel"
+    },
+    "gradle": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Gradle"
+    },
+    "maven": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "heroku": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Heroku"
+    },
+    "render": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "fly": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "railway": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "firebase": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Firebase"
+    },
+    "prisma": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Prisma"
+    },
+    "drizzle": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "sequelize": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Sequelize"
+    },
+    "mongoose": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "kafka": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Kafka"
+    },
+    "rabbitmq": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "RabbitMQ"
+    },
+    "celery": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "airflow": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "dagster": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Dagster"
+    },
+    "prefect": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "spark": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "hadoop": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Hadoop"
+    },
+    "hive": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "presto": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "trino": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Trino"
+    },
+    "snowflake": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "databricks": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Databricks"
+    },
+    "postgres": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Postgres"
+    },
+    "cassandra": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Cassandra"
+    },
+    "couchbase": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Couchbase"
+    },
+    "neo4j": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Neo4j"
+    },
+    "datadog": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Datadog"
+    },
+    "sentry": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "splunk": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Splunk"
+    },
+    "nginx": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Nginx"
+    },
+    "apache": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Apache"
+    },
+    "caddy": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Caddy"
+    },
+    "traefik": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Traefik"
+    },
+    "envoy": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "istio": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Istio"
+    },
+    "linkerd": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Linkerd"
+    },
+    "consul": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "vault": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "nomad": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "packer": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "vagrant": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "pulumi": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Pulumi"
+    },
+    "chef": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "puppet": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "jupyter": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Jupyter"
+    },
+    "matplotlib": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Matplotlib"
+    },
+    "seaborn": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Seaborn"
+    },
+    "keras": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Keras"
+    },
+    "scikit": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Scikit"
+    },
+    "hugging": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "ollama": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Ollama"
+    },
+    "mistral": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "llama": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "gemini": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Gemini"
+    },
+    "qwen": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Qwen"
+    },
+    "copilot": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "zed": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "ubuntu": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Ubuntu"
+    },
+    "debian": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Debian"
+    },
+    "fedora": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "alpine": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "arch": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "gentoo": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Gentoo"
+    },
+    "kali": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Kali"
+    },
+    "homebrew": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Homebrew"
+    },
+    "chocolatey": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "winget": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Winget"
+    },
+    "xcode": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Xcode"
+    },
+    "swift": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "dart": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "flutter": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "electron": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "tauri": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Tauri"
+    },
+    "qt": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Qt"
+    },
+    "unity": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "godot": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Godot"
+    },
+    "unreal": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "ktor": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Ktor"
+    },
+    "spring": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "quarkus": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Quarkus"
+    },
+    "micronaut": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Micronaut"
+    },
+    "express": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "fastify": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Fastify"
+    },
+    "koa": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Koa"
+    },
+    "hapi": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Hapi"
+    },
+    "nest": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "strapi": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Strapi"
+    },
+    "contentful": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Contentful"
+    },
+    "sanity": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "algolia": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Algolia"
+    },
+    "meilisearch": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Meilisearch"
+    },
+    "typesense": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Typesense"
+    },
+    "twilio": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Twilio"
+    },
+    "sendgrid": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Sendgrid"
+    },
+    "postmark": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "mailgun": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Mailgun"
+    },
+    "auth0": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Auth0"
+    },
+    "okta": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Okta"
+    },
+    "clerk": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "stytch": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Stytch"
+    },
+    "plaid": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "stripe": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "paddle": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "lemonsqueezy": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Lemonsqueezy"
+    },
+    "shopify": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Shopify"
+    },
+    "wix": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Wix"
+    },
+    "squarespace": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Squarespace"
+    },
+    "webflow": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Webflow"
+    },
+    "bubble": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "retool": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "zapier": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Zapier"
+    },
+    "appwrite": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Appwrite"
+    },
+    "pocketbase": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Pocketbase"
+    },
+    "hasura": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Hasura"
+    },
+    "apollo": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Apollo"
+    },
+    "relay": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "tanstack": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Tanstack"
+    },
+    "zustand": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Zustand"
+    },
+    "redux": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Redux"
+    },
+    "recoil": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "jotai": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Jotai"
+    },
+    "mobx": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "MobX"
+    },
+    "immer": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Immer"
+    },
+    "lodash": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Lodash"
+    },
+    "ramda": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Ramda"
+    },
+    "axios": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Axios"
+    },
+    "storybook": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "chromatic": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "figma": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Figma"
+    },
+    "postman": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "insomnia": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "swagger": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "kong": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Kong"
+    },
+    "tyk": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Tyk"
+    },
+    "linode": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Linode"
+    },
+    "hetzner": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Hetzner"
+    },
+    "vultr": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Vultr"
+    },
+    "digitalocean": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "DigitalOcean"
+    },
+    "azure": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "bedrock": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "fargate": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Fargate"
+    },
+    "kinesis": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Kinesis"
+    },
+    "dynamo": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "aurora": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Aurora"
+    },
+    "athena": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Athena"
+    },
+    "glue": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "redshift": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Redshift"
+    },
+    "bigquery": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "BigQuery"
+    },
+    "looker": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "tableau": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "metabase": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Metabase"
+    },
+    "superset": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Superset"
+    },
+    "mixpanel": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Mixpanel"
+    },
+    "amplitude": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "segment": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "posthog": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "PostHog"
+    },
+    "hotjar": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Hotjar"
+    },
+    "launchdarkly": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "LaunchDarkly"
+    },
+    "unleash": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "flagsmith": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Flagsmith"
+    },
+    "turborepo": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Turborepo"
+    },
+    "nx": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Nx"
+    },
+    "lerna": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Lerna"
+    },
+    "changesets": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Changesets"
+    },
+    "renovate": {
+      "log_freq": -5.6,
+      "casing_flag": 16,
+      "exact_casing": null
+    },
+    "dependabot": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Dependabot"
+    },
+    "snyk": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Snyk"
+    },
+    "trivy": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "Trivy"
+    },
+    "sonarqube": {
+      "log_freq": -5.6,
+      "casing_flag": 1,
+      "exact_casing": "SonarQube"
     },
     "pytorch": {
       "log_freq": -5.6,
@@ -372,6 +4678,11 @@
       "log_freq": -5.6,
       "casing_flag": 4,
       "exact_casing": "SciPy"
+    },
+    "graphql": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "GraphQL"
     },
     "typescript": {
       "log_freq": -5.6,
@@ -403,60 +4714,20 @@
       "casing_flag": 4,
       "exact_casing": "SQLite"
     },
-    "redis": {
-      "log_freq": -5.6,
-      "casing_flag": 1,
-      "exact_casing": "Redis"
-    },
-    "supabase": {
-      "log_freq": -5.6,
-      "casing_flag": 1,
-      "exact_casing": "Supabase"
-    },
-    "vercel": {
-      "log_freq": -5.6,
-      "casing_flag": 1,
-      "exact_casing": "Vercel"
-    },
-    "netlify": {
-      "log_freq": -5.6,
-      "casing_flag": 1,
-      "exact_casing": "Netlify"
-    },
-    "cloudflare": {
-      "log_freq": -5.6,
-      "casing_flag": 1,
-      "exact_casing": "Cloudflare"
-    },
     "openai": {
       "log_freq": -5.6,
       "casing_flag": 4,
       "exact_casing": "OpenAI"
-    },
-    "anthropic": {
-      "log_freq": -5.6,
-      "casing_flag": 1,
-      "exact_casing": "Anthropic"
     },
     "chatgpt": {
       "log_freq": -5.6,
       "casing_flag": 4,
       "exact_casing": "ChatGPT"
     },
-    "claude": {
-      "log_freq": -5.6,
-      "casing_flag": 1,
-      "exact_casing": "Claude"
-    },
     "deepmind": {
       "log_freq": -5.6,
       "casing_flag": 4,
       "exact_casing": "DeepMind"
-    },
-    "nvidia": {
-      "log_freq": -5.6,
-      "casing_flag": 1,
-      "exact_casing": "Nvidia"
     },
     "github": {
       "log_freq": -5.6,
@@ -467,26 +4738,6 @@
       "log_freq": -5.6,
       "casing_flag": 4,
       "exact_casing": "GitLab"
-    },
-    "bitbucket": {
-      "log_freq": -5.6,
-      "casing_flag": 1,
-      "exact_casing": "Bitbucket"
-    },
-    "docker": {
-      "log_freq": -5.6,
-      "casing_flag": 1,
-      "exact_casing": "Docker"
-    },
-    "terraform": {
-      "log_freq": -5.6,
-      "casing_flag": 1,
-      "exact_casing": "Terraform"
-    },
-    "ansible": {
-      "log_freq": -5.6,
-      "casing_flag": 1,
-      "exact_casing": "Ansible"
     },
     "nextjs": {
       "log_freq": -5.6,
@@ -503,11 +4754,6 @@
       "casing_flag": 4,
       "exact_casing": "ReactJS"
     },
-    "svelte": {
-      "log_freq": -5.6,
-      "casing_flag": 1,
-      "exact_casing": "Svelte"
-    },
     "vscode": {
       "log_freq": -5.6,
       "casing_flag": 4,
@@ -523,37 +4769,625 @@
       "casing_flag": 4,
       "exact_casing": "PyCharm"
     },
-    "neovim": {
-      "log_freq": -5.6,
-      "casing_flag": 1,
-      "exact_casing": "Neovim"
-    },
-    "raycast": {
-      "log_freq": -5.6,
-      "casing_flag": 1,
-      "exact_casing": "Raycast"
-    },
     "pyside": {
       "log_freq": -5.6,
       "casing_flag": 4,
       "exact_casing": "PySide"
     },
-    "nuitka": {
+    "pyqt": {
       "log_freq": -5.6,
-      "casing_flag": 1,
-      "exact_casing": "Nuitka"
+      "casing_flag": 4,
+      "exact_casing": "PyQt"
+    },
+    "coffeescript": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "CoffeeScript"
+    },
+    "webassembly": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "WebAssembly"
+    },
+    "webgl": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "WebGL"
+    },
+    "webgpu": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "WebGPU"
+    },
+    "webrtc": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "WebRTC"
+    },
+    "oauth": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "OAuth"
+    },
+    "grpc": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "gRPC"
+    },
+    "mariadb": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "MariaDB"
+    },
+    "dynamodb": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "DynamoDB"
+    },
+    "cockroachdb": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "CockroachDB"
+    },
+    "clickhouse": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "ClickHouse"
+    },
+    "duckdb": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "DuckDB"
+    },
+    "timescaledb": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "TimescaleDB"
+    },
+    "influxdb": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "InfluxDB"
+    },
+    "opensearch": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "OpenSearch"
+    },
+    "zeromq": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "ZeroMQ"
+    },
+    "nats": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "NATS"
+    },
+    "freebsd": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "FreeBSD"
+    },
+    "openbsd": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "OpenBSD"
+    },
+    "ios": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "iOS"
+    },
+    "ipados": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "iPadOS"
+    },
+    "watchos": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "watchOS"
+    },
+    "tvos": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "tvOS"
+    },
+    "visionos": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "visionOS"
+    },
+    "appkit": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "AppKit"
+    },
+    "uikit": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "UIKit"
+    },
+    "swiftui": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "SwiftUI"
+    },
+    "cocoapods": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "CocoaPods"
+    },
+    "jetbrains": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "JetBrains"
+    },
+    "webstorm": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "WebStorm"
+    },
+    "phpstorm": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "PhpStorm"
+    },
+    "goland": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "GoLand"
+    },
+    "clion": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "CLion"
+    },
+    "rubymine": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "RubyMine"
+    },
+    "datagrip": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "DataGrip"
+    },
+    "eslint": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "ESLint"
+    },
+    "tslint": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "TSLint"
+    },
+    "langchain": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "LangChain"
+    },
+    "llamaindex": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "LlamaIndex"
+    },
+    "huggingface": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "HuggingFace"
+    },
+    "circleci": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "CircleCI"
+    },
+    "travisci": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "TravisCI"
+    },
+    "appveyor": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "AppVeyor"
+    },
+    "buildkite": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "BuildKite"
+    },
+    "gitops": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "GitOps"
+    },
+    "mlops": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "MLOps"
+    },
+    "finops": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "FinOps"
+    },
+    "jupyterlab": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "JupyterLab"
+    },
+    "gitkraken": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "GitKraken"
+    },
+    "sourcetree": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "SourceTree"
+    },
+    "tortoisegit": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "TortoiseGit"
+    },
+    "cloudfront": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "CloudFront"
+    },
+    "cloudwatch": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "CloudWatch"
+    },
+    "cloudformation": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "CloudFormation"
+    },
+    "elasticache": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "ElastiCache"
+    },
+    "openshift": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "OpenShift"
+    },
+    "sagemaker": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "SageMaker"
+    },
+    "deepseek": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "DeepSeek"
+    },
+    "leetcode": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "LeetCode"
+    },
+    "hackerrank": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "HackerRank"
+    },
+    "stackoverflow": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "StackOverflow"
+    },
+    "javafx": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "JavaFX"
+    },
+    "solidjs": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "SolidJS"
+    },
+    "sveltekit": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "SvelteKit"
+    },
+    "nestjs": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "NestJS"
+    },
+    "tailwindcss": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "TailwindCSS"
+    },
+    "shadcn": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "ShadCN"
+    },
+    "rxjs": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "RxJS"
+    },
+    "jquery": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "jQuery"
+    },
+    "icloud": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "iCloud"
+    },
+    "ssr": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "SSR"
+    },
+    "csr": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "CSR"
+    },
+    "isr": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "ISR"
+    },
+    "oidc": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "OIDC"
+    },
+    "pkce": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "PKCE"
+    },
+    "jwt": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "JWT"
+    },
+    "saml": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "SAML"
+    },
+    "rbac": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "RBAC"
+    },
+    "abac": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "ABAC"
+    },
+    "vpn": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "VPN"
+    },
+    "vpc": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "VPC"
+    },
+    "sso": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "SSO"
+    },
+    "mfa": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "MFA"
+    },
+    "otp": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "OTP"
+    },
+    "aws": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "AWS"
+    },
+    "gcp": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "GCP"
+    },
+    "jvm": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "JVM"
+    },
+    "clr": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "CLR"
+    },
+    "llvm": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "LLVM"
+    },
+    "gcc": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "GCC"
+    },
+    "wasm": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "WASM"
+    },
+    "cuda": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "CUDA"
+    },
+    "gpu": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "GPU"
+    },
+    "cpu": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "CPU"
+    },
+    "tpu": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "TPU"
+    },
+    "ssd": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "SSD"
+    },
+    "nvme": {
+      "log_freq": -5.6,
+      "casing_flag": 4,
+      "exact_casing": "NVMe"
+    },
+    "uuid": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "UUID"
+    },
+    "guid": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "GUID"
+    },
+    "url": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "URL"
+    },
+    "uri": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "URI"
+    },
+    "rpc": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "RPC"
+    },
+    "mqtt": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "MQTT"
+    },
+    "amqp": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "AMQP"
+    },
+    "smtp": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "SMTP"
+    },
+    "imap": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "IMAP"
+    },
+    "ldap": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "LDAP"
+    },
+    "scim": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "SCIM"
+    },
+    "wsdl": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "WSDL"
+    },
+    "mttr": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "MTTR"
+    },
+    "rpo": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "RPO"
+    },
+    "rto": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "RTO"
+    },
+    "okr": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "OKR"
+    },
+    "nlp": {
+      "log_freq": -5.6,
+      "casing_flag": 2,
+      "exact_casing": "NLP"
     }
   },
   "direct_typos": {
     "kubernets": "Kubernetes",
+    "kuberentes": "Kubernetes",
     "idempotant": "idempotent",
     "asyncronous": "asynchronous",
+    "asynchornous": "asynchronous",
+    "syncronous": "synchronous",
     "suapbase": "Supabase",
     "supabse": "Supabase",
     "anthrpic": "Anthropic",
     "postgressql": "PostgreSQL",
+    "postgress": "Postgres",
     "typescipt": "TypeScript",
     "javascipt": "JavaScript",
-    "cloudflair": "Cloudflare"
+    "javasript": "JavaScript",
+    "cloudflair": "Cloudflare",
+    "dependecy": "dependency",
+    "dependancy": "dependency",
+    "dependancies": "dependencies",
+    "enviroment": "environment",
+    "enviroments": "environments",
+    "paramter": "parameter",
+    "paramters": "parameters",
+    "fucntion": "function",
+    "funtion": "function",
+    "retrun": "return",
+    "databse": "database",
+    "deployement": "deployment",
+    "pyhton": "Python",
+    "pytohn": "Python",
+    "dockre": "Docker",
+    "githbu": "GitHub",
+    "middlware": "middleware",
+    "serilization": "serialization",
+    "concurency": "concurrency",
+    "authentification": "authentication",
+    "authetication": "authentication",
+    "repositiory": "repository",
+    "respository": "repository"
   }
 }

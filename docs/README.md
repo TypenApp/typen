@@ -10,10 +10,10 @@ Official documentation, architecture specifications, security guarantees, and CL
 
 | # | Category | Guide | Summary |
 | --- | --- | --- | --- |
-| `01` | Foundation | [Getting Started & Cross-Platform Installation](getting-started.md) | Install Typen on Windows (stable), macOS or Linux (public beta), understand the tray service and Settings window, grant the OS permissions each platform needs, and check that corrections are live. |
+| `01` | Foundation | [Getting Started & Cross-Platform Installation](getting-started.md) | Install Typen on Windows (stable), macOS (alpha) or Linux (public beta), understand the tray service and Settings window, grant the OS permissions each platform needs, and check that corrections are live. |
 | `02` | Core Architecture | [Core Typing Engine, Suffix-Diff Replacement & Undo Mechanics](core-engine.md) | Deep dive into InputSessionManager, SuffixDiffPlanner, retroactive two-word homophone repair, sentence capitalisation, and deliberate double-Backspace undo. |
 | `03` | Desktop App | [10-Screen Desktop Customisation UI & Local IPC Guide](customisation.md) | Walkthrough of all 10 screens in the PySide6-Essentials + Qt Quick/QML Settings application and the authenticated Local IPC protocol. |
-| `04` | Features | [Productivity: Snippets, Domain Packs & App Profiles](productivity.md) | Expand text snippets with dynamic date/time macros, enable the 6 specialized domain vocabulary packs, and tailor typing behaviour per application. |
+| `04` | Features | [Productivity: Snippets, Domain Packs, Read Aloud & App Profiles](productivity.md) | Expand text snippets with dynamic date/time macros, enable the 14 specialised domain vocabulary packs, have any text read aloud, and tailor typing behaviour per application. |
 | `05` | Features | [AI: Layer 2 Local Models & Layer 3 BYOK Cloud AI](ai-intelligence.md) | Hardware-aware local ONNX/GGUF sentence analysis (400ms Pause Pill & Ctrl+Shift+R hotkey) and consent-gated BYOK Cloud AI with hard USD spending limits. |
 | `06` | Security | [Security, Privacy & Cryptographic Update Architecture](security-privacy.md) | How Typen guarantees zero keystroke logging, automatic password field exclusion, Ed25519 manifest verification, and atomic Zstandard delta updates. |
 | `07` | Project | [Open Source, Free for Everyone, Funded by Donations](open-source.md) | Typen is MIT-licensed with a single edition and no trial, licence key or activation. How the project is funded, what changed from the earlier commercial betas, and how to contribute. |

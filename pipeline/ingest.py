@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from autocorrect.intelligence.schema import CasingFlag, MorphFlag, RegionFlag
+from typen.intelligence.schema import CasingFlag, MorphFlag, RegionFlag
 
 
 @dataclass(slots=True)
@@ -2359,6 +2359,93 @@ def build_master_english_dataset(version: str = "2.0.0") -> RawCorpusDataset:
         ("fulfil", "fulfill"),
         ("fulfilment", "fulfillment"),
         ("spelt", "spelled"),
+        # Further high-traffic pairs (the ESDB dialect tags below cover the long tail).
+        ("aluminium", "aluminum"),
+        ("pyjamas", "pajamas"),
+        ("mould", "mold"),
+        ("moulded", "molded"),
+        ("plough", "plow"),
+        ("sceptic", "skeptic"),
+        ("sceptical", "skeptical"),
+        ("manoeuvre", "maneuver"),
+        ("ageing", "aging"),
+        ("cosy", "cozy"),
+        ("enrol", "enroll"),
+        ("enrolment", "enrollment"),
+        ("instalment", "installment"),
+        ("skilful", "skillful"),
+        ("wilful", "willful"),
+        ("sulphur", "sulfur"),
+        ("speciality", "specialty"),
+        ("anaesthetic", "anesthetic"),
+        ("paediatric", "pediatric"),
+        ("oestrogen", "estrogen"),
+        ("foetus", "fetus"),
+        ("haemoglobin", "hemoglobin"),
+        ("diarrhoea", "diarrhea"),
+        ("encyclopaedia", "encyclopedia"),
+        ("manoeuvres", "maneuvers"),
+        ("colouring", "coloring"),
+        ("colourful", "colorful"),
+        ("favourites", "favorites"),
+        ("favoured", "favored"),
+        ("honoured", "honored"),
+        ("labourer", "laborer"),
+        ("neighbourhood", "neighborhood"),
+        ("neighbours", "neighbors"),
+        ("flavours", "flavors"),
+        ("harbour", "harbor"),
+        ("vapour", "vapor"),
+        ("savour", "savor"),
+        ("splendour", "splendor"),
+        ("candour", "candor"),
+        ("endeavour", "endeavor"),
+        ("armour", "armor"),
+        ("parlour", "parlor"),
+        ("tumour", "tumor"),
+        ("odour", "odor"),
+        ("rigour", "rigor"),
+        ("vigour", "vigor"),
+        ("valour", "valor"),
+        ("fibre", "fiber"),
+        ("litre", "liter"),
+        ("calibre", "caliber"),
+        ("sabre", "saber"),
+        ("spectre", "specter"),
+        ("lustre", "luster"),
+        ("sombre", "somber"),
+        ("meagre", "meager"),
+        ("catalogues", "catalogs"),
+        ("dialogues", "dialogs"),
+        ("organisations", "organizations"),
+        ("organisational", "organizational"),
+        ("minimise", "minimize"),
+        ("maximise", "maximize"),
+        ("emphasise", "emphasize"),
+        ("criticise", "criticize"),
+        ("authorise", "authorize"),
+        ("categorise", "categorize"),
+        ("customise", "customize"),
+        ("finalise", "finalize"),
+        ("generalise", "generalize"),
+        ("harmonise", "harmonize"),
+        ("legalise", "legalize"),
+        ("memorise", "memorize"),
+        ("normalise", "normalize"),
+        ("realising", "realizing"),
+        ("summarise", "summarize"),
+        ("synchronise", "synchronize"),
+        ("utilise", "utilize"),
+        ("visualise", "visualize"),
+        ("modernise", "modernize"),
+        ("centralised", "centralized"),
+        ("socialise", "socialize"),
+        ("sympathise", "sympathize"),
+        ("monopolise", "monopolize"),
+        ("mobilise", "mobilize"),
+        ("itemise", "itemize"),
+        ("hospitalise", "hospitalize"),
+        ("digitise", "digitize"),
     ]
     for uk_w, us_w in uk_us_pairs:
         if uk_w == us_w:
@@ -2877,257 +2964,28 @@ def build_master_english_dataset(version: str = "2.0.0") -> RawCorpusDataset:
         6: ["were", "where", "we're"],
     }
 
-    # 10. Pro Domain-Specific Vocabulary Packs (V2 Expanded Specialist & Brand Registries)
-    def _build_pack_words(
-        lower_terms: list[str],
-        branded_terms: dict[str, tuple[CasingFlag, str]],
-        freq: float = -5.8,
-    ) -> dict[str, dict[str, object]]:
-        out: dict[str, dict[str, object]] = {}
-        for t in lower_terms:
-            out[t.lower()] = {"log_freq": freq, "casing_flag": 0, "exact_casing": None}
-        for low_k, (c_flag, exact_str) in branded_terms.items():
-            out[low_k.lower()] = {
-                "log_freq": freq + 0.2,
-                "casing_flag": int(c_flag),
-                "exact_casing": exact_str,
-            }
-        return out
+    # 10. Domain vocabulary packs (pipeline/domain_vocab.py). Names that are also everyday
+    # words ("signal", "slack", "grace") become context-gated proper nouns, never forced caps.
+    from pipeline.domain_vocab import build_domain_packs, core_registered_brands
+    from pipeline.external_sources import load_external_lexicon as _load_ext_for_packs
 
-    prog_lower = (
-        "idempotency idempotent microservice microservices serialization deserialization "
-        "containerization orchestration observability telemetry multithreading multiprocessing "
-        "concurrency parallelism memoization virtualization hypervisor serverless monorepo "
-        "polyrepo middleware backpressure refactoring transpiler bundler linter formatter "
-        "tree-shaking hydration SSR CSR ISR webhook webhooks websocket websockets protobuf "
-        "gRPC GraphQL RESTful OAuth OIDC PKCE JWT SAML RBAC ABAC zero-trust sandboxing "
-        "vectorization quantization embeddings tokenizer fine-tuning inference latency "
-        "throughput sharding replication failover quorum consensus raft paxos "
-        "pandas gemini tailwind cursor"
-    ).split()
-    prog_brands: dict[str, tuple[CasingFlag, str]] = {
-        "kubernetes": (CasingFlag.TITLE_ONLY, "Kubernetes"),
-        "pytorch": (CasingFlag.EXACT_MIXED, "PyTorch"),
-        "tensorflow": (CasingFlag.EXACT_MIXED, "TensorFlow"),
-        "fastapi": (CasingFlag.EXACT_MIXED, "FastAPI"),
-        "numpy": (CasingFlag.EXACT_MIXED, "NumPy"),
-        "scipy": (CasingFlag.EXACT_MIXED, "SciPy"),
-        "graphql": (CasingFlag.EXACT_MIXED, "GraphQL"),
-        "typescript": (CasingFlag.EXACT_MIXED, "TypeScript"),
-        "javascript": (CasingFlag.EXACT_MIXED, "JavaScript"),
-        "postgresql": (CasingFlag.EXACT_MIXED, "PostgreSQL"),
-        "mysql": (CasingFlag.EXACT_MIXED, "MySQL"),
-        "mongodb": (CasingFlag.EXACT_MIXED, "MongoDB"),
-        "sqlite": (CasingFlag.EXACT_MIXED, "SQLite"),
-        "redis": (CasingFlag.TITLE_ONLY, "Redis"),
-        "supabase": (CasingFlag.TITLE_ONLY, "Supabase"),
-        "vercel": (CasingFlag.TITLE_ONLY, "Vercel"),
-        "netlify": (CasingFlag.TITLE_ONLY, "Netlify"),
-        "cloudflare": (CasingFlag.TITLE_ONLY, "Cloudflare"),
-        "openai": (CasingFlag.EXACT_MIXED, "OpenAI"),
-        "anthropic": (CasingFlag.TITLE_ONLY, "Anthropic"),
-        "chatgpt": (CasingFlag.EXACT_MIXED, "ChatGPT"),
-        "claude": (CasingFlag.TITLE_ONLY, "Claude"),
-        "deepmind": (CasingFlag.EXACT_MIXED, "DeepMind"),
-        "nvidia": (CasingFlag.TITLE_ONLY, "Nvidia"),
-        "github": (CasingFlag.EXACT_MIXED, "GitHub"),
-        "gitlab": (CasingFlag.EXACT_MIXED, "GitLab"),
-        "bitbucket": (CasingFlag.TITLE_ONLY, "Bitbucket"),
-        "docker": (CasingFlag.TITLE_ONLY, "Docker"),
-        "terraform": (CasingFlag.TITLE_ONLY, "Terraform"),
-        "ansible": (CasingFlag.TITLE_ONLY, "Ansible"),
-        "nextjs": (CasingFlag.EXACT_MIXED, "NextJS"),
-        "nodejs": (CasingFlag.EXACT_MIXED, "NodeJS"),
-        "reactjs": (CasingFlag.EXACT_MIXED, "ReactJS"),
-        "svelte": (CasingFlag.TITLE_ONLY, "Svelte"),
-        "vscode": (CasingFlag.EXACT_MIXED, "VSCode"),
-        "intellij": (CasingFlag.EXACT_MIXED, "IntelliJ"),
-        "pycharm": (CasingFlag.EXACT_MIXED, "PyCharm"),
-        "neovim": (CasingFlag.TITLE_ONLY, "Neovim"),
-        "raycast": (CasingFlag.TITLE_ONLY, "Raycast"),
-        "pyside": (CasingFlag.EXACT_MIXED, "PySide"),
-        "nuitka": (CasingFlag.TITLE_ONLY, "Nuitka"),
-    }
+    _pack_ext = _load_ext_for_packs()
+    _common_lower: set[str] = set()
+    for _ext_key, _ext_word in _pack_ext.items():
+        if not _ext_word.is_proper and _ext_word.level <= 60 and _ext_key.islower():
+            _common_lower.add(_ext_key)
+    for _core_low, _core_entry in ds.words.items():
+        if int(_core_entry.casing_flags) == 0 and _core_low.isalpha() and len(_core_low) > 2:
+            _common_lower.add(_core_low)
 
-    bus_lower = (
-        "deliverable deliverables stakeholder stakeholders onboarding offboarding "
-        "monetisation monetization productization go-to-market omnichannel touchpoint "
-        "touchpoints headcount workstream workstreams deliverable KPIs OKRs SaaS PaaS IaaS "
-        "B2B B2C D2C churn retention upsell cross-sell pipeline enablement alignment "
-        "synergy procurement SLA SLAs RFP RFPs RFQ KPI OKR "
-        "notion linear stripe slack zoom confluence"
-    ).split()
-    bus_brands: dict[str, tuple[CasingFlag, str]] = {
-        "typen": (CasingFlag.TITLE_ONLY, "Typen"),
-        "figma": (CasingFlag.TITLE_ONLY, "Figma"),
-        "shopify": (CasingFlag.TITLE_ONLY, "Shopify"),
-        "discord": (CasingFlag.TITLE_ONLY, "Discord"),
-        "asana": (CasingFlag.TITLE_ONLY, "Asana"),
-        "jira": (CasingFlag.TITLE_ONLY, "Jira"),
-        "atlassian": (CasingFlag.TITLE_ONLY, "Atlassian"),
-        "hubspot": (CasingFlag.EXACT_MIXED, "HubSpot"),
-        "salesforce": (CasingFlag.TITLE_ONLY, "Salesforce"),
-        "zendesk": (CasingFlag.TITLE_ONLY, "Zendesk"),
-        "airtable": (CasingFlag.TITLE_ONLY, "Airtable"),
-        "miro": (CasingFlag.TITLE_ONLY, "Miro"),
-        "canva": (CasingFlag.TITLE_ONLY, "Canva"),
-        "linkedin": (CasingFlag.EXACT_MIXED, "LinkedIn"),
-        "youtube": (CasingFlag.EXACT_MIXED, "YouTube"),
-        "tiktok": (CasingFlag.EXACT_MIXED, "TikTok"),
-        "whatsapp": (CasingFlag.EXACT_MIXED, "WhatsApp"),
-        "telegram": (CasingFlag.TITLE_ONLY, "Telegram"),
-        "signal": (CasingFlag.TITLE_ONLY, "Signal"),
-        "spotify": (CasingFlag.TITLE_ONLY, "Spotify"),
-        "netflix": (CasingFlag.TITLE_ONLY, "Netflix"),
-        "reddit": (CasingFlag.TITLE_ONLY, "Reddit"),
-        "substack": (CasingFlag.TITLE_ONLY, "Substack"),
-        "intercom": (CasingFlag.TITLE_ONLY, "Intercom"),
-    }
+    def _is_common_word(low: str) -> bool:
+        return low in _common_lower
 
-    med_lower = (
-        "cardiovascular hypertension pathophysiology pharmacokinetics pharmacodynamics "
-        "arrhythmia tachycardia bradycardia atherosclerosis cardiomyopathy myocardial "
-        "infarction ischemia thrombosis embolism prophylaxis contraindication "
-        "contraindications comorbidity comorbidities etiology epidemiology oncology "
-        "immunotherapy hematology endocrinology neurology gastroenterology nephrology "
-        "pulmonology rheumatology dermatology ophthalmology otolaryngology anesthesiology "
-        "radiology pathology biopsies biopsy intubation resuscitation defibrillation "
-        "analgesic analgesics antipyretic antibiotic antibiotics corticosteroid "
-        "corticosteroids immunosuppressant anticoagulants bioavailability half-life"
-    ).split()
-    med_brands: dict[str, tuple[CasingFlag, str]] = {
-        "hipaa": (CasingFlag.UPPER_ONLY, "HIPAA"),
-        "nsaid": (CasingFlag.UPPER_ONLY, "NSAID"),
-        "mrna": (CasingFlag.EXACT_MIXED, "mRNA"),
-        "crispr": (CasingFlag.UPPER_ONLY, "CRISPR"),
-        "ekg": (CasingFlag.UPPER_ONLY, "EKG"),
-        "ecg": (CasingFlag.UPPER_ONLY, "ECG"),
-    }
+    ds.domain_packs = build_domain_packs(ds.released_at, _is_common_word)
 
-    law_lower = (
-        "jurisprudence indemnification subpoena subpoenas affidavit affidavits fiduciary "
-        "tortfeasor estoppel promissory certiorari mandamus habeas corpus voir dire "
-        "deposition depositions interrogatories discovery adjudicate adjudication "
-        "arbitration mediation severability force majeure liquidated damages injunction "
-        "injunctive declaratory appellant appellee petitioner respondent plaintiff "
-        "defendant amicus curiae stare decisis mens rea actus reus prima facie "
-        "res judicata collateral Consequential"
-    ).split()
-    law_brands: dict[str, tuple[CasingFlag, str]] = {
-        "gdpr": (CasingFlag.UPPER_ONLY, "GDPR"),
-        "ccpa": (CasingFlag.UPPER_ONLY, "CCPA"),
-        "hipaa": (CasingFlag.UPPER_ONLY, "HIPAA"),
-        "dmca": (CasingFlag.UPPER_ONLY, "DMCA"),
-    }
-
-    fin_lower = (
-        "amortization collateralized reconciliation chargeback chargebacks securitization "
-        "underwriting arbitrage derivatives liquidity solvency deleveraging capitalization "
-        "depreciation accrual accruals ledger actuarial fiduciary dividend dividends "
-        "yield curve basis points mark-to-market tranche tranches subordinated mezzanine "
-        "syndication covenant covenants receivership restructuring"
-    ).split()
-    fin_brands: dict[str, tuple[CasingFlag, str]] = {
-        "ebitda": (CasingFlag.UPPER_ONLY, "EBITDA"),
-        "gaap": (CasingFlag.UPPER_ONLY, "GAAP"),
-        "ifrs": (CasingFlag.UPPER_ONLY, "IFRS"),
-        "cagr": (CasingFlag.UPPER_ONLY, "CAGR"),
-        "capex": (CasingFlag.EXACT_MIXED, "CapEx"),
-        "opex": (CasingFlag.EXACT_MIXED, "OpEx"),
-        "fintech": (CasingFlag.TITLE_ONLY, "FinTech"),
-    }
-
-    acad_lower = (
-        "epistemological historiography methodology empirical peer-reviewed ontological "
-        "phenomenological hermeneutics ethnography ethnographic qualitative quantitative "
-        "longitudinal cross-sectional meta-analysis econometrics psychometric "
-        "stochastic heteroskedasticity multicollinearity autocorrelation endogeneity "
-        "counterfactual falsifiability paradigm heuristic pedagogy"
-    ).split()
-
-    ds.domain_packs = {
-        "programming": {
-            "pack_id": "programming",
-            "version": "2.0.0",
-            "released_at": ds.released_at,
-            "words": _build_pack_words(prog_lower, prog_brands),
-            "direct_typos": {
-                "kubernets": "Kubernetes",
-                "idempotant": "idempotent",
-                "asyncronous": "asynchronous",
-                "suapbase": "Supabase",
-                "supabse": "Supabase",
-                "anthrpic": "Anthropic",
-                "postgressql": "PostgreSQL",
-                "typescipt": "TypeScript",
-                "javascipt": "JavaScript",
-                "cloudflair": "Cloudflare",
-            },
-        },
-        "medicine": {
-            "pack_id": "medicine",
-            "version": "2.0.0",
-            "released_at": ds.released_at,
-            "words": _build_pack_words(med_lower, med_brands),
-            "direct_typos": {
-                "arythmia": "arrhythmia",
-                "hypertention": "hypertension",
-                "cardiovasular": "cardiovascular",
-                "pathophisiology": "pathophysiology",
-            },
-        },
-        "law": {
-            "pack_id": "law",
-            "version": "2.0.0",
-            "released_at": ds.released_at,
-            "words": _build_pack_words(law_lower, law_brands),
-            "direct_typos": {
-                "subpena": "subpoena",
-                "indemnifcation": "indemnification",
-                "afidavit": "affidavit",
-                "fiduaciary": "fiduciary",
-            },
-        },
-        "finance": {
-            "pack_id": "finance",
-            "version": "2.0.0",
-            "released_at": ds.released_at,
-            "words": _build_pack_words(fin_lower, fin_brands),
-            "direct_typos": {
-                "reconcilation": "reconciliation",
-                "ammortization": "amortization",
-                "colateralized": "collateralized",
-            },
-        },
-        "business": {
-            "pack_id": "business",
-            "version": "2.0.0",
-            "released_at": ds.released_at,
-            "words": _build_pack_words(bus_lower, bus_brands),
-            "direct_typos": {
-                "stakholder": "stakeholder",
-                "deliverbles": "deliverables",
-                "monetizaton": "monetization",
-                "shpoify": "Shopify",
-                "linkdin": "LinkedIn",
-            },
-        },
-        "academic": {
-            "pack_id": "academic",
-            "version": "2.0.0",
-            "released_at": ds.released_at,
-            "words": _build_pack_words(acad_lower, {}),
-            "direct_typos": {
-                "methodolgy": "methodology",
-                "emperical": "empirical",
-                "epistemologcal": "epistemological",
-            },
-        },
-    }
-
-    # Also register major universal brands in the core lexicon so brand casing works
+    # Also register unambiguous brands in the core lexicon so brand casing works
     # out-of-the-box even when a specialist pack is toggled off.
-    for low_b, (b_flag, b_exact) in (*prog_brands.items(), *bus_brands.items()):
+    for low_b, (b_flag, b_exact) in core_registered_brands(_is_common_word).items():
         if low_b not in ds.words and low_b not in ds.direct_typos:
             add_w(low_b, freq=-6.2, casing=b_flag, exact=b_exact)
 
@@ -3140,6 +2998,7 @@ def build_master_english_dataset(version: str = "2.0.0") -> RawCorpusDataset:
         load_common_misspellings,
         load_comprehensive_json_dictionary,
         load_external_lexicon,
+        region_flags_from_dialects,
     )
 
     external_typos = load_common_misspellings()
@@ -3191,6 +3050,9 @@ def build_master_english_dataset(version: str = "2.0.0") -> RawCorpusDataset:
             morph_mask=MorphFlag.NONE if ext.can_suggest else MorphFlag.DO_NOT_SUGGEST,
             source_count=2,
         )
+        # Keep the region tag the dataset builder derives from the ESDB dialect marks, so
+        # 'organise' / 'colour' are British and 'organize' / 'color' American.
+        ds.words[ext.word].region_flags = region_flags_from_dialects(ext.dialects)
 
     # 11a-bis. Merge comprehensive English dictionary JSON (~370k words) for niche/uncommon words
     json_dict_words = load_comprehensive_json_dictionary()
@@ -3290,5 +3152,10 @@ def build_master_english_dataset(version: str = "2.0.0") -> RawCorpusDataset:
         corpus_freq = corpus_log_frequency(entry.word)
         if corpus_freq is not None:
             entry.log_freq = corpus_freq
+
+    # 13. Proper-noun tagging (names, places, acronyms; ambiguous words are context-gated).
+    from pipeline.proper_nouns import apply_proper_noun_flags
+
+    apply_proper_noun_flags(ds, lowercase_words=json_dict_words.keys())
 
     return ds

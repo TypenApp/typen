@@ -30,6 +30,6 @@ Third-party components keep their own licences, which continue to apply:
   httpx (BSD), keyring (MIT), pystray (LGPL-3.0), Pillow (HPND),
   python-xlib (LGPL-2.1), pyobjc (MIT), PyGObject (LGPL-2.1)
 - PySide6-Essentials / Qt 6 (LGPL-3.0; dynamically linked, see
-  src/autocorrect/ui/lgpl_compliance.py)
+  src/typen/ui/lgpl_compliance.py)
 - PyInstaller (GPL-2.0 with the bootloader exception)
 - Syne (SIL Open Font License 1.1) and JetBrains Mono (SIL Open Font License 1.1)

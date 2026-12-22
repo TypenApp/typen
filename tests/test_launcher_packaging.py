@@ -1,5 +1,5 @@
 """
-Tests for the unified executable entry point (`autocorrect.launcher`), the tray
+Tests for the unified executable entry point (`typen.launcher`), the tray
 controller's process-spawn contract, and frozen-build resource resolution.
 These guard the behaviours the packaged Windows build depends on.
 """
@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 
-from autocorrect import launcher
-from autocorrect.daemon.tray import SystemTrayController, build_settings_command
-from autocorrect.intelligence import resource_manager
+from typen import launcher
+from typen.daemon.tray import SystemTrayController, build_settings_command
+from typen.intelligence import resource_manager
 
 
 def test_launcher_version_flag_reports_channel(capsys: pytest.CaptureFixture[str]) -> None:
@@ -49,7 +49,7 @@ def test_launcher_headless_check_initialises_every_subsystem(
 def test_settings_command_uses_module_when_running_from_source(tmp_path: Path) -> None:
     cmd = build_settings_command(tmp_path)
     assert cmd[0] == sys.executable
-    assert cmd[1:3] == ["-m", "autocorrect.ui.settings_main"]
+    assert cmd[1:3] == ["-m", "typen.ui.settings_main"]
     assert str(tmp_path) in cmd
 
 
@@ -69,7 +69,7 @@ def test_tray_controller_builds_menu_without_display() -> None:
     tray = SystemTrayController(
         on_toggle_pause=lambda: calls.append("toggle") or True,
         on_quit=lambda: calls.append("quit"),
-        get_status_label=lambda: "AutoCorrect — Active",
+        get_status_label=lambda: "Typen — Active",
         data_dir=Path("."),
         is_paused=lambda: False,
     )
@@ -86,7 +86,7 @@ def test_tray_controller_builds_menu_without_display() -> None:
 
 
 def test_tray_tooltip_is_short_and_menu_offers_resume_when_paused() -> None:
-    from autocorrect.daemon.tray import tooltip_for
+    from typen.daemon.tray import tooltip_for
 
     assert tooltip_for(paused=False, needs_attention=False) == "Typen"
     assert tooltip_for(paused=True, needs_attention=False) == "Typen - Paused"

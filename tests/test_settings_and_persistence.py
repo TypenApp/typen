@@ -17,18 +17,18 @@ from pathlib import Path
 
 import pytest
 
-from autocorrect.core.engine import AutocorrectEngine
-from autocorrect.core.models import CorrectionFeatures, EvaluationContext
-from autocorrect.daemon.app import AutoCorrectDaemon
-from autocorrect.input.ports import KeyEvent
-from autocorrect.intelligence.resource_manager import DEFAULT_BUNDLED_DIR, ResourceManager
-from autocorrect.intelligence.schema import RegionFlag
-from autocorrect.preferences import settings_schema
-from autocorrect.preferences.sqlite_store import SQLitePreferenceStore
-from autocorrect.preferences.system_locale import detect_english_region, region_for_locale_tag
-from autocorrect.productivity.app_profiles import ApplicationProfile, ApplicationProfileManager
-from autocorrect.productivity.local_insights import LocalInsightsStore
-from autocorrect.productivity.snippet_engine import SnippetEngine
+from typen.core.engine import TypenEngine
+from typen.core.models import CorrectionFeatures, EvaluationContext
+from typen.daemon.app import TypenDaemon
+from typen.input.ports import KeyEvent
+from typen.intelligence.resource_manager import DEFAULT_BUNDLED_DIR, ResourceManager
+from typen.intelligence.schema import RegionFlag
+from typen.preferences import settings_schema
+from typen.preferences.sqlite_store import SQLitePreferenceStore
+from typen.preferences.system_locale import detect_english_region, region_for_locale_tag
+from typen.productivity.app_profiles import ApplicationProfile, ApplicationProfileManager
+from typen.productivity.local_insights import LocalInsightsStore
+from typen.productivity.snippet_engine import SnippetEngine
 
 # ------------------------------------------------------------------ schema
 
@@ -105,10 +105,10 @@ def test_detect_english_region_never_raises() -> None:
 def test_daemon_resolves_auto_region_and_explicit_region(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import autocorrect.daemon.app as app_mod
+    import typen.daemon.app as app_mod
 
     monkeypatch.setattr(app_mod, "detect_english_region", lambda: RegionFlag.EN_AU)
-    d = AutoCorrectDaemon(data_dir=tmp_path, dry_run_hooks=True)
+    d = TypenDaemon(data_dir=tmp_path, dry_run_hooks=True)
     d.start(start_ipc=False)
     try:
         assert d.preference_store.stored_region_name() == "AUTO"
@@ -120,7 +120,7 @@ def test_daemon_resolves_auto_region_and_explicit_region(
         d.app_profiles.set_profile(
             ApplicationProfile(app_identifier="word.exe", display_name="Word", region="EN_GB")
         )
-        from autocorrect.input.ports import FocusContext
+        from typen.input.ports import FocusContext
 
         d._on_focus_changed(FocusContext(process_name="word.exe", bundle_or_app_id="word.exe"))
         assert d.session._active_region is RegionFlag.EN_GB
@@ -132,7 +132,7 @@ def test_daemon_resolves_auto_region_and_explicit_region(
 
 def test_variant_enforcement_off_prefer_strict() -> None:
     rm = ResourceManager(bundled_dir=DEFAULT_BUNDLED_DIR)
-    engine = AutocorrectEngine(rm)
+    engine = TypenEngine(rm)
     try:
 
         def run(mode: str) -> str:
@@ -227,7 +227,7 @@ def test_privacy_wipe_clears_new_tables(tmp_path: Path) -> None:
 # ------------------------------------------------------ learning / suggestions
 
 
-def _type(d: AutoCorrectDaemon, text: str, ts: float = 0.0) -> float:
+def _type(d: TypenDaemon, text: str, ts: float = 0.0) -> float:
     for ch in text:
         ts += 50
         name = "Space" if ch == " " else ("Backspace" if ch == "\b" else ch)
@@ -236,7 +236,7 @@ def _type(d: AutoCorrectDaemon, text: str, ts: float = 0.0) -> float:
 
 
 def test_revert_thresholds_suggest_then_auto_learn(tmp_path: Path) -> None:
-    d = AutoCorrectDaemon(data_dir=tmp_path, dry_run_hooks=True)
+    d = TypenDaemon(data_dir=tmp_path, dry_run_hooks=True)
     d.start(start_ipc=False, attach_hooks=False)
     toasts: list[str] = []
     d.on_notify = lambda title, msg: toasts.append(title)
@@ -266,7 +266,7 @@ def test_revert_thresholds_suggest_then_auto_learn(tmp_path: Path) -> None:
 
 
 def test_repeated_oov_word_becomes_a_suggestion(tmp_path: Path) -> None:
-    d = AutoCorrectDaemon(data_dir=tmp_path, dry_run_hooks=True)
+    d = TypenDaemon(data_dir=tmp_path, dry_run_hooks=True)
     d.start(start_ipc=False, attach_hooks=False)
     toasts: list[str] = []
     d.on_notify = lambda title, msg: toasts.append(title)

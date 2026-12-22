@@ -20,12 +20,12 @@ from pathlib import Path
 
 import pytest
 
-from autocorrect.core.engine import AutocorrectEngine
-from autocorrect.core.models import EvaluationContext
-from autocorrect.input.ports import KeyAction, KeyEvent
-from autocorrect.input.session_state import InputSessionManager
-from autocorrect.intelligence.resource_manager import ResourceManager
-from autocorrect.intelligence.schema import RegionFlag
+from typen.core.engine import TypenEngine
+from typen.core.models import EvaluationContext
+from typen.input.ports import KeyAction, KeyEvent
+from typen.input.session_state import InputSessionManager
+from typen.intelligence.resource_manager import ResourceManager
+from typen.intelligence.schema import RegionFlag
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -164,10 +164,10 @@ TECHNICAL_PROSE = (
 
 
 @pytest.fixture(scope="module")
-def engine() -> AutocorrectEngine:
+def engine() -> TypenEngine:
     rm = ResourceManager(bundled_dir=ROOT / "resources" / "en_base")
     rm.load_best_available()
-    yield AutocorrectEngine(rm)
+    yield TypenEngine(rm)
     rm.close()
 
 
@@ -175,7 +175,7 @@ def _tokens(text: str) -> list[str]:
     return re.findall(r"[A-Za-z][A-Za-z'\-]*", text)
 
 
-def test_heldout_typo_recall_and_wrong_corrections(engine: AutocorrectEngine) -> None:
+def test_heldout_typo_recall_and_wrong_corrections(engine: TypenEngine) -> None:
     pairs = [tuple(line.split()) for line in HELD_OUT_TYPOS.strip().splitlines()]
     hits, wrong, latencies = 0, [], []
     for typo, want in pairs:
@@ -204,7 +204,7 @@ def test_heldout_typo_recall_and_wrong_corrections(engine: AutocorrectEngine) ->
     ],
 )
 def test_clean_prose_false_positive_rate(
-    engine: AutocorrectEngine, text: str, region: RegionFlag, max_fpr: float
+    engine: TypenEngine, text: str, region: RegionFlag, max_fpr: float
 ) -> None:
     toks = _tokens(text)
     fps = []
@@ -218,7 +218,7 @@ def test_clean_prose_false_positive_rate(
 
 
 def test_end_to_end_session_fixes_typos_without_damaging_correct_words(
-    engine: AutocorrectEngine,
+    engine: TypenEngine,
 ) -> None:
     session = InputSessionManager(
         engine=engine,

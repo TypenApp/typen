@@ -15,18 +15,18 @@ from pathlib import Path
 import pytest
 from pipeline.external_sources import parse_misspellings
 
-from autocorrect.core.punctuation import (
+from typen.core.punctuation import (
     AMBIGUOUS_CONTRACTIONS,
     MISSING_SPACE_CORRECTIONS,
     UNAMBIGUOUS_CONTRACTIONS,
     lookup_ambiguous_contraction,
 )
-from autocorrect.daemon.app import AutoCorrectDaemon
+from typen.daemon.app import TypenDaemon
 
 
 @pytest.fixture(scope="module")
-def daemon(tmp_path_factory: pytest.TempPathFactory) -> AutoCorrectDaemon:
-    d = AutoCorrectDaemon(data_dir=tmp_path_factory.mktemp("lang"), dry_run_hooks=True)
+def daemon(tmp_path_factory: pytest.TempPathFactory) -> TypenDaemon:
+    d = TypenDaemon(data_dir=tmp_path_factory.mktemp("lang"), dry_run_hooks=True)
     d.start(start_ipc=False)
     yield d  # type: ignore[misc]
     d.stop()
@@ -55,7 +55,7 @@ def test_parse_misspellings_keeps_only_unambiguous_single_words() -> None:
     assert pairs["colour"] == "color"  # parser keeps it; the lexicon merge drops valid-word keys
 
 
-def test_shipped_bundle_carries_expanded_direct_typos(daemon: AutoCorrectDaemon) -> None:
+def test_shipped_bundle_carries_expanded_direct_typos(daemon: TypenDaemon) -> None:
     bundle = daemon.resource_manager.active_bundle
     assert bundle.version >= "1.1.0"
     for typo in ("wnat", "yuo", "abilty", "abandonned", "aberation", "recieve", "teh"):
@@ -65,7 +65,7 @@ def test_shipped_bundle_carries_expanded_direct_typos(daemon: AutoCorrectDaemon)
         assert bundle.lexicon.find_word_id(word), word
 
 
-def test_try_text_corrects_previous_misses(daemon: AutoCorrectDaemon) -> None:
+def test_try_text_corrects_previous_misses(daemon: TypenDaemon) -> None:
     assert daemon.try_text("i wnat yuo to come. ") == "I want you to come. "
     assert daemon.try_text("the abilty to acomodate alot of poeple. ") == (
         "The ability to accommodate a lot of people. "
@@ -91,7 +91,7 @@ def test_contraction_tables_are_sane() -> None:
     assert MISSING_SPACE_CORRECTIONS["goodafternoon"] == "good afternoon"
 
 
-def test_ambiguous_contractions_need_context(daemon: AutoCorrectDaemon) -> None:
+def test_ambiguous_contractions_need_context(daemon: TypenDaemon) -> None:
     assert daemon.try_text("ill be there soon. ") == "I'll be there soon. "
     assert daemon.try_text("i feel ill today. ") == "I feel ill today. "
     assert daemon.try_text("wed love to help. ") == "We'd love to help. "
@@ -100,7 +100,7 @@ def test_ambiguous_contractions_need_context(daemon: AutoCorrectDaemon) -> None:
     assert daemon.try_text("as well see. ") == "As well see. "
 
 
-def test_grammar_does_not_cross_a_clause_mark(daemon: AutoCorrectDaemon) -> None:
+def test_grammar_does_not_cross_a_clause_mark(daemon: TypenDaemon) -> None:
     assert daemon.try_text("hi everyone, dont worry. ") == "Hi everyone, don't worry. "
     assert daemon.try_text("everyone dont worry. ") == "Everyone doesn't worry. "
     assert daemon.try_text("she dont know, and he dont care. ") == "She doesn't know, and he doesn't care. "

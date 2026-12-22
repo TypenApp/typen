@@ -33,7 +33,7 @@ if str(ROOT / "src") not in sys.path:
 from pipeline.sync_docs import sync_docs  # noqa: E402
 from scripts.configure_github_sponsors import enable_repo_sponsorships  # noqa: E402
 
-from autocorrect.licensing.root_key import ROOT_PUBLIC_KEY_HEX  # noqa: E402
+from typen.licensing.root_key import ROOT_PUBLIC_KEY_HEX  # noqa: E402
 
 DEFAULT_OUT_DIR = ROOT / "dist" / "org-repos"
 
@@ -249,11 +249,11 @@ def build_language_data_repo(out_dir: Path) -> Path:
     # Include the core & intelligence packages so `typen-pipeline` and held-out
     # quality tests run standalone inside `TypenApp/language-data`.
     for subpkg in ("__init__.py", "version.py"):
-        _copy_file(ROOT / "src" / "autocorrect" / subpkg, repo_dir / "src" / "autocorrect" / subpkg)
+        _copy_file(ROOT / "src" / "typen" / subpkg, repo_dir / "src" / "typen" / subpkg)
     for pkg_name in ("core", "intelligence", "input", "licensing", "preferences"):
         _copy_tree_filtered(
-            ROOT / "src" / "autocorrect" / pkg_name,
-            repo_dir / "src" / "autocorrect" / pkg_name,
+            ROOT / "src" / "typen" / pkg_name,
+            repo_dir / "src" / "typen" / pkg_name,
         )
 
     for test_name in ("conftest.py", "test_engine_quality_heldout.py"):
@@ -303,11 +303,11 @@ Issues = "https://github.com/TypenApp/language-data/issues"
 
 [project.scripts]
 typen-pipeline = "pipeline.cli:main"
-autocorrect-pipeline = "pipeline.cli:main"
+typen-pipeline = "pipeline.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src", "."]
-include = ["autocorrect*", "pipeline*"]
+include = ["typen*", "pipeline*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -683,7 +683,7 @@ Optional **Layer 2 On-Device AI** model descriptors, hardware capability profile
 Typen separates real-time keystroke correction from heavy neural inference so typing latency never degrades:
 
 1. **Layer 1 (Always-On, `< 0.4ms`)**: Deterministic `mmap` lexicon + SymSpell + trigram context model (ships inside `TypenApp/typen` and `TypenApp/language-data`).
-2. **Layer 2 (Local AI, On-Device)**: Quantized `ONNX` / `GGUF` sentence grammar and rewrite models managed by `LocalModelManager` (`src/autocorrect/ai/local_model_manager.py`) and verified by `ModelUpdater` (`src/autocorrect/updates/model_updater.py`).
+2. **Layer 2 (Local AI, On-Device)**: Quantized `ONNX` / `GGUF` sentence grammar and rewrite models managed by `LocalModelManager` (`src/typen/ai/local_model_manager.py`) and verified by `ModelUpdater` (`src/typen/updates/model_updater.py`).
    - Triggered **only** after a `>= 400ms` pause at a sentence boundary (via a non-focus-stealing Pause Pill) or via the explicit `Ctrl+Shift+R` hotkey.
    - Automatically unloads from RAM after `300s` (`MODEL_IDLE_UNLOAD_SECONDS`) of inactivity.
 

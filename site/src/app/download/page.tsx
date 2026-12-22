@@ -6,6 +6,7 @@ import {
   APP_VERSION,
   AVAILABLE_PLATFORMS,
   BASE_LANGUAGE_BUNDLE,
+  ALPHA_PLATFORMS,
   BETA_PLATFORMS,
   BUILT_AT_ISO,
   DOMAIN_PACK_RELEASES,
@@ -73,11 +74,19 @@ function PlatformBlock({ platform }: { platform: PlatformRelease }) {
           <h2 className="display inline-flex items-center gap-2.5 text-2xl sm:text-3xl">
             {platform.osName}
             <span className="font-mono text-sm font-normal text-ink-faint">{platform.version}</span>
-            {platform.status === "beta" && <StatusBadge status="beta" className="translate-y-px" />}
+            {(platform.status === "beta" || platform.status === "alpha") && (
+              <StatusBadge status={platform.status} className="translate-y-px" />
+            )}
           </h2>
           {platform.status === "beta" && (
             <span className="text-xs text-ink-faint">
-              Public beta — feature-complete; reports welcome on GitHub.
+              Public beta — feature-complete, not yet tested on a real machine; reports welcome on GitHub.
+            </span>
+          )}
+          {platform.status === "alpha" && (
+            <span className="text-xs text-ink-faint">
+              Alpha — built and packaged, not yet tested on a real machine. Expect rough edges; reports welcome on
+              GitHub.
             </span>
           )}
         </div>
@@ -123,6 +132,11 @@ export default function DownloadPage() {
   const nothingPublished = AVAILABLE_PLATFORMS.length === 0;
   const stable = STABLE_PLATFORMS.map((p) => p.osName);
   const beta = BETA_PLATFORMS.map((p) => p.osName);
+  const alpha = ALPHA_PLATFORMS.map((p) => p.osName);
+  const preview = [
+    ...(beta.length > 0 ? [`public beta for ${joinNames(beta)}`] : []),
+    ...(alpha.length > 0 ? [`alpha for ${joinNames(alpha)}`] : []),
+  ];
 
   return (
     <div className="pb-8">
@@ -141,9 +155,9 @@ export default function DownloadPage() {
             </p>
           ) : (
             <p>
-              {stable.length > 0 &&
-                `Stable for ${joinNames(stable)}${beta.length > 0 ? `; public beta for ${joinNames(beta)}` : ""}.`}
-              {stable.length === 0 && `Public beta for ${joinNames(beta)}.`} Built {formatDate(BUILT_AT_ISO)}.
+              {stable.length > 0 && `Stable for ${joinNames(stable)}${preview.length > 0 ? `; ${preview.join("; ")}` : ""}.`}
+              {stable.length === 0 && `${preview.join("; ").replace(/^./, (c) => c.toUpperCase())}.`} Built{" "}
+              {formatDate(BUILT_AT_ISO)}.
               Includes the full offline engine and every feature; Typen is free and open source.
               {unsigned.length > 0 &&
                 ` The ${joinNames(unsigned)} ${plural(unsigned.length, "build is", "builds are")} not yet code-signed.`}

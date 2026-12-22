@@ -18,13 +18,14 @@ import json
 import struct
 from pathlib import Path
 
-from autocorrect.intelligence.mmap_symspell import generate_delete_hashes
-from autocorrect.intelligence.neural_context import (
+from pipeline.ingest import RawCorpusDataset
+from typen.intelligence.mmap_symspell import generate_delete_hashes
+from typen.intelligence.neural_context import (
     DEFAULT_EMBED_DIM,
     MAGIC_NEURAL_CTX,
     NEURAL_HEADER_STRUCT,
 )
-from autocorrect.intelligence.schema import (
+from typen.intelligence.schema import (
     BINARY_SCHEMA_VERSION,
     DIRECT_TYPO_STRUCT,
     HEADER_STRUCT,
@@ -42,7 +43,6 @@ from autocorrect.intelligence.schema import (
     hash_str_64,
     quantize_log_freq,
 )
-from pipeline.ingest import RawCorpusDataset
 
 
 def compile_dataset_to_directory(dataset: RawCorpusDataset, output_dir: Path) -> Path:
@@ -116,7 +116,7 @@ def compile_dataset_to_directory(dataset: RawCorpusDataset, output_dir: Path) ->
     # so they are excluded from the SymSpell candidate index entirely.
     # Sort by descending log_freq so high-frequency words are always retained first
     # when a delete-hash bucket reaches its capacity cap (128).
-    from autocorrect.intelligence.schema import MorphFlag
+    from typen.intelligence.schema import MorphFlag
 
     freq_sorted_entries = sorted(
         sorted_entries, key=lambda e: (-e.log_freq, e.word)
@@ -189,10 +189,24 @@ def compile_dataset_to_directory(dataset: RawCorpusDataset, output_dir: Path) ->
 
     sorted_ngrams = sorted(ngram_rows.items(), key=lambda kv: kv[0])
     ngram_path = output_dir / "context_ngram.bin"
+    # 6b. Forward (next-word) index from real n-gram corpora, appended after the hashed table;
+    # the header's `extra` field records where it starts.
+    from pipeline.external_sources import load_brown_sentences, load_web_bigrams
+    from pipeline.forward_index import build_forward_section
+
+    forward_blob = build_forward_section(
+        dataset, word_to_id, load_web_bigrams(), load_brown_sentences()
+    )
+    forward_offset = HEADER_STRUCT.size + len(sorted_ngrams) * NGRAM_ENTRY_STRUCT.size
     with open(ngram_path, "wb") as f:
-        f.write(HEADER_STRUCT.pack(MAGIC_NGRAM, BINARY_SCHEMA_VERSION, 0, len(sorted_ngrams), 0))
+        f.write(
+            HEADER_STRUCT.pack(
+                MAGIC_NGRAM, BINARY_SCHEMA_VERSION, 0, len(sorted_ngrams), forward_offset
+            )
+        )
         for nh, (lp_c, bo_c) in sorted_ngrams:
             f.write(NGRAM_ENTRY_STRUCT.pack(nh, lp_c, bo_c, 0))
+        f.write(forward_blob)
 
     # 7. Build and write abbreviations.bin
     sorted_abbrevs = sorted(

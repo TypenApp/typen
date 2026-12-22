@@ -29,22 +29,22 @@ import pytest
 from pipeline.external_sources import _parse_esdb, _split_forms
 from tests.test_core_standard import _type_string
 
-from autocorrect.core.engine import AutocorrectEngine
-from autocorrect.core.models import CorrectionReason, EvaluationContext
-from autocorrect.core.scorer import weighted_edit_path_cost, weighted_error_channel_log_prob
-from autocorrect.input.session_state import InputSessionManager
-from autocorrect.intelligence.resource_manager import DEFAULT_BUNDLED_DIR, ResourceManager
+from typen.core.engine import TypenEngine
+from typen.core.models import CorrectionReason, EvaluationContext
+from typen.core.scorer import weighted_edit_path_cost, weighted_error_channel_log_prob
+from typen.input.session_state import InputSessionManager
+from typen.intelligence.resource_manager import DEFAULT_BUNDLED_DIR, ResourceManager
 
 
 @pytest.fixture(scope="module")
-def engine() -> AutocorrectEngine:
+def engine() -> TypenEngine:
     rm = ResourceManager(bundled_dir=DEFAULT_BUNDLED_DIR)
-    yield AutocorrectEngine(rm)
+    yield TypenEngine(rm)
     rm.close()
 
 
 @pytest.fixture()
-def session(engine: AutocorrectEngine) -> InputSessionManager:
+def session(engine: TypenEngine) -> InputSessionManager:
     return InputSessionManager(engine=engine)
 
 
@@ -74,7 +74,7 @@ def test_previous_preset_still_clean(session: InputSessionManager) -> None:
     "word",
     ["vendor", "spun", "woken", "fjord", "woollen", "colour", "color", "organise", "organize", "ok"],
 )
-def test_dialect_tagged_and_irregular_words_are_in_lexicon(engine: AutocorrectEngine, word: str) -> None:
+def test_dialect_tagged_and_irregular_words_are_in_lexicon(engine: TypenEngine, word: str) -> None:
     assert engine._resources.active_bundle.lexicon.lookup(word) is not None
 
 
@@ -224,19 +224,20 @@ def test_correct_prose_is_untouched(session: InputSessionManager, sentence: str)
     assert _type_string(session, sentence + " ") == sentence + " "
 
 
-def test_title_case_unknown_word_mid_sentence_is_treated_as_a_name(engine: AutocorrectEngine) -> None:
+def test_title_case_unknown_word_mid_sentence_is_treated_as_a_name(engine: TypenEngine) -> None:
     dec = engine.evaluate_token("Priya", EvaluationContext(is_sentence_start=False, prev1_word="with"))
     assert not dec.should_replace
-    assert dec.reason == CorrectionReason.GUARD_EXCLUDED
+    # 'Priya' is now a known given name; either way it is left alone, never 'corrected'.
+    assert dec.reason in (CorrectionReason.GUARD_EXCLUDED, CorrectionReason.VALID_IN_VOCAB)
 
 
-def test_title_case_unknown_word_at_sentence_start_needs_single_edit(engine: AutocorrectEngine) -> None:
+def test_title_case_unknown_word_at_sentence_start_needs_single_edit(engine: TypenEngine) -> None:
     assert not engine.evaluate_token("Priya", EvaluationContext(is_sentence_start=True)).should_replace
     dec = engine.evaluate_token("Recieved", EvaluationContext(is_sentence_start=True))
     assert dec.should_replace and dec.replacement_token == "Received"
 
 
-def test_jargon_is_recognised_but_never_suggested(engine: AutocorrectEngine) -> None:
+def test_jargon_is_recognised_but_never_suggested(engine: TypenEngine) -> None:
     lex = engine._resources.active_bundle.lexicon
     for word in ("config", "dir", "mutex", "pytest", "npm", "kubectl", "varchar"):
         meta = lex.lookup(word)
@@ -250,10 +251,10 @@ def test_jargon_is_recognised_but_never_suggested(engine: AutocorrectEngine) -> 
 
 
 def test_sandbox_session_pool_isolates_visitors(tmp_path: Path) -> None:
-    from autocorrect.daemon.app import AutoCorrectDaemon
-    from autocorrect.sandbox import SandboxSessionPool
+    from typen.daemon.app import TypenDaemon
+    from typen.sandbox import SandboxSessionPool
 
-    daemon = AutoCorrectDaemon(data_dir=tmp_path / "daemon", dry_run_hooks=True)
+    daemon = TypenDaemon(data_dir=tmp_path / "daemon", dry_run_hooks=True)
     daemon.start(start_ipc=False)
     pool = SandboxSessionPool(daemon, tmp_path / "daemon", max_sessions=2, idle_ttl_s=60)
     try:
@@ -286,7 +287,7 @@ def test_sandbox_session_pool_isolates_visitors(tmp_path: Path) -> None:
         assert len(pool) == 0
 
 
-def test_corpus_frequencies_are_not_flat(engine: AutocorrectEngine) -> None:
+def test_corpus_frequencies_are_not_flat(engine: TypenEngine) -> None:
     lex = engine._resources.active_bundle.lexicon
     freq = {w: lex.lookup(w).log_freq for w in ("the", "working", "matter", "properly", "mater", "zymurgy")}
     assert freq["the"] > freq["working"] > freq["properly"] > freq["mater"] > freq["zymurgy"]

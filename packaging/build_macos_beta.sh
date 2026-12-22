@@ -2,7 +2,7 @@
 # Build the Typen macOS BETA distributables.
 #
 #   1. Generates icons (ICNS).
-#   2. Runs PyInstaller via packaging/autocorrect.spec  -> dist/Typen.app
+#   2. Runs PyInstaller via packaging/typen.spec  -> dist/Typen.app
 #   3. Signs the .app (Developer ID + Hardened Runtime) when AC_SIGN_IDENTITY is set,
 #      otherwise ad-hoc signs so the bundle launches locally.
 #   4. Smoke-tests the frozen binary (--version, --headless-check).
@@ -16,10 +16,15 @@
 #     -- or --
 #   AC_NOTARY_APPLE_ID, AC_NOTARY_TEAM_ID, AC_NOTARY_PASSWORD (app-specific password)
 #
-# Usage:  packaging/build_macos_beta.sh [--channel beta.3] [--skip-publish]
+# Usage:  packaging/build_macos_beta.sh [--channel stable|beta.3] [--skip-publish]
+#         (stable, the default, releases plain MAJOR.MINOR.PATCH: tag v3.0.0)
 set -euo pipefail
 
-CHANNEL="beta.3"
+CHANNEL="stable"
+# This platform has not yet been verified on real hardware, so even a stable
+# release (tag v3.0.0) ships its files as alpha (3.0.0-alpha). Change to
+# "stable" once it has been tested end to end on a real machine.
+PLATFORM_STAGE="alpha"
 SKIP_PUBLISH=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -33,8 +38,9 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 PY="${PYTHON:-python3}"
 
-VERSION="$($PY -c "import sys; sys.path.insert(0,'src'); from autocorrect.version import APP_VERSION; print(APP_VERSION)")"
-FULL_VERSION="$VERSION-$CHANNEL"
+VERSION="$($PY -c "import sys; sys.path.insert(0,'src'); from typen.version import APP_VERSION; print(APP_VERSION)")"
+if [[ "$CHANNEL" == "stable" ]]; then BUILD_STAGE="$PLATFORM_STAGE"; else BUILD_STAGE="$CHANNEL"; fi
+if [[ "$BUILD_STAGE" == "stable" ]]; then FULL_VERSION="$VERSION"; else FULL_VERSION="$VERSION-$BUILD_STAGE"; fi
 ARCH="$(uname -m)"            # arm64 | x86_64
 case "$ARCH" in x86_64) ARCH_LABEL="x64" ;; *) ARCH_LABEL="$ARCH" ;; esac
 PLATFORM="macos-$ARCH_LABEL"
@@ -55,7 +61,7 @@ $PY packaging/make_icon.py --icns
 
 # 2. PyInstaller
 rm -rf "$APP" "$DIST/Typen"
-$PY -m PyInstaller --noconfirm --clean --distpath "$DIST" --workpath "$DIST/build" packaging/autocorrect.spec
+$PY -m PyInstaller --noconfirm --clean --distpath "$DIST" --workpath "$DIST/build" packaging/typen.spec
 
 # 3. Code signing
 ENTITLEMENTS="$ROOT/packaging/macos_entitlements.plist"
@@ -76,7 +82,7 @@ fi
 
 # 4. Smoke test
 BIN="$APP/Contents/MacOS/typen"
-SMOKE="$(mktemp -d)/autocorrect_beta_smoke"
+SMOKE="$(mktemp -d)/typen_beta_smoke"
 "$BIN" --version
 CHECK="$("$BIN" --headless-check --data-dir "$SMOKE" 2>&1 || true)"
 echo "    $CHECK"
@@ -118,9 +124,9 @@ if [[ "$CODE_SIGNED" == true ]]; then
 fi
 
 # 6. Hashes + manifest
-$PY - "$OUT" "$VERSION" "$CHANNEL" "$PLATFORM" "$CODE_SIGNED" "$NOTARIZED" <<'PYEOF'
+$PY - "$OUT" "$VERSION" "$CHANNEL" "$PLATFORM" "$CODE_SIGNED" "$NOTARIZED" "$PLATFORM_STAGE" <<'PYEOF'
 import hashlib, json, sys, datetime, pathlib
-out, version, channel, platform, signed, notarized = sys.argv[1:7]
+out, version, channel, platform, signed, notarized, stage_arg = sys.argv[1:8]
 out = pathlib.Path(out); root = out.parent.parent
 res = json.loads((root / "resources/en_base/manifest.json").read_text())
 def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
@@ -136,8 +142,9 @@ for p in sorted((root / "resources/en_base/packs").glob("*.pack.json")):
     packs.append({"id": pj["pack_id"], "version": pj["version"], "file": p.name, "size_bytes": p.stat().st_size,
                   "sha256": sha(p), "word_count": len(pj.get("words", {})), "direct_typo_count": len(pj.get("direct_typos", {}))})
     sums.append(f"{sha(p)}  packs/{p.name}")
-manifest = {"product": "Typen", "version": version, "channel": channel, "full_version": f"{version}-{channel}",
-            "release_tag": f"v{version}-{channel}",
+stage = stage_arg if channel == "stable" else channel
+manifest = {"product": "Typen", "version": version, "channel": stage, "full_version": version if stage == "stable" else f"{version}-{stage}",
+            "release_tag": f"v{version}" if channel == "stable" else f"v{version}-{channel}",
             "platform": platform, "built_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "code_signed": signed == "true", "notarized": notarized == "true",
             "resources": {"bundle_version": res["version"], "schema_version": res["schema_version"], "word_count": res["word_count"]},
