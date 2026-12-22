@@ -6,6 +6,7 @@ a second press or Esc, downloads the Kokoro voice on request and frees it when i
 from __future__ import annotations
 
 import logging
+import sys
 import threading
 import time
 from collections.abc import Callable
@@ -115,6 +116,7 @@ class SpeechManager:
                 "progress": inst.progress,
                 "error": inst.error,
                 "runtime": self.kokoro_runtime_available(),
+                "packaged": bool(getattr(sys, "frozen", False)),
                 "loaded": self._kokoro.is_loaded,
             },
             "voice": voice,

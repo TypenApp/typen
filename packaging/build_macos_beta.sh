@@ -87,6 +87,10 @@ SMOKE="$(mktemp -d)/typen_beta_smoke"
 CHECK="$("$BIN" --headless-check --data-dir "$SMOKE" 2>&1 || true)"
 echo "    $CHECK"
 [[ "$CHECK" == *OK* ]] || { echo "Frozen app failed --headless-check" >&2; exit 1; }
+# The grammar model and the natural voice must work out of the box in a released app.
+for rt in onnx kokoro audio; do
+  [[ "$CHECK" =~ runtimes=[^\|]*$rt ]] || { echo "Frozen app is missing the $rt runtime (install the local-ai and speech extras before building)" >&2; exit 1; }
+done
 
 # 5. DMG + ZIP
 mkdir -p "$OUT"; rm -f "$OUT"/*.dmg "$OUT"/*.zip "$OUT"/SHA256SUMS.txt "$OUT"/release-manifest.json

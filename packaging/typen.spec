@@ -82,9 +82,31 @@ hidden = [
     "typen.wrapped.service",
     "typen.wrapped.store",
 ]
-for _optional in ("onnxruntime", "tokenizers", "llama_cpp", "kokoro_onnx", "sounddevice", "espeakng_loader"):
-    if importlib.util.find_spec(_optional) is not None:
-        hidden.append(_optional)
+# On-device runtimes (grammar model, Kokoro voice, audio output). Release builds install
+# the `local-ai` and `speech` extras so these ship inside the app; collect_all also takes
+# their native libraries (onnxruntime, PortAudio) and data (espeak-ng voices, phonemizer).
+# llama.cpp has no prebuilt wheels on PyPI, so it is only bundled when the build host has it.
+from PyInstaller.utils.hooks import collect_all, collect_dynamic_libs  # noqa: E402
+
+RUNTIME_PACKAGES = (
+    "onnxruntime", "tokenizers", "kokoro_onnx", "espeakng_loader", "phonemizer",
+    "sounddevice", "_sounddevice_data", "llama_cpp",
+)
+runtime_datas: list = []
+runtime_binaries: list = []
+bundled_runtimes = [p for p in RUNTIME_PACKAGES if importlib.util.find_spec(p) is not None]
+for _pkg in bundled_runtimes:
+    if _pkg == "onnxruntime":
+        # Inference only: its own PyInstaller hook takes the DLLs; the quantization /
+        # transformers tooling (which needs the full onnx package) stays out.
+        runtime_binaries += collect_dynamic_libs(_pkg)
+        hidden.append(_pkg)
+        continue
+    _d, _b, _h = collect_all(_pkg)
+    runtime_datas += _d
+    runtime_binaries += _b
+    hidden += [_pkg, *_h]
+print(f"bundled on-device runtimes: {', '.join(bundled_runtimes) or 'none'}")
 if HAS_PYSIDE6:
     hidden += [
         "PySide6.QtCore",
@@ -149,8 +171,9 @@ elif IS_LINUX:
     ]
 
 excludes = [
-    "matplotlib", "scipy", "pandas", "torch", "tensorflow", "numpy",
+    "matplotlib", "scipy", "pandas", "torch", "tensorflow",
     "PyQt5", "PyQt6", "IPython", "pytest", "wordfreq",
+    "onnx", "onnxruntime.quantization", "onnxruntime.transformers", "onnxruntime.tools",
     # NOTE: typen.adapters.{windows,macos,linux} all stay bundled — daemon/app.py
     # imports them at module level and each no-ops off-platform via sys.platform guards.
 ]
@@ -170,6 +193,8 @@ _QT_UNUSED = (
     "QtWebSockets", "QtWebView", "QtWidgets", "QtXml", "QtAsyncio",
 )
 excludes += [f"PySide6.{m}" for m in _QT_UNUSED]
+if not any(p in bundled_runtimes for p in ("onnxruntime", "kokoro_onnx", "sounddevice", "llama_cpp")):
+    excludes.append("numpy")  # only the on-device runtimes need it
 if not HAS_PYSIDE6:
     excludes += ["PySide6", "shiboken6"]
 if not IS_MAC:
@@ -180,8 +205,8 @@ if not IS_LINUX:
 a = Analysis(
     [str(packaging_dir / "entry_typen_desktop.py")],
     pathex=[str(project_root / "src"), str(project_root)],
-    binaries=[],
-    datas=[
+    binaries=runtime_binaries,
+    datas=runtime_datas + [
         (str(project_root / "resources" / "en_base"), "resources/en_base"),
         # Syne (OFL) for the brand mark drawn at runtime by typen.branding (tray icon).
         (str(packaging_dir / "fonts"), "fonts"),

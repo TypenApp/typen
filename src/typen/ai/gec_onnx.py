@@ -12,6 +12,7 @@ from __future__ import annotations
 import difflib
 import logging
 import re
+import sys
 from pathlib import Path
 from typing import Any, Final
 
@@ -72,7 +73,9 @@ class OnnxGecModel:
             from tokenizers import Tokenizer
         except ImportError as exc:
             raise ModelUnavailable(
-                "ONNX Runtime / tokenizers are not installed (install Typen's 'local-ai' extra)"
+                "ONNX Runtime isn't available in this copy of Typen"
+                if getattr(sys, "frozen", False)
+                else "ONNX Runtime / tokenizers are not installed (pip install 'typen[local-ai]')"
             ) from exc
         try:
             opts = ort.SessionOptions()

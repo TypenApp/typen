@@ -272,7 +272,7 @@ export const PLATFORM_RELEASES: PlatformRelease[] = [
     architecture: "Windows 10 / 11, 64-bit",
     requirements: [
       "Windows 10 (1903+) or Windows 11, x64",
-      "~110 MB disk space; no Python installation required",
+      "~300 MB disk space (includes the on-device grammar model and natural-voice runtimes); no Python installation required",
       ...(winSigned ? [] : ["Not code-signed yet — SmartScreen will warn on first run"]),
     ],
     artifacts: windowsArtifacts,

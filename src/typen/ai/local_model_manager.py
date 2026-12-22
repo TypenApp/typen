@@ -380,6 +380,7 @@ class LocalModelManager:
             "runtime": {
                 "onnx": _module_available("onnxruntime") and _module_available("tokenizers"),
                 "llama_cpp": llama_cpp_available(),
+                "packaged": bool(getattr(sys, "frozen", False)),
             },
             "recommended_llm_id": recommended_llm_id(hw.total_ram_mb),
         }

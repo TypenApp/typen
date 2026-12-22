@@ -90,8 +90,11 @@ Page {
         }
         Body {
             visible: modelStatus.runtime && (!modelStatus.runtime.onnx || !modelStatus.runtime.llama_cpp)
-            text: (modelStatus.runtime && !modelStatus.runtime.onnx ? "ONNX Runtime isn't installed, so the grammar model can't run here. " : "")
-                + (modelStatus.runtime && !modelStatus.runtime.llama_cpp ? "The llama.cpp runtime isn't installed, so language models can't run here." : "")
+            text: modelStatus.runtime && modelStatus.runtime.packaged
+                ? (!modelStatus.runtime.onnx ? "This copy of Typen doesn't include ONNX Runtime, so the grammar model can't run yet; updating Typen adds it. " : "")
+                    + (!modelStatus.runtime.llama_cpp ? "Language models (llama.cpp) aren't included in the downloadable app yet." : "")
+                : (modelStatus.runtime && !modelStatus.runtime.onnx ? "ONNX Runtime isn't installed (pip install \"typen[local-ai]\"), so the grammar model can't run here. " : "")
+                    + (modelStatus.runtime && !modelStatus.runtime.llama_cpp ? "The llama.cpp runtime isn't installed (pip install \"typen[local-llm]\"), so language models can't run here." : "")
             font.pixelSize: Theme.fsSmall
         }
         Repeater {
