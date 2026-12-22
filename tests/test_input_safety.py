@@ -15,21 +15,21 @@ from pathlib import Path
 
 import pytest
 
-from autocorrect.adapters.windows import win32_api as w32
-from autocorrect.adapters.windows.win32_hook import Win32KeyboardMouseHook, hotkey_to_win32
-from autocorrect.adapters.windows.win32_injector import Win32UnicodeInjector
-from autocorrect.branding import draw_mark, find_font_file
-from autocorrect.core.engine import AutocorrectEngine
-from autocorrect.daemon.app import AutoCorrectDaemon
-from autocorrect.daemon.hook_status import HookState, HookStatus
-from autocorrect.daemon.input_dispatcher import InputDispatcher
-from autocorrect.daemon.kill_switch import KillSwitch, clamp_hold_seconds
-from autocorrect.daemon.single_instance import SingleInstanceGuard, is_pid_running
-from autocorrect.daemon.tray import SystemTrayController
-from autocorrect.input.hotkeys import Hotkey, parse_hotkey
-from autocorrect.input.ports import FocusContext, KeyAction, KeyEvent
-from autocorrect.input.session_state import InputSessionManager
-from autocorrect.intelligence.resource_manager import DEFAULT_BUNDLED_DIR, ResourceManager
+from typen.adapters.windows import win32_api as w32
+from typen.adapters.windows.win32_hook import Win32KeyboardMouseHook, hotkey_to_win32
+from typen.adapters.windows.win32_injector import Win32UnicodeInjector
+from typen.branding import draw_mark, find_font_file
+from typen.core.engine import TypenEngine
+from typen.daemon.app import TypenDaemon
+from typen.daemon.hook_status import HookState, HookStatus
+from typen.daemon.input_dispatcher import InputDispatcher
+from typen.daemon.kill_switch import KillSwitch, clamp_hold_seconds
+from typen.daemon.single_instance import SingleInstanceGuard, is_pid_running
+from typen.daemon.tray import SystemTrayController
+from typen.input.hotkeys import Hotkey, parse_hotkey
+from typen.input.ports import FocusContext, KeyAction, KeyEvent
+from typen.input.session_state import InputSessionManager
+from typen.intelligence.resource_manager import DEFAULT_BUNDLED_DIR, ResourceManager
 
 IS_WIN = sys.platform == "win32"
 
@@ -119,7 +119,7 @@ def test_hotkey_to_win32_mapping() -> None:
 @pytest.fixture()
 def session_with_injector():
     rm = ResourceManager(bundled_dir=DEFAULT_BUNDLED_DIR)
-    engine = AutocorrectEngine(rm)
+    engine = TypenEngine(rm)
     injector = Win32UnicodeInjector(dry_run=True)
     session = InputSessionManager(engine=engine, injector=injector)
     try:
@@ -190,7 +190,7 @@ def test_dispatcher_runs_session_passively_on_worker(session_with_injector) -> N
         d.stop()
     # Passive mode: the already-delivered space is deleted and re-typed with the fix.
     assert injector.history == [(4, "The ")]
-    assert worker_threads == {"autocorrect-input-dispatcher"}
+    assert worker_threads == {"typen-input-dispatcher"}
     assert d.stats.handled >= 4 and d.stats.dropped == 0
 
 
@@ -354,7 +354,7 @@ def test_kill_switch_reports_countdown_while_held() -> None:
 
 
 def test_hold_seconds_migration_moves_untouched_15_to_10_once() -> None:
-    from autocorrect.daemon.kill_switch import migrate_hold_seconds
+    from typen.daemon.kill_switch import migrate_hold_seconds
 
     store: dict[str, str] = {"panic_hold_seconds": "15.0"}
     get = lambda k, default=None: store.get(k, default)  # noqa: E731
@@ -377,7 +377,7 @@ def test_hold_seconds_migration_moves_untouched_15_to_10_once() -> None:
 
 @pytest.fixture()
 def daemon(tmp_path: Path):
-    d = AutoCorrectDaemon(data_dir=tmp_path, dry_run_hooks=True)
+    d = TypenDaemon(data_dir=tmp_path, dry_run_hooks=True)
     d.start(start_ipc=False)
     try:
         yield d
@@ -385,7 +385,7 @@ def daemon(tmp_path: Path):
         d.stop()
 
 
-def test_hold_esc_toggles_pause_without_safe_mode(daemon: AutoCorrectDaemon) -> None:
+def test_hold_esc_toggles_pause_without_safe_mode(daemon: TypenDaemon) -> None:
     notes: list[tuple[str, str]] = []
     daemon.on_notify = lambda t, m: notes.append((t, m))
     assert daemon.kill_switch.hold_seconds == 10.0
@@ -404,7 +404,7 @@ def test_hold_esc_toggles_pause_without_safe_mode(daemon: AutoCorrectDaemon) -> 
     assert not daemon.safe_mode_path.exists()
 
 
-def test_emergency_disable_enters_safe_mode_and_resume_clears_it(daemon: AutoCorrectDaemon) -> None:
+def test_emergency_disable_enters_safe_mode_and_resume_clears_it(daemon: TypenDaemon) -> None:
     notes: list[tuple[str, str]] = []
     changes: list[int] = []
     daemon.on_notify = lambda t, m: notes.append((t, m))
@@ -418,7 +418,7 @@ def test_emergency_disable_enters_safe_mode_and_resume_clears_it(daemon: AutoCor
     assert notes and "input watchdog" in notes[0][1]
 
     # Marker survives a restart...
-    d2 = AutoCorrectDaemon(data_dir=daemon.data_dir, dry_run_hooks=True)
+    d2 = TypenDaemon(data_dir=daemon.data_dir, dry_run_hooks=True)
     d2.start(start_ipc=False)
     try:
         assert d2.hook_status.state is HookState.DISABLED and d2.session.is_paused
@@ -432,7 +432,7 @@ def test_emergency_disable_enters_safe_mode_and_resume_clears_it(daemon: AutoCor
     assert changes
 
 
-def test_daemon_dispatch_is_passive_and_never_blocks_hook_thread(daemon: AutoCorrectDaemon) -> None:
+def test_daemon_dispatch_is_passive_and_never_blocks_hook_thread(daemon: TypenDaemon) -> None:
     ts = 0.0
     for ch in "recieve":
         ts += 50
@@ -450,7 +450,7 @@ def test_daemon_dispatch_is_passive_and_never_blocks_hook_thread(daemon: AutoCor
     assert daemon.health_snapshot()["dispatcher"]["handled"] >= 8
 
 
-def test_first_correction_is_announced_once_and_counted(daemon: AutoCorrectDaemon) -> None:
+def test_first_correction_is_announced_once_and_counted(daemon: TypenDaemon) -> None:
     notes: list[tuple[str, str]] = []
     pulses: list[tuple[str, str, str]] = []
     daemon.on_notify = lambda t, m: notes.append((t, m))
@@ -477,7 +477,7 @@ def test_first_correction_is_announced_once_and_counted(daemon: AutoCorrectDaemo
     assert daemon.preference_store.get_setting("first_correction_seen", "false") == "true"
 
 
-def test_hook_thread_death_degrades_status_instead_of_lying(daemon: AutoCorrectDaemon) -> None:
+def test_hook_thread_death_degrades_status_instead_of_lying(daemon: TypenDaemon) -> None:
     daemon._hooks_active = True
     daemon.hook_status = HookStatus(HookState.ACTIVE, backend="x11-xrecord")
     daemon._on_hook_thread_exit(RuntimeError("X connection lost"))
@@ -486,7 +486,7 @@ def test_hook_thread_death_degrades_status_instead_of_lying(daemon: AutoCorrectD
     assert not daemon.hooks_active
 
 
-def test_input_unhealthy_releases_hooks(daemon: AutoCorrectDaemon) -> None:
+def test_input_unhealthy_releases_hooks(daemon: TypenDaemon) -> None:
     daemon._hooks_active = True
     daemon.hook_status = HookStatus(HookState.ACTIVE, backend="win32-ll-hook")
     daemon._on_input_unhealthy("12 hook callbacks exceeded 20 ms within 10 s")
@@ -497,7 +497,7 @@ def test_input_unhealthy_releases_hooks(daemon: AutoCorrectDaemon) -> None:
     assert "slowing down" in daemon.hook_status.remediation
 
 
-def test_configured_hotkeys_from_prefs(daemon: AutoCorrectDaemon) -> None:
+def test_configured_hotkeys_from_prefs(daemon: TypenDaemon) -> None:
     hks = daemon.configured_hotkeys()
     assert hks[1] == Hotkey(key="P", ctrl=True, alt=True)
     assert hks[2] == Hotkey(key=",", ctrl=True, alt=True)
@@ -513,9 +513,9 @@ def test_hook_status_needs_attention() -> None:
 
 
 def test_ipc_health_safe_mode_and_shutdown(tmp_path: Path) -> None:
-    from autocorrect.ipc.client import LocalIPCClient
+    from typen.ipc.client import LocalIPCClient
 
-    d = AutoCorrectDaemon(data_dir=tmp_path, dry_run_hooks=True)
+    d = TypenDaemon(data_dir=tmp_path, dry_run_hooks=True)
     d.start(start_ipc=True)
     quit_requests: list[int] = []
     d.on_quit_requested = lambda: quit_requests.append(1)
@@ -566,7 +566,7 @@ def test_single_instance_guard_across_real_processes(tmp_path: Path) -> None:
         import sys, time
         sys.path.insert(0, r"{root / "src"}"); sys.path.insert(0, r"{root}")
         from pathlib import Path
-        from autocorrect.daemon.single_instance import SingleInstanceGuard
+        from typen.daemon.single_instance import SingleInstanceGuard
         g = SingleInstanceGuard(Path(r"{lock}"))
         print("acquired" if g.acquire() else "refused", flush=True)
         sys.stdin.readline()

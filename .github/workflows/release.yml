@@ -1,6 +1,7 @@
 name: Release builds
 
-# One tag (`v<version>-<channel>`, e.g. v1.2.0-beta.3) builds the three platform
+# One tag (`v<version>`, e.g. v3.0.0; `v<version>-<channel>` for a pre-release,
+# e.g. v3.1.0-beta.1) builds the three platform
 # distributables, signs them when the corresponding secrets are configured,
 # merges the per-platform manifests, attaches everything to a GitHub pre-release
 # and commits the merged manifest to the website's source repository (variable
@@ -16,7 +17,7 @@ name: Release builds
 #             AC_NOTARY_APPLE_ID, AC_NOTARY_TEAM_ID, AC_NOTARY_PASSWORD
 #   Linux   : AC_MINISIGN_KEY_BASE64, AC_MINISIGN_PASSWORD
 #   In-app  : AC_ED25519_PRIVATE_KEY_HEX (64-hex private key pairing the public
-#             key in src/autocorrect/licensing/root_key.py). When set, the
+#             key in src/typen/licensing/root_key.py). When set, the
 #             publish job embeds signed ApplicationReleaseDescriptor blocks in
 #             release-manifest.json so the desktop app can Update & restart
 #             without opening a browser.
@@ -29,9 +30,9 @@ on:
   workflow_dispatch:
     inputs:
       channel:
-        description: "Pre-release channel suffix (e.g. beta.3). Builds only; nothing is published."
+        description: "Channel: stable (plain version) or a pre-release suffix such as beta.3. Builds only; nothing is published."
         required: true
-        default: "beta.3"
+        default: "stable"
 
 permissions:
   contents: read
@@ -49,13 +50,16 @@ jobs:
       - id: meta
         shell: bash
         run: |
-          APP_VERSION=$(python3 -c "import re,pathlib; print(re.search(r'APP_VERSION: str = \"([^\"]+)\"', pathlib.Path('src/autocorrect/version.py').read_text()).group(1))")
+          APP_VERSION=$(python3 -c "import re,pathlib; print(re.search(r'APP_VERSION: str = \"([^\"]+)\"', pathlib.Path('src/typen/version.py').read_text()).group(1))")
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            TAG="${GITHUB_REF_NAME#v}"                 # 1.2.0-beta.3
-            if [[ "$TAG" != "$APP_VERSION-"* ]]; then
-              echo "::error::tag v$TAG does not match APP_VERSION $APP_VERSION in src/autocorrect/version.py"; exit 1
+            TAG="${GITHUB_REF_NAME#v}"                 # 3.0.0  (or 3.1.0-beta.3)
+            if [[ "$TAG" == "$APP_VERSION" ]]; then
+              CHANNEL="stable"                         # plain MAJOR.MINOR.PATCH release
+            elif [[ "$TAG" == "$APP_VERSION-"* ]]; then
+              CHANNEL="${TAG#"$APP_VERSION"-}"        # beta.3
+            else
+              echo "::error::tag v$TAG does not match APP_VERSION $APP_VERSION in src/typen/version.py"; exit 1
             fi
-            CHANNEL="${TAG#"$APP_VERSION"-}"          # beta.3
             PUBLISH=true
             # A mirror or development copy of this repository (the source tree is
             # force-pushed to TypenApp/typen for publishing) sets the repository
@@ -69,9 +73,10 @@ jobs:
             PUBLISH=false
           fi
           echo "channel=$CHANNEL"               >> "$GITHUB_OUTPUT"
-          echo "full_version=$APP_VERSION-$CHANNEL" >> "$GITHUB_OUTPUT"
+          if [[ "$CHANNEL" == "stable" ]]; then FULL="$APP_VERSION"; else FULL="$APP_VERSION-$CHANNEL"; fi
+          echo "full_version=$FULL"             >> "$GITHUB_OUTPUT"
           echo "publish=$PUBLISH"               >> "$GITHUB_OUTPUT"
-          echo "Building $APP_VERSION-$CHANNEL (publish=$PUBLISH)"
+          echo "Building $FULL (publish=$PUBLISH)"
 
   windows:
     needs: prepare
@@ -224,7 +229,9 @@ jobs:
         with:
           name: release-assets
           path: dist/installer/
-      - name: GitHub pre-release
+      - name: Release notes from CHANGELOG.md
+        run: python scripts/changelog_section.py "${FULL_VERSION}" --out dist/release-notes.md
+      - name: GitHub release
         if: needs.prepare.outputs.publish == 'true'
         uses: softprops/action-gh-release@v2
         with:
@@ -239,8 +246,7 @@ jobs:
           # manifest (e.g. beta.2) for the site badge.
           prerelease: false
           make_latest: true
-          generate_release_notes: ${{ env.RELEASES_REPO == github.repository }}
-          body: ${{ env.RELEASES_REPO != github.repository && format('Typen {0}. Verify downloads against SHA256SUMS.txt; see https://typen.org/download#verify.', env.FULL_VERSION) || '' }}
+          body_path: dist/release-notes.md
           files: dist/installer/*
       - name: Commit merged manifest to the site's source repository (deploys the site)
         if: needs.prepare.outputs.publish == 'true'

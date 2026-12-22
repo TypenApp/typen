@@ -1,9 +1,9 @@
 """
-Generate the application icons from the shared brand drawing (`autocorrect.branding`):
+Generate the application icons from the shared brand drawing (`typen.branding`):
 
-- `packaging/autocorrect.ico`   (Windows, multi-size)
-- `packaging/autocorrect.icns`  (macOS; Pillow writes ICNS natively, no iconutil needed)
-- `packaging/icons/hicolor/<size>x<size>/apps/autocorrect-desktop.png` (Linux freedesktop theme)
+- `packaging/typen.ico`   (Windows, multi-size)
+- `packaging/typen.icns`  (macOS; Pillow writes ICNS natively, no iconutil needed)
+- `packaging/icons/hicolor/<size>x<size>/apps/typen-desktop.png` (Linux freedesktop theme)
 - `packaging/typen-mark.svg` / `typen-mark-white.svg` (Syne Bold outlined — matches rasters)
 - `packaging/typen-org-avatar.png` (1024×1024 white-tile mark; upload as the GitHub org avatar)
 
@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from PIL import Image  # noqa: E402
 
-from autocorrect.branding import FONT_FILENAME, draw_mark  # noqa: E402
+from typen.branding import FONT_FILENAME, draw_mark  # noqa: E402
 
 ICO_SIZES = [16, 24, 32, 48, 64, 128, 256]
 ICNS_SIZES = [16, 32, 64, 128, 256, 512, 1024]
@@ -53,7 +53,7 @@ def write_icns(out: Path) -> None:
 def write_pngs(theme_root: Path) -> list[Path]:
     written = []
     for s in PNG_SIZES:
-        p = theme_root / "hicolor" / f"{s}x{s}" / "apps" / "autocorrect-desktop.png"
+        p = theme_root / "hicolor" / f"{s}x{s}" / "apps" / "typen-desktop.png"
         p.parent.mkdir(parents=True, exist_ok=True)
         draw(s).save(p, format="PNG")
         written.append(p)
@@ -131,7 +131,7 @@ def write_mark_svgs(pk: Path) -> list[Path]:
             "\n".join(
                 [
                     '<svg xmlns="http://www.w3.org/2000/svg" width="88" height="88" viewBox="0 0 88 88">',
-                    "  <!-- Outlined Syne Bold — same drawing as autocorrect.branding.draw_mark. -->",
+                    "  <!-- Outlined Syne Bold — same drawing as typen.branding.draw_mark. -->",
                     '  <g transform="translate(0 12)">',
                     f'    <rect width="88" height="64" rx="14" fill="{tile}"/>',
                     f'    <path fill="{glyph}" d="{letters_d}"/>',
@@ -153,11 +153,11 @@ def main(argv: list[str] | None = None) -> int:
     want_all = not args or "--all" in args
     pk = ROOT / "packaging"
     if want_all or "--ico" in args:
-        out = pk / "autocorrect.ico"
+        out = pk / "typen.ico"
         write_ico(out)
         print(f"wrote {out} ({out.stat().st_size} bytes)")
     if want_all or "--icns" in args:
-        out = pk / "autocorrect.icns"
+        out = pk / "typen.icns"
         write_icns(out)
         print(f"wrote {out} ({out.stat().st_size} bytes)")
     if want_all or "--png" in args:

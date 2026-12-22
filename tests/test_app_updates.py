@@ -11,12 +11,12 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from pipeline.sign_app_update import attach_app_updates, build_app_update_descriptor, canonical_for_signature
 from pipeline.sign_release import sign_manifest_payload
 
-from autocorrect.updates.application_updater import ApplicationReleaseDescriptor, ApplicationUpdater
-from autocorrect.updates.apply_update import windows_installer_command
-from autocorrect.updates.coordinator import UPDATE_CHECK_ERROR, AppUpdateCoordinator, describe_update_check
-from autocorrect.updates.install_layout import InstallLayout, preferred_artifact_kind
-from autocorrect.updates.release_client import fetch_manifest, select_app_update
-from autocorrect.updates.update_policy import UpdatePolicyEngine
+from typen.updates.application_updater import ApplicationReleaseDescriptor, ApplicationUpdater
+from typen.updates.apply_update import windows_installer_command
+from typen.updates.coordinator import UPDATE_CHECK_ERROR, AppUpdateCoordinator, describe_update_check
+from typen.updates.install_layout import InstallLayout, preferred_artifact_kind
+from typen.updates.release_client import fetch_manifest, select_app_update
+from typen.updates.update_policy import UpdatePolicyEngine
 
 
 def _key_pair() -> tuple[Ed25519PrivateKey, bytes]:
@@ -246,12 +246,12 @@ def test_coordinator_check_and_unsigned(tmp_path: Path, monkeypatch: pytest.Monk
     def fake_fetch(**kwargs):  # type: ignore[no-untyped-def]
         return unsigned
 
-    monkeypatch.setattr("autocorrect.updates.coordinator.fetch_manifest_with_fallback", fake_fetch)
+    monkeypatch.setattr("typen.updates.coordinator.fetch_manifest_with_fallback", fake_fetch)
     monkeypatch.setattr(
-        "autocorrect.updates.coordinator.detect_install_layout",
+        "typen.updates.coordinator.detect_install_layout",
         lambda: InstallLayout.WINDOWS_INSTALLED,
     )
-    monkeypatch.setattr("autocorrect.updates.coordinator.platform_key", lambda: "win64")
+    monkeypatch.setattr("typen.updates.coordinator.platform_key", lambda: "win64")
 
     shutdown_calls: list[bool] = []
     coord = AppUpdateCoordinator(
@@ -267,7 +267,7 @@ def test_coordinator_check_and_unsigned(tmp_path: Path, monkeypatch: pytest.Monk
     assert state["status"] in ("unsigned", "up_to_date", "available", "error")
     # With unsigned manifest and APP_VERSION likely < 9.9.9:
     if UpdatePolicyEngine._is_newer_semver(
-        __import__("autocorrect.version", fromlist=["APP_VERSION"]).APP_VERSION, "9.9.9"
+        __import__("typen.version", fromlist=["APP_VERSION"]).APP_VERSION, "9.9.9"
     ):
         assert state["status"] == "unsigned"
         apply_state = coord.apply()
@@ -288,7 +288,7 @@ def test_fetch_manifest_follows_github_redirect(monkeypatch: pytest.MonkeyPatch)
         kwargs["transport"] = transport
         return original(*args, **kwargs)  # type: ignore[arg-type]
 
-    monkeypatch.setattr("autocorrect.updates.release_client.httpx.Client", factory)
+    monkeypatch.setattr("typen.updates.release_client.httpx.Client", factory)
     data = fetch_manifest("https://github.com/TypenApp/typen/releases/download/v1.3.1-beta.1/release-manifest.json")
     assert data["version"] == "1.3.1"
 
@@ -307,12 +307,12 @@ def _coordinator(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, manifest: dict
         assert manifest is not None
         return manifest
 
-    monkeypatch.setattr("autocorrect.updates.coordinator.fetch_manifest_with_fallback", fake_fetch)
+    monkeypatch.setattr("typen.updates.coordinator.fetch_manifest_with_fallback", fake_fetch)
     monkeypatch.setattr(
-        "autocorrect.updates.coordinator.detect_install_layout",
+        "typen.updates.coordinator.detect_install_layout",
         lambda: InstallLayout.WINDOWS_INSTALLED,
     )
-    monkeypatch.setattr("autocorrect.updates.coordinator.platform_key", lambda: "win64")
+    monkeypatch.setattr("typen.updates.coordinator.platform_key", lambda: "win64")
     return AppUpdateCoordinator(
         updater=ApplicationUpdater(tmp_path, Ed25519PublicKey.from_public_bytes(pub)),
         state_path=tmp_path / "state.json",
@@ -323,7 +323,7 @@ def _coordinator(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, manifest: dict
 
 
 def test_check_reports_up_to_date_for_same_version(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    from autocorrect.version import APP_VERSION
+    from typen.version import APP_VERSION
 
     coord = _coordinator(tmp_path, monkeypatch, _sample_manifest(version=APP_VERSION))
     state = coord.check()
@@ -367,3 +367,24 @@ def test_attach_app_updates_requires_key(monkeypatch: pytest.MonkeyPatch) -> Non
     priv, _ = _key_pair()
     attach_app_updates(merged, private_key=priv)
     assert "signature_b64" in merged["platforms"]["win64"]["app_update"]
+
+
+def _releases_client(tags: list[tuple[str, bool]]) -> httpx.Client:
+    payload = [{"tag_name": t, "prerelease": pre} for t, pre in tags]
+    return httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(200, json=payload)))
+
+
+def test_plain_semver_tag_is_the_newest_release_for_both_channels() -> None:
+    from typen.updates.release_client import _resolve_github_release_tag
+
+    client = _releases_client([("v3.0.0", False), ("v2.1.0-beta.1", True), ("v2.0.1-beta.1", True)])
+    assert _resolve_github_release_tag("TypenApp/typen", channel="stable", client=client) == "v3.0.0"
+    assert _resolve_github_release_tag("TypenApp/typen", channel="beta", client=client) == "v3.0.0"
+
+
+def test_stable_channel_skips_pre_releases() -> None:
+    from typen.updates.release_client import _resolve_github_release_tag
+
+    client = _releases_client([("v3.1.0-beta.1", True), ("v3.0.0", False)])
+    assert _resolve_github_release_tag("TypenApp/typen", channel="stable", client=client) == "v3.0.0"
+    assert _resolve_github_release_tag("TypenApp/typen", channel="beta", client=client) == "v3.1.0-beta.1"

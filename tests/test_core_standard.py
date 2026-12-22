@@ -13,12 +13,12 @@ from __future__ import annotations
 
 from pipeline.regression_runner import run_golden_corpus_regression
 
-from autocorrect.core.engine import AutocorrectEngine
-from autocorrect.core.models import CorrectionFeatures, EvaluationContext
-from autocorrect.input.ports import KeyAction, KeyEvent
-from autocorrect.input.session_state import InputSessionManager
-from autocorrect.intelligence.resource_manager import DEFAULT_BUNDLED_DIR, ResourceManager
-from autocorrect.intelligence.schema import RegionFlag
+from typen.core.engine import TypenEngine
+from typen.core.models import CorrectionFeatures, EvaluationContext
+from typen.input.ports import KeyAction, KeyEvent
+from typen.input.session_state import InputSessionManager
+from typen.intelligence.resource_manager import DEFAULT_BUNDLED_DIR, ResourceManager
+from typen.intelligence.schema import RegionFlag
 
 
 def _type_string(session: InputSessionManager, text: str, base_ts: float = 1000.0) -> str:
@@ -48,7 +48,7 @@ def _type_string(session: InputSessionManager, text: str, base_ts: float = 1000.
 def test_real_time_sentence_autocorrection() -> None:
     """Verify the canonical example from Section 5.1: 'I recieved your mesage.' -> 'I received your message.'"""
     rm = ResourceManager(bundled_dir=DEFAULT_BUNDLED_DIR)
-    engine = AutocorrectEngine(rm)
+    engine = TypenEngine(rm)
     session = InputSessionManager(engine=engine)
     try:
         result = _type_string(session, "I recieved your mesage.")
@@ -59,7 +59,7 @@ def test_real_time_sentence_autocorrection() -> None:
 
 def test_capitalisation_and_brand_preservation() -> None:
     rm = ResourceManager(bundled_dir=DEFAULT_BUNDLED_DIR)
-    engine = AutocorrectEngine(rm)
+    engine = TypenEngine(rm)
     try:
         assert engine.evaluate_token("recieved").replacement_token == "received"
         assert (
@@ -89,7 +89,7 @@ def test_contextual_homophones_and_two_word_retroactive() -> None:
     - 'there house ' -> 'their house '
     """
     rm = ResourceManager(bundled_dir=DEFAULT_BUNDLED_DIR)
-    engine = AutocorrectEngine(rm)
+    engine = TypenEngine(rm)
     session = InputSessionManager(engine=engine)
     try:
         assert _type_string(session, "I went too the market.") == "I went to the market. "
@@ -115,7 +115,7 @@ def test_punctuation_assistance() -> None:
     - Double-space to period ('Hello  world' -> 'Hello. World ')
     """
     rm = ResourceManager(bundled_dir=DEFAULT_BUNDLED_DIR)
-    engine = AutocorrectEngine(rm)
+    engine = TypenEngine(rm)
     session = InputSessionManager(engine=engine)
     try:
         assert _type_string(session, "I dont think cant works.") == "I don't think can't works. "
@@ -135,7 +135,7 @@ def test_space_before_punctuation_with_the_next_word_run_in() -> None:
     single letters are left alone, as for 'word , '.
     """
     rm = ResourceManager(bundled_dir=DEFAULT_BUNDLED_DIR)
-    engine = AutocorrectEngine(rm)
+    engine = TypenEngine(rm)
     session = InputSessionManager(engine=engine)
     try:
         assert _type_string(session, "Get milk ,and the braed. ") == "Get milk, and the bread. "
@@ -169,7 +169,7 @@ def test_automatic_sentence_capitalisation_and_abbreviation_guards() -> None:
     abbreviations ('Mr.', 'Dr.', 'e.g.'), numbers, and code identifiers.
     """
     rm = ResourceManager(bundled_dir=DEFAULT_BUNDLED_DIR)
-    engine = AutocorrectEngine(rm)
+    engine = TypenEngine(rm)
     session = InputSessionManager(engine=engine)
     try:
         out = _type_string(session, "hello world. how are you? great! thanks ")
@@ -221,7 +221,7 @@ def test_double_backspace_reversal_and_one_shot_suppression() -> None:
     6. Once subsequent characters are typed, Backspace is ordinary editing.
     """
     rm = ResourceManager(bundled_dir=DEFAULT_BUNDLED_DIR)
-    engine = AutocorrectEngine(rm)
+    engine = TypenEngine(rm)
     session = InputSessionManager(engine=engine)
     try:
         field = list(_type_string(session, "I recieved ", base_ts=1000.0))
@@ -270,7 +270,7 @@ def test_regional_spelling_variants_and_golden_corpus_fpr() -> None:
     Verify British vs American English regional enforcement and Golden Corpus FPR < 0.1%.
     """
     rm = ResourceManager(bundled_dir=DEFAULT_BUNDLED_DIR)
-    engine = AutocorrectEngine(rm)
+    engine = TypenEngine(rm)
     try:
         # In EN_GB, 'colour' and 'organise' are valid in-vocab and untouched
         gb_ctx = EvaluationContext(active_region=RegionFlag.EN_GB)

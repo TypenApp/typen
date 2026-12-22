@@ -8,11 +8,11 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from autocorrect.intelligence.resource_manager import DEFAULT_BUNDLED_DIR
 from pipeline.compile_binary import compile_dataset_to_directory
 from pipeline.ingest import build_master_english_dataset
 from pipeline.regression_runner import run_golden_corpus_regression
 from pipeline.validate import validate_and_sanitize_dataset
+from typen.intelligence.resource_manager import DEFAULT_BUNDLED_DIR
 
 
 def build_and_verify_baseline(output_dir: Path = DEFAULT_BUNDLED_DIR) -> None:

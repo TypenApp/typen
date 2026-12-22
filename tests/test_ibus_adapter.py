@@ -7,8 +7,8 @@ from xml.etree import ElementTree as ET
 
 import pytest
 
-from autocorrect.adapters.linux.ibus_component import IBUS_BUS_NAME, build_component_xml
-from autocorrect.adapters.linux.ibus_engine import (
+from typen.adapters.linux.ibus_component import IBUS_BUS_NAME, build_component_xml
+from typen.adapters.linux.ibus_engine import (
     IBUS_CAP_SURROUNDING_TEXT,
     IBUS_INPUT_HINT_NO_SPELLCHECK,
     IBUS_INPUT_PURPOSE_EMAIL,
@@ -22,10 +22,10 @@ from autocorrect.adapters.linux.ibus_engine import (
     IBusReplacement,
     WaylandIBusEngineAdapter,
 )
-from autocorrect.core.engine import AutocorrectEngine
-from autocorrect.input.session_state import InputSessionManager
-from autocorrect.intelligence.resource_manager import ResourceManager
-from autocorrect.intelligence.schema import RegionFlag
+from typen.core.engine import TypenEngine
+from typen.input.session_state import InputSessionManager
+from typen.intelligence.resource_manager import ResourceManager
+from typen.intelligence.schema import RegionFlag
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -34,7 +34,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def session() -> InputSessionManager:
     rm = ResourceManager(bundled_dir=ROOT / "resources" / "en_base")
     rm.load_best_available()
-    yield InputSessionManager(engine=AutocorrectEngine(rm), active_region=RegionFlag.EN_GB)
+    yield InputSessionManager(engine=TypenEngine(rm), active_region=RegionFlag.EN_GB)
     rm.close()
 
 
@@ -109,13 +109,13 @@ def test_ibus_key_translation_passes_releases_and_modifiers(session: InputSessio
 
 
 def test_component_xml_is_well_formed() -> None:
-    xml = build_component_xml("/usr/libexec/ibus-engine-autocorrect")
+    xml = build_component_xml("/usr/libexec/ibus-engine-typen")
     root = ET.fromstring(xml)
     assert root.findtext("name") == IBUS_BUS_NAME
-    assert root.findtext("exec") == "/usr/libexec/ibus-engine-autocorrect --ibus"
+    assert root.findtext("exec") == "/usr/libexec/ibus-engine-typen --ibus"
     engine = root.find("engines/engine")
     assert (
         engine is not None
-        and engine.findtext("name") == "autocorrect"
+        and engine.findtext("name") == "typen"
         and engine.findtext("language") == "en"
     )

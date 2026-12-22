@@ -5,8 +5,8 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 /**
  * Live demo.
  *
- * Nothing here simulates autocorrect. Every keystroke goes to the real engine
- * (the same InputSessionManager + AutocorrectEngine the desktop daemon runs),
+ * Nothing here simulates typen. Every keystroke goes to the real engine
+ * (the same InputSessionManager + TypenEngine the desktop daemon runs),
  * hosted as a Python function at /api/demo, and the engine's replacement plan
  * is applied to the textarea exactly as the OS injector would apply it.
  *

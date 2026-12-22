@@ -1,6 +1,6 @@
 """
 Tests for:
-- `autocorrect.feedback` (validation, payload, submit via a fake transport)
+- `typen.feedback` (validation, payload, submit via a fake transport)
 - the QML page catalogue (every screen has a page file and the Typen module is complete)
 - the PySide6 `SettingsBridge` (skipped when PySide6 is not installed)
 - `window_list` / tray settings argv (Windows-only pieces are platform-guarded)
@@ -15,11 +15,11 @@ from pathlib import Path
 import httpx
 import pytest
 
-from autocorrect import feedback
-from autocorrect.daemon.tray import build_settings_command
-from autocorrect.ui import SCREEN_NAMES
-from autocorrect.ui.qml_bridge import CALLABLE_METHODS, QML_DIR, QML_FILE_PATH
-from autocorrect.ui.settings_main import SettingsController
+from typen import feedback
+from typen.daemon.tray import build_settings_command
+from typen.ui import SCREEN_NAMES
+from typen.ui.qml_bridge import CALLABLE_METHODS, QML_DIR, QML_FILE_PATH
+from typen.ui.settings_main import SettingsController
 
 # ---------------------------------------------------------------- feedback.py
 
@@ -140,7 +140,7 @@ pyside = pytest.importorskip("PySide6", reason="PySide6-Essentials not installed
 def bridge(tmp_path: Path):
     from PySide6.QtCore import QCoreApplication
 
-    from autocorrect.ui.qml_bridge import bridge_class
+    from typen.ui.qml_bridge import bridge_class
 
     app = QCoreApplication.instance() or QCoreApplication([])
     ctrl = SettingsController(data_dir=tmp_path, use_memory_keyring=True)
@@ -210,7 +210,7 @@ def test_bridge_set_setting_and_call_roundtrip(bridge) -> None:
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows window enumeration")
 def test_window_list_returns_processes() -> None:
-    from autocorrect.adapters.windows.window_list import list_visible_windows
+    from typen.adapters.windows.window_list import list_visible_windows
 
     rows = list_visible_windows(limit=10)
     assert isinstance(rows, list)

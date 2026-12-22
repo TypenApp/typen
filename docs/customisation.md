@@ -14,9 +14,9 @@
 <a id="out-of-process-ipc"></a>
 ## Out-of-Process UI & Authenticated Local IPC
 
-The Settings interface (typen-settings) never opens SQLite for direct writes while the daemon is active, and never loads duplicate mmap lexicon files. Instead, it connects to LocalIPCServer inside typen-daemon over a Windows Named Pipe or a 0600 Unix Domain Socket (~/.autocorrect_desktop/ipc.sock).
+The Settings interface (typen-settings) never opens SQLite for direct writes while the daemon is active, and never loads duplicate mmap lexicon files. Instead, it connects to LocalIPCServer inside typen-daemon over a Windows Named Pipe or a 0600 Unix Domain Socket (~/.typen_desktop/ipc.sock).
 
-Every request is authenticated using a 256-bit random hex token stored in ~/.autocorrect_desktop/ipc.token (chmod 0600). Changes made in any screen update the daemon's zero-latency PreferenceMemoryOverlay between keystrokes.
+Every request is authenticated using a 256-bit random hex token stored in ~/.typen_desktop/ipc.token (chmod 0600). Changes made in any screen update the daemon's zero-latency PreferenceMemoryOverlay between keystrokes.
 
 <a id="ten-screens-walkthrough"></a>
 ## All 10 Desktop Customisation Screens
@@ -39,7 +39,7 @@ The left navigation rail provides instant access to all 10 customisation domains
 
 Typen depends exclusively on PySide6-Essentials (QtCore, QtGui, QtQml, QtQuick, QtQuickControls2, QtQuickLayouts, QtQuickDialogs, QtSvg) under the GNU Lesser General Public License v3 (LGPLv3).
 
-GPLv3-only modules (such as QtCharts, QtGraphs, QtQuick3D, and QtVirtualKeyboard) are strictly excluded and verified at both runtime and build time via src/autocorrect/ui/lgpl_compliance.py. Packaging uses one-folder (never one-file) mode so any Qt shared libraries (.dll / .dylib / .so) remain user-replaceable on disk. The current Windows build does not bundle Qt at all; it ships the native fallback Settings window.
+GPLv3-only modules (such as QtCharts, QtGraphs, QtQuick3D, and QtVirtualKeyboard) are strictly excluded and verified at both runtime and build time via src/typen/ui/lgpl_compliance.py. Packaging uses one-folder (never one-file) mode so any Qt shared libraries (.dll / .dylib / .so) remain user-replaceable on disk. The current Windows build does not bundle Qt at all; it ships the native fallback Settings window.
 
 ---
 

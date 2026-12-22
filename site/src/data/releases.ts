@@ -148,7 +148,7 @@ export const LEXICON_WORD_COUNT = RELEASE.resources.word_count;
 /**
  * Ed25519 public root key that the desktop app uses to verify signed
  * resource manifests and release descriptors (updates). Must match
- * `ROOT_PUBLIC_KEY_HEX` in `src/autocorrect/licensing/root_key.py`.
+ * `ROOT_PUBLIC_KEY_HEX` in `src/typen/licensing/root_key.py`.
  * The private half lives only on the signing machine.
  */
 export const ED25519_PUBLIC_KEY_HEX =
@@ -178,14 +178,16 @@ export type PlatformId = "windows" | "macos" | "linux";
 /**
  * Maturity of a platform build, independent of the version's release channel.
  * `stable` builds have been verified end to end on real machines; `beta` builds
- * are feature-complete but have had less real-world mileage; `coming-soon`
+ * are feature-complete but have had less real-world mileage; `alpha` builds are
+ * built and packaged by CI but not yet tested on a real machine; `coming-soon`
  * builds were not produced for this version.
  */
-export type PlatformStatus = "stable" | "beta" | "coming-soon";
+export type PlatformStatus = "stable" | "beta" | "alpha" | "coming-soon";
 
 export const PLATFORM_STATUS_LABEL: Record<PlatformStatus, string> = {
   stable: "Stable",
   beta: "Beta",
+  alpha: "Alpha",
   "coming-soon": "Coming soon",
 };
 
@@ -193,7 +195,7 @@ export interface PlatformRelease {
   id: PlatformId;
   osName: string;
   status: PlatformStatus;
-  /** What this platform's files are versioned as: "1.2.0" for the stable build, "1.2.0-beta.4" for a beta. */
+  /** What this platform's files are versioned as: "3.0.0" for the stable build, "3.0.0-beta" / "3.0.0-alpha" otherwise. */
   version: string;
   architecture: string;
   requirements: string[];
@@ -289,7 +291,8 @@ export const PLATFORM_RELEASES: PlatformRelease[] = [
   {
     id: "macos",
     osName: "macOS",
-    status: macArtifacts.length ? "beta" : "coming-soon",
+    // Built and packaged by CI, not yet tested on a real Mac.
+    status: macArtifacts.length ? "alpha" : "coming-soon",
     version: versionOf(MAC_PLATFORMS),
     architecture: "macOS 12+, Apple Silicon & Intel",
     requirements: [
@@ -314,6 +317,7 @@ export const PLATFORM_RELEASES: PlatformRelease[] = [
   {
     id: "linux",
     osName: "Linux",
+    // Built and packaged by CI, not yet tested on a real Linux machine.
     status: linuxArtifacts.length ? "beta" : "coming-soon",
     version: versionOf(LINUX_PLATFORMS),
     architecture: "x86_64 · X11 sessions, or Wayland via the IBus engine",
@@ -326,7 +330,7 @@ export const PLATFORM_RELEASES: PlatformRelease[] = [
     codeSigned: anySigned(LINUX_PLATFORMS, "code_signed"),
     verifyCommand: linuxArtifacts[0] ? `sha256sum ${linuxArtifacts[0].filename}` : undefined,
     firstRun: [
-      "Install the .deb (sudo apt install ./autocorrect-desktop_*.deb) or chmod +x the AppImage and run it.",
+      "Install the .deb (sudo apt install ./typen-desktop_*.deb) or chmod +x the AppImage and run it.",
       "On X11 a tray icon appears and corrections start immediately.",
       "On Wayland open Settings → Keyboard → Input Sources, add “English (Typen)” and switch to it.",
     ],
@@ -336,6 +340,7 @@ export const PLATFORM_RELEASES: PlatformRelease[] = [
 export const AVAILABLE_PLATFORMS = PLATFORM_RELEASES.filter((p) => p.status !== "coming-soon");
 export const STABLE_PLATFORMS = PLATFORM_RELEASES.filter((p) => p.status === "stable");
 export const BETA_PLATFORMS = PLATFORM_RELEASES.filter((p) => p.status === "beta");
+export const ALPHA_PLATFORMS = PLATFORM_RELEASES.filter((p) => p.status === "alpha");
 export const UPCOMING_PLATFORMS = PLATFORM_RELEASES.filter((p) => p.status === "coming-soon");
 
 export const WINDOWS_RELEASE = PLATFORM_RELEASES[0];

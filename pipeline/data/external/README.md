@@ -38,7 +38,7 @@ $env:PYTHONPATH = "src;."
 python -m pipeline.cli   # downloads ESDB once, caches it here, recompiles
 ```
 
-Set `AUTOCORRECT_EXTERNAL_LEXICON=0` to build with the curated core only
+Set `TYPEN_EXTERNAL_LEXICON=0` to build with the curated core only
 (fully offline reproducibility fallback).
 
 ## Licence note

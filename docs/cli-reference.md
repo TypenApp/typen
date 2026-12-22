@@ -14,13 +14,13 @@
 <a id="cli-commands"></a>
 ## Installed CLI Entry Points (pyproject.toml)
 
-The packaged typen.exe accepts --settings, --headless-check, --no-tray, --data-dir, --version, --stop, --safe-mode and --resume. From a source checkout, Typen registers these command-line entry points in pyproject.toml:
+The packaged typen.exe accepts --settings, --headless-check, --no-tray, --data-dir, --version, --stop, --safe-mode and --resume. The uninstaller also uses --keep-user-data (leave your data for a reinstall to restore) and --erase-user-data, which deletes nothing unless --confirm is also given. From a source checkout, Typen registers these command-line entry points in pyproject.toml:
 
 **CLI Commands Reference**
 
 ```bash
 # 0. Same entry point as the packaged executable (service + tray, or --settings)
-typen --data-dir ~/.autocorrect_desktop
+typen --data-dir ~/.typen_desktop
 typen --settings
 
 # 0b. Service control: shut down cleanly, start without hooks, or leave safe mode
@@ -29,10 +29,10 @@ typen --safe-mode
 typen --resume
 
 # 1. Start only the background hook daemon & Local IPC server (foreground, Ctrl+C to stop)
-typen-daemon --live --data-dir ~/.autocorrect_desktop
+typen-daemon --live --data-dir ~/.typen_desktop
 
 # 2. Launch the out-of-process Settings UI (QML when PySide6 is installed)
-typen-settings --data-dir ~/.autocorrect_desktop
+typen-settings --data-dir ~/.typen_desktop
 
 # 3. Run headless health check of all UI controller screens & SQLite store
 typen-settings --headless-check
@@ -47,7 +47,7 @@ typen-pipeline build --version 2.0.0 --out-dir ./build/en_2.0.0
 <a id="local-sandbox"></a>
 ## Testing Safely with typen-sandbox
 
-During development or evaluation, typen-sandbox starts a local HTTP server on 127.0.0.1:8765 connected to the real Python InputSessionManager and AutocorrectEngine with dry_run_hooks=True.
+During development or evaluation, typen-sandbox starts a local HTTP server on 127.0.0.1:8765 connected to the real Python InputSessionManager and TypenEngine with dry_run_hooks=True.
 
 Every keystroke in the browser textarea is serialized and evaluated against the mmap lexicon, displaying live telemetry for Active Word Buffer, Caret State, Sentence Capitaliser, Undo Transaction Slot, and evaluation latency in milliseconds.
 

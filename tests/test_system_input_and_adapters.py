@@ -6,26 +6,26 @@ Suffix-Diff Replacement Planner, and Cross-Platform OS Adapters
 
 from __future__ import annotations
 
-from autocorrect.adapters.linux.ibus_engine import (
+from typen.adapters.linux.ibus_engine import (
     IBUS_INPUT_PURPOSE_FREE_FORM,
     IBUS_INPUT_PURPOSE_PASSWORD,
     WaylandIBusEngineAdapter,
 )
-from autocorrect.adapters.linux.x11_adapter import X11FocusInspector
-from autocorrect.adapters.macos.ax_inspector import MacAXFocusInspector
-from autocorrect.adapters.windows.uia_inspector import ES_PASSWORD, Win32FocusInspector
-from autocorrect.adapters.windows.win32_hook import Win32KeyboardMouseHook
-from autocorrect.adapters.windows.win32_injector import (
-    AUTOCORRECT_EXTRA_INFO_TAG,
+from typen.adapters.linux.x11_adapter import X11FocusInspector
+from typen.adapters.macos.ax_inspector import MacAXFocusInspector
+from typen.adapters.windows.uia_inspector import ES_PASSWORD, Win32FocusInspector
+from typen.adapters.windows.win32_hook import Win32KeyboardMouseHook
+from typen.adapters.windows.win32_injector import (
     KEYEVENTF_UNICODE,
+    TYPEN_EXTRA_INFO_TAG,
     Win32UnicodeInjector,
 )
-from autocorrect.core.engine import AutocorrectEngine
-from autocorrect.input.diff_planner import SuffixDiffPlanner
-from autocorrect.input.ports import KeyAction, KeyEvent
-from autocorrect.input.session_state import InputSessionManager
-from autocorrect.input.word_buffer import BufferState
-from autocorrect.intelligence.resource_manager import DEFAULT_BUNDLED_DIR, ResourceManager
+from typen.core.engine import TypenEngine
+from typen.input.diff_planner import SuffixDiffPlanner
+from typen.input.ports import KeyAction, KeyEvent
+from typen.input.session_state import InputSessionManager
+from typen.input.word_buffer import BufferState
+from typen.intelligence.resource_manager import DEFAULT_BUNDLED_DIR, ResourceManager
 
 
 def test_suffix_diff_replacement_planner() -> None:
@@ -49,7 +49,7 @@ def test_caret_invalidation_on_mouse_click_and_arrows() -> None:
     and types 'ieved ', the tainted buffer must NOT backspace and corrupt surrounding text.
     """
     rm = ResourceManager(bundled_dir=DEFAULT_BUNDLED_DIR)
-    engine = AutocorrectEngine(rm)
+    engine = TypenEngine(rm)
     session = InputSessionManager(engine=engine)
     try:
         for ch in "rec":
@@ -77,7 +77,7 @@ def test_win32_unicode_injector_and_self_injection_guard() -> None:
     # 2 backspaces * 2 (down/up) + 2 UTF-16 chars * 2 (down/up) = 8 INPUT structs
     assert len(structs) == 8
     for s in structs:
-        assert s.union.ki.dwExtraInfo == AUTOCORRECT_EXTRA_INFO_TAG
+        assert s.union.ki.dwExtraInfo == TYPEN_EXTRA_INFO_TAG
         assert Win32KeyboardMouseHook.is_self_injected(0, s.union.ki.dwExtraInfo)
 
     # Last 4 events are KEYEVENTF_UNICODE
@@ -108,7 +108,7 @@ def test_windows_macos_linux_password_and_app_exclusions() -> None:
     assert x11_insp.classify_x11_window("keepassxc", "KeePassXC").is_excluded_app
 
     rm = ResourceManager(bundled_dir=DEFAULT_BUNDLED_DIR)
-    engine = AutocorrectEngine(rm)
+    engine = TypenEngine(rm)
     session = InputSessionManager(engine=engine)
     ibus = WaylandIBusEngineAdapter(session)
     try:

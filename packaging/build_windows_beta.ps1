@@ -7,26 +7,27 @@
 
 .DESCRIPTION
     1. Generates the application icon.
-    2. Runs PyInstaller (one-folder) via packaging/autocorrect.spec  -> dist/AutoCorrectDesktop/
+    2. Runs PyInstaller (one-folder) via packaging/typen.spec  -> dist/Typen/
     3. Smoke-tests the frozen executable (--version, --headless-check).
     4. Zips the folder as a portable build                              -> dist/installer/*.zip
     5. Compiles the Inno Setup installer (if ISCC.exe is available)    -> dist/installer/*-setup.exe
     6. Writes SHA-256 sums + release-manifest-win64.json next to the artifacts and
        refreshes site/src/data/release-manifest.json (the only thing the site needs).
-       Binaries are never committed: push a `v<version>-<channel>` tag and
+       Binaries are never committed: push a `v<version>` tag (`v<version>-<channel>` for a pre-release) and
        .github/workflows/release.yml builds every platform and attaches the
        installers to a GitHub Release, which the site links to.
 
 .PARAMETER Channel
-    Suffix of the release tag this build is published under, e.g. "beta.3"
-    (tag v<version>-beta.3). Not part of the Windows file names or version.
+    "stable" (the default) publishes under the plain MAJOR.MINOR.PATCH tag
+    (v3.0.0). Anything else is a pre-release suffix, e.g. "beta.3"
+    (tag v<version>-beta.3). Never part of the Windows file names or version.
 
 .EXAMPLE
-    pwsh packaging/build_windows_beta.ps1 -Channel beta.1
+    pwsh packaging/build_windows_beta.ps1
 #>
 [CmdletBinding()]
 param(
-    [string]$Channel = "beta.3",
+    [string]$Channel = "stable",
     [switch]$SkipInstaller,
     [switch]$SkipPublish
 )
@@ -84,11 +85,11 @@ $ErrorActionPreference = "Stop"
 $Root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 Set-Location $Root
 
-$Version = (python -c "import sys; sys.path.insert(0,'src'); from autocorrect.version import APP_VERSION; print(APP_VERSION)").Trim()
+$Version = (python -c "import sys; sys.path.insert(0,'src'); from typen.version import APP_VERSION; print(APP_VERSION)").Trim()
 # The Windows build is stable: its version and file names carry no channel
 # suffix. The tag of the GitHub Release that hosts it still does.
 $FullVersion = $Version
-$ReleaseTag = "v$Version-$Channel"
+$ReleaseTag = if ($Channel -eq "stable") { "v$Version" } else { "v$Version-$Channel" }
 $DistDir = Join-Path $Root "dist"
 $AppDir = Join-Path $DistDir "Typen"
 $OutDir = Join-Path $DistDir "installer"
@@ -107,11 +108,11 @@ python (Join-Path $PSScriptRoot "make_icon.py")
 
 # 2. PyInstaller one-folder
 if (Test-Path $AppDir) { Remove-Item $AppDir -Recurse -Force }
-python -m PyInstaller --noconfirm --clean --distpath $DistDir --workpath (Join-Path $DistDir "build") (Join-Path $PSScriptRoot "autocorrect.spec")
+python -m PyInstaller --noconfirm --clean --distpath $DistDir --workpath (Join-Path $DistDir "build") (Join-Path $PSScriptRoot "typen.spec")
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed" }
 # Licence gate: no GPLv3-only Qt module may ship (see ui/lgpl_compliance.py).
 $env:PYTHONPATH = "src"
-python -c "import sys; from pathlib import Path; from autocorrect.ui.lgpl_compliance import scan_distribution_dir_for_gpl_binaries as s; bad = s(Path(sys.argv[1])); print('    GPL scan: ' + ('clean' if not bad else str(bad))); sys.exit(1 if bad else 0)" $AppDir
+python -c "import sys; from pathlib import Path; from typen.ui.lgpl_compliance import scan_distribution_dir_for_gpl_binaries as s; bad = s(Path(sys.argv[1])); print('    GPL scan: ' + ('clean' if not bad else str(bad))); sys.exit(1 if bad else 0)" $AppDir
 $gplOk = ($LASTEXITCODE -eq 0)
 Remove-Item Env:PYTHONPATH
 if (-not $gplOk) { throw "GPLv3-only Qt binaries found in the frozen build" }
@@ -122,7 +123,7 @@ $CodeSigned = Invoke-Sign $Exe
 if (-not $CodeSigned) { Write-Host "    AC_WIN_SIGN_* not set: building UNSIGNED (SmartScreen will warn)" -ForegroundColor Yellow }
 
 # 3. Smoke test the frozen binary
-$SmokeData = Join-Path $env:TEMP "autocorrect_beta_smoke"
+$SmokeData = Join-Path $env:TEMP "typen_beta_smoke"
 if (Test-Path $SmokeData) { Remove-Item $SmokeData -Recurse -Force }
 $ver = & $Exe --version 2>&1 | Out-String
 Write-Host "    $($ver.Trim())"

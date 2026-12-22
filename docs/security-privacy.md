@@ -6,8 +6,9 @@
 ## Contents
 
 1. [Zero Keystroke Logging & Ephemeral Memory Buffers](#zero-keylogging-guarantee)
-2. [Automatic Password Field & Security App Exclusions](#password-and-app-exclusions)
-3. [Ed25519-Signed Zstandard Delta Updates & Atomic Rollback](#signed-delta-updates)
+2. [Typen Wrapped: What Is Counted and When You See It](#typen-wrapped)
+3. [Automatic Password Field & Security App Exclusions](#password-and-app-exclusions)
+4. [Ed25519-Signed Zstandard Delta Updates & Atomic Rollback](#signed-delta-updates)
 
 ---
 
@@ -17,6 +18,19 @@
 Typen is architected so that your typed documents, messages, and passwords can never be reconstructed from disk. SQLitePreferenceStore (preferences.sqlite3) stores only your explicit custom dictionary words, rejected correction pairs, preferred variants, and aggregate counters.
 
 The active word buffer holds at most the single word currently being typed, and the context ring buffer holds at most 5 integer word IDs—both flushed immediately on every window switch or mouse click.
+
+Two things are kept beyond that, both on your computer only. Your personal prediction model remembers words and the pairs they often follow, so predictions improve. Typen Wrapped, described below, keeps encrypted per-year counts.
+
+<a id="typen-wrapped"></a>
+## Typen Wrapped: What Is Counted and When You See It
+
+Wrapped is a year-end recap built from counts, never sentences. It records how often you use each word that is in Typen's dictionary, when you type (hour and weekday), your speed, how many fixes were needed and which app you were in. Names, passwords and anything outside the dictionary are never recorded, and neither is word order.
+
+Each year is stored in its own encrypted record (AES-256-GCM) in wrapped.sqlite3 in your data folder, with the key held in your operating system's credential store and a protected backup beside it. Nothing is uploaded.
+
+The year being collected is sealed, even from you. It opens automatically at 00:00 UTC on the Monday of New Year's Eve week (for 2026, 28 December) and stays visible until 31 January, when you can flip through and export share cards. Past years can be revisited at any time. Wrapped is read-only: no setting, button or command in Typen deletes or edits it. Pausing the 'Keep counting for Wrapped' setting only stops new counting.
+
+Only uninstalling Typen erases Wrapped. The uninstaller warns that it will be lost forever, and offers to keep your data and preferences in a folder Typen finds again if you reinstall.
 
 <a id="password-and-app-exclusions"></a>
 ## Automatic Password Field & Security App Exclusions

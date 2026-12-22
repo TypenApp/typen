@@ -17,26 +17,26 @@ from pathlib import Path
 import pytest
 from tests.test_core_standard import _press_backspace, _type_string
 
-from autocorrect.core.engine import AutocorrectEngine
-from autocorrect.core.models import EvaluationContext
-from autocorrect.input.ports import KeyAction, KeyEvent
-from autocorrect.input.session_state import InputSessionManager
-from autocorrect.intelligence.resource_manager import DEFAULT_BUNDLED_DIR, ResourceManager
-from autocorrect.intelligence.schema import RegionFlag
-from autocorrect.preferences.sqlite_store import SQLitePreferenceStore
-from autocorrect.sandbox import SANDBOX_HTML
-from autocorrect.ui.settings_main import SettingsController
+from typen.core.engine import TypenEngine
+from typen.core.models import EvaluationContext
+from typen.input.ports import KeyAction, KeyEvent
+from typen.input.session_state import InputSessionManager
+from typen.intelligence.resource_manager import DEFAULT_BUNDLED_DIR, ResourceManager
+from typen.intelligence.schema import RegionFlag
+from typen.preferences.sqlite_store import SQLitePreferenceStore
+from typen.sandbox import SANDBOX_HTML
+from typen.ui.settings_main import SettingsController
 
 
 @pytest.fixture(scope="module")
-def engine() -> AutocorrectEngine:
+def engine() -> TypenEngine:
     rm = ResourceManager(bundled_dir=DEFAULT_BUNDLED_DIR)
-    yield AutocorrectEngine(rm)
+    yield TypenEngine(rm)
     rm.close()
 
 
 @pytest.fixture()
-def session(engine: AutocorrectEngine) -> InputSessionManager:
+def session(engine: TypenEngine) -> InputSessionManager:
     return InputSessionManager(engine=engine)
 
 
@@ -133,7 +133,7 @@ def test_backspace_type_backspace_does_not_revert(
         ("writting", "writing"),
     ],
 )
-def test_common_typos_correct(engine: AutocorrectEngine, typo: str, expected: str) -> None:
+def test_common_typos_correct(engine: TypenEngine, typo: str, expected: str) -> None:
     decision = engine.evaluate_token(typo)
     assert decision.should_replace, typo
     assert decision.replacement_token == expected, typo
@@ -143,7 +143,7 @@ def test_common_typos_correct(engine: AutocorrectEngine, typo: str, expected: st
     ("fused", "expected"),
     [("ofa", "of a"), ("alot", "a lot"), ("aswell", "as well"), ("thankyou", "thank you")],
 )
-def test_missing_space_corrections(engine: AutocorrectEngine, fused: str, expected: str) -> None:
+def test_missing_space_corrections(engine: TypenEngine, fused: str, expected: str) -> None:
     decision = engine.evaluate_token(fused)
     assert decision.should_replace
     assert decision.replacement_token == expected
@@ -198,13 +198,13 @@ def test_missing_space_corrections(engine: AutocorrectEngine, fused: str, expect
         "silhouette",
     ],
 )
-def test_valid_words_are_never_rewritten(engine: AutocorrectEngine, valid: str) -> None:
+def test_valid_words_are_never_rewritten(engine: TypenEngine, valid: str) -> None:
     ctx = EvaluationContext(is_sentence_start=False)
     decision = engine.evaluate_token(valid, ctx)
     assert not decision.should_replace, valid
 
 
-def test_montly_is_monthly_not_mostly(engine: AutocorrectEngine) -> None:
+def test_montly_is_monthly_not_mostly(engine: TypenEngine) -> None:
     decision = engine.evaluate_token("montly")
     assert decision.replacement_token == "monthly"
     assert decision.replacement_token != "mostly"
@@ -225,7 +225,7 @@ def test_custom_dictionary_controls_correction(tmp_path: Path) -> None:
     """Only an explicit dictionary entry pardons a word; deleting re-enables it."""
     store = SQLitePreferenceStore(tmp_path / "prefs.sqlite3")
     rm = ResourceManager(bundled_dir=DEFAULT_BUNDLED_DIR)
-    engine = AutocorrectEngine(rm, preferences=store.overlay)
+    engine = TypenEngine(rm, preferences=store.overlay)
     try:
         assert engine.evaluate_token("montly").replacement_token == "monthly"
         store.add_custom_word("montly")
@@ -332,7 +332,7 @@ def test_precision_pass_does_not_damage_valid_text(
     assert _type_string(session, raw_text) == expected_text
 
 
-def test_short_and_formatted_tokens_are_left_alone(engine: AutocorrectEngine) -> None:
+def test_short_and_formatted_tokens_are_left_alone(engine: TypenEngine) -> None:
     us = EvaluationContext(active_region=RegionFlag.EN_US)
     # Very short OOV tokens are acronyms/identifiers, not misspellings.
     for ident in ("src", "ipc", "lic", "sig", "dto"):
@@ -343,7 +343,7 @@ def test_short_and_formatted_tokens_are_left_alone(engine: AutocorrectEngine) ->
 
 
 def test_transposition_never_corrects_into_an_unrelated_word(
-    engine: AutocorrectEngine,
+    engine: TypenEngine,
 ) -> None:
     # A clean adjacent swap ('wnat') must never become a keyboard-adjacent but
     # unrelated word ('what'); either it resolves to 'want' or it is left alone.
@@ -413,7 +413,7 @@ def test_revert_notes_suggested_dictionary_word_without_auto_pardoning(
     """
     store = SQLitePreferenceStore(tmp_path / "prefs.sqlite3")
     rm = ResourceManager(bundled_dir=DEFAULT_BUNDLED_DIR)
-    engine = AutocorrectEngine(rm, preferences=store.overlay)
+    engine = TypenEngine(rm, preferences=store.overlay)
     session = InputSessionManager(engine=engine)
     try:
         field = list(_type_string(session, "I recieved ", base_ts=1000.0))

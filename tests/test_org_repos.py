@@ -11,9 +11,9 @@ from pathlib import Path
 from pipeline.sync_docs import sync_docs
 from scripts.build_org_repos import build_all_org_repos
 
-from autocorrect.daemon.tray import SystemTrayController
-from autocorrect.ipc.server import LocalIPCServer
-from autocorrect.licensing import (
+from typen.daemon.tray import SystemTrayController
+from typen.ipc.server import LocalIPCServer
+from typen.licensing import (
     DONATE_URL,
     GITHUB_ORG,
     GITHUB_REPO,
@@ -21,8 +21,8 @@ from autocorrect.licensing import (
     GITHUB_SPONSORS_URL,
     SPONSORS_HANDLE,
 )
-from autocorrect.ui.settings_main import SettingsController
-from autocorrect.updates import (
+from typen.ui.settings_main import SettingsController
+from typen.updates import (
     APP_RELEASES_REPO,
     LANGUAGE_DATA_REPO,
     MODEL_RESOURCES_REPO,
@@ -109,7 +109,7 @@ def test_build_all_org_repos_scaffolds_five_repositories(tmp_path: Path) -> None
 
     # 2. TypenApp/typen
     assert (built["typen"] / "pyproject.toml").exists()
-    assert (built["typen"] / "src" / "autocorrect" / "launcher.py").exists()
+    assert (built["typen"] / "src" / "typen" / "launcher.py").exists()
 
     # 3. TypenApp/language-data
     assert (built["language-data"] / "pyproject.toml").exists()

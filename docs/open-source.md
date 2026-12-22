@@ -50,7 +50,7 @@ git clone https://github.com/TypenApp/typen.git && cd typen
 python -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev,ui]"
 pytest
-python -m autocorrect.launcher --headless-check
+python -m typen.launcher --headless-check
 ```
 
 ---

@@ -1,13 +1,13 @@
 # Getting Started & Cross-Platform Installation
 
 > **Foundation** · 5 min read  
-> Install Typen on Windows (stable), macOS or Linux (public beta), understand the tray service and Settings window, grant the OS permissions each platform needs, and check that corrections are live.
+> Install Typen on Windows (stable), macOS (alpha) or Linux (public beta), understand the tray service and Settings window, grant the OS permissions each platform needs, and check that corrections are live.
 
 ## Contents
 
 1. [How Typen Works](#architecture-overview)
 2. [Windows 10 & 11 Installation](#windows-setup)
-3. [macOS 12+ Setup (Input Monitoring & Accessibility) — Beta](#macos-setup)
+3. [macOS 12+ Setup (Input Monitoring & Accessibility) — Alpha](#macos-setup)
 4. [Linux Setup (X11 & Wayland via IBus) — Beta](#linux-setup)
 5. [Pausing and the Esc Kill Switch](#kill-switch)
 6. [Safe Mode](#safe-mode)
@@ -33,7 +33,7 @@ Windows is the stable platform: the build has been verified end to end on real m
 
 The installer offers launch-at-login and creates Start menu shortcuts for the service and for Settings. After launch the Typen mark (a black tile with "Aa_" and a red squiggle; white on dark taskbars, grey while paused) appears in the system tray, and on the very first run the Settings window opens so you can see the service is live. The keyboard hook is only attached once the tray icon is on screen, so Pause and Quit are always reachable. Right-click the icon to pause, open Settings, or quit; launching the Start-menu entry again while the service is running opens Settings instead of a second copy. The portable build is a one-folder PyInstaller bundle: unzip it anywhere and run typen.exe.
 
-On Windows, Typen uses SetWindowsHookExW (WH_KEYBOARD_LL) to observe keys and Raw Input (WM_INPUT) to notice mouse clicks, paired with atomic SendInput (KEYEVENTF_UNICODE) packets tagged with AUTOCORRECT_EXTRA_INFO_TAG so synthetic keystrokes are never re-evaluated. The hook callback does nothing but queue the event and return, so Typen can never hold up the system input chain; all correction work runs on a separate worker thread, and if that worker ever falls behind, the hook releases itself and the tray reports 'Not correcting' rather than slowing your machine down.
+On Windows, Typen uses SetWindowsHookExW (WH_KEYBOARD_LL) to observe keys and Raw Input (WM_INPUT) to notice mouse clicks, paired with atomic SendInput (KEYEVENTF_UNICODE) packets tagged with TYPEN_EXTRA_INFO_TAG so synthetic keystrokes are never re-evaluated. The hook callback does nothing but queue the event and return, so Typen can never hold up the system input chain; all correction work runs on a separate worker thread, and if that worker ever falls behind, the hook releases itself and the tray reports 'Not correcting' rather than slowing your machine down.
 
 **Verify and launch from PowerShell**
 
@@ -53,18 +53,18 @@ Get-FileHash .\Typen-<version>-win64-setup.exe -Algorithm SHA256
 ```
 
 <a id="macos-setup"></a>
-## macOS 12+ Setup (Input Monitoring & Accessibility) — Beta
+## macOS 12+ Setup (Input Monitoring & Accessibility) — Alpha
 
-The macOS build is in public beta: feature-complete, with less real-world mileage than the Windows build. Check the Downloads page for availability: the macOS build is listed there only once it has been published. Open the .dmg and drag Typen to /Applications. Because Typen listens to keystrokes through a Quartz Event Tap (CGEventTapCreate) and types corrections with CGEventPost, macOS requires two permissions: Input Monitoring (to read keys) and Accessibility (to inject replacements).
+The macOS build is in alpha: it is built and packaged by the release pipeline but has not yet been tested on a real Mac, so expect rough edges and please report what you find. Check the Downloads page for availability: the macOS build is listed there only once it has been published. Open the .dmg and drag Typen to /Applications. Because Typen listens to keystrokes through a Quartz Event Tap (CGEventTapCreate) and types corrections with CGEventPost, macOS requires two permissions: Input Monitoring (to read keys) and Accessibility (to inject replacements).
 
 On first launch macOS shows both prompts. Approve them in System Settings -> Privacy & Security -> Input Monitoring and -> Accessibility, then relaunch. If a permission is missing, the menu-bar status reads 'Not correcting' with the exact step to fix it; the service keeps running so Settings remains available.
 
-Every focus change checks IsSecureEventInputEnabled() and the focused element's AXSecureTextField role, so password prompts and Secure Keyboard Entry terminals are never read. Launch at login is a per-user LaunchAgent (~/Library/LaunchAgents/io.autocorrect.desktop.plist) that is loaded with launchctl immediately. Data lives in ~/Library/Application Support/Typen.
+Every focus change checks IsSecureEventInputEnabled() and the focused element's AXSecureTextField role, so password prompts and Secure Keyboard Entry terminals are never read. Launch at login is a per-user LaunchAgent (~/Library/LaunchAgents/io.typen.desktop.plist) that is loaded with launchctl immediately. Data lives in ~/Library/Application Support/Typen.
 
 <a id="linux-setup"></a>
 ## Linux Setup (X11 & Wayland via IBus) — Beta
 
-The Linux build is in public beta: feature-complete, with less real-world mileage than the Windows build. Check the Downloads page for availability: Linux artifacts (.deb, AppImage, portable tar.gz) are listed there only once they have been published, each with a minisign signature. Data lives in $XDG_DATA_HOME/autocorrect (default ~/.local/share/autocorrect) and launch at login uses an XDG autostart entry.
+The Linux build is in public beta: feature-complete, but not yet tested on a real Linux machine, so please report what you find. Check the Downloads page for availability: Linux artifacts (.deb, AppImage, portable tar.gz) are listed there only once they have been published, each with a minisign signature. Data lives in $XDG_DATA_HOME/typen (default ~/.local/share/typen) and launch at login uses an XDG autostart entry.
 
 X11 sessions: the service uses the XRecord extension to observe keys and XTest to type corrections; window class and title (EWMH _NET_ACTIVE_WINDOW / WM_CLASS) identify password managers, polkit and keyring prompts, and terminals. Because XRecord observes keys after delivery, the delimiter you typed is deleted and re-typed together with the corrected word.
 
@@ -87,9 +87,9 @@ Once the kill switch has fired, Typen stays in safe mode across restarts: the se
 <a id="logs-and-flags"></a>
 ## Logs and Command-Line Flags
 
-Typen writes a rotating log (1 MB x 5 files) to <data dir>/logs/typen.log; the service's data directory is %USERPROFILE%\.autocorrect_desktop on Windows, ~/Library/Application Support/Typen on macOS and ~/.local/share/typen on Linux. The log records hook installation, hotkey registration, health degradations and any unhandled exception, so it is the first thing to attach to a bug report. Set TYPEN_LOG_LEVEL=DEBUG for more detail.
+Typen writes a rotating log (1 MB x 5 files) to <data dir>/logs/typen.log; the service's data directory is %USERPROFILE%\.typen_desktop on Windows, ~/Library/Application Support/Typen on macOS and ~/.local/share/typen on Linux. The log records hook installation, hotkey registration, health degradations and any unhandled exception, so it is the first thing to attach to a bug report. Set TYPEN_LOG_LEVEL=DEBUG for more detail.
 
-The same flags work with python -m autocorrect.launcher when running from source, and --data-dir <path> points any of them at an alternative data directory.
+The same flags work with python -m typen.launcher when running from source, and --data-dir <path> points any of them at an alternative data directory.
 
 **Service control flags**
 

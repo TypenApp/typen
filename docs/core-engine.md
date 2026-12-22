@@ -26,7 +26,7 @@ When replacing a misspelled token such as 'recieved ' with 'received ', SuffixDi
 
 This eliminates visual caret jitter and prevents race conditions in fast electron, terminal, or rich-text editors.
 
-**SuffixDiffPlanner Example (src/autocorrect/input/diff_planner.py)**
+**SuffixDiffPlanner Example (src/typen/input/diff_planner.py)**
 
 ```python
 plan = SuffixDiffPlanner.plan(

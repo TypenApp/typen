@@ -5,6 +5,7 @@ import { Correction, Section, StatusBadge } from "@/components/Page";
 import { ArrowRightIcon, CheckIcon, DownloadIcon, GitHubIcon, PlayIcon } from "@/components/Icons";
 import {
   AVAILABLE_PLATFORMS,
+  ALPHA_PLATFORMS,
   BETA_PLATFORMS,
   CODE_SIGNED,
   APP_VERSION,
@@ -85,6 +86,7 @@ export default function HomePage() {
   const available = AVAILABLE_PLATFORMS.map((p) => p.osName);
   const stable = STABLE_PLATFORMS.map((p) => p.osName);
   const beta = BETA_PLATFORMS.map((p) => p.osName);
+  const alpha = ALPHA_PLATFORMS.map((p) => p.osName);
   const upcoming = UPCOMING_PLATFORMS.map((p) => p.osName);
   const platforms = PLATFORM_RELEASES.map((p) => p.osName);
 
@@ -167,6 +169,13 @@ export default function HomePage() {
                   <CheckIcon size={13} className="text-ink-muted" />
                   {joinNames(beta)}
                   <StatusBadge status="beta" />
+                </li>
+              )}
+              {alpha.length > 0 && (
+                <li className="inline-flex items-center gap-1.5">
+                  <CheckIcon size={13} className="text-ink-muted" />
+                  {joinNames(alpha)}
+                  <StatusBadge status="alpha" />
                 </li>
               )}
             </ul>
@@ -279,8 +288,24 @@ export default function HomePage() {
         </div>
       </Section>
 
+      {/* Typen Wrapped, stated plainly */}
+      <Section index="05" title="Typen Wrapped, plainly" aside="A yearly recap that stays on your computer">
+        <div className="card p-6 sm:p-8">
+          <p className="text-sm leading-relaxed text-ink-muted">
+            Typen keeps encrypted counts of the dictionary words you use and when you type, never your sentences,
+            names or anything outside the dictionary, and builds a year-end recap from them: your most-typed words,
+            speed, accuracy and a playful vocabulary age. It is on by default, stays on your computer and is never
+            uploaded. While a year is being collected it is sealed, even from you. It opens automatically at 00:00 UTC
+            on the Monday of New Year&apos;s Eve week and stays visible until the end of January. Past years can be
+            revisited and exported as share cards. There is no delete button, by design: the only thing that erases
+            Wrapped is uninstalling Typen, and the uninstaller asks first and offers to keep your data. You can pause
+            counting any time in Settings.
+          </p>
+        </div>
+      </Section>
+
       {/* Platform status */}
-      <Section index="05" title="Platform status">
+      <Section index="06" title="Platform status">
         <div className="card grid gap-8 p-6 sm:p-8 lg:grid-cols-12 lg:items-center">
           <p className="text-sm leading-relaxed text-ink-muted lg:col-span-8">
             {available.length === 0 &&
@@ -288,7 +313,9 @@ export default function HomePage() {
             {stable.length > 0 &&
               `The ${joinNames(stable)} ${plural(stable.length, "build is", "builds are")} stable: verified end to end on real machines, and the ${plural(stable.length, "one", "ones")} we recommend.`}
             {beta.length > 0 &&
-              ` The ${joinNames(beta)} ${plural(beta.length, "build is", "builds are")} in public beta — feature-complete for offline correction and customisation, with less real-world mileage so far.`}
+              ` The ${joinNames(beta)} ${plural(beta.length, "build is", "builds are")} in public beta — feature-complete for offline correction and customisation, but not yet tested on a real machine.`}
+            {alpha.length > 0 &&
+              ` The ${joinNames(alpha)} ${plural(alpha.length, "build is", "builds are")} in alpha — built and packaged, but not yet tested on a real machine, so expect rough edges.`}
             {!CODE_SIGNED &&
               " Installers are not code-signed yet, so your OS will warn on first run — verify the SHA-256 instead."}
           </p>

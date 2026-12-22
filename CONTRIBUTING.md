@@ -85,10 +85,10 @@ typen-sandbox --host 127.0.0.1 --port 8765
 
 ## Architectural Guardrails for Pull Requests
 
-1. **Zero Network Calls in Layer 1**: The core typing engine (`src/autocorrect/core`, `src/autocorrect/intelligence`, `src/autocorrect/input`) must remain 100% offline and sub-millisecond.
+1. **Zero Network Calls in Layer 1**: The core typing engine (`src/typen/core`, `src/typen/intelligence`, `src/typen/input`) must remain 100% offline and sub-millisecond.
 2. **Privacy by Construction**: Never log raw keystrokes, word buffers, or clipboard/document content to disk or stdout.
 3. **Held-Out Corpus Separation**: Never tune lexicon rules by copying test cases from `tests/test_engine_quality_heldout.py` into `pipeline/ingest.py`. Held-out tests measure real-world generalisation.
-4. **LGPLv3 Qt Compliance**: Only `PySide6-Essentials` modules are permitted (`src/autocorrect/ui/lgpl_compliance.py`). Never import GPLv3-only Qt modules (`QtCharts`, `QtGraphs`, `QtQuick3D`, `QtVirtualKeyboard`).
+4. **LGPLv3 Qt Compliance**: Only `PySide6-Essentials` modules are permitted (`src/typen/ui/lgpl_compliance.py`). Never import GPLv3-only Qt modules (`QtCharts`, `QtGraphs`, `QtQuick3D`, `QtVirtualKeyboard`).
 5. **100% Free & Open Source**: Do not introduce feature gates, paid tiers, or telemetry.
 
 ---
@@ -101,3 +101,24 @@ typen-sandbox --host 127.0.0.1 --port 8765
 4. Open a Pull Request describing the motivation, architectural impact, and verification steps.
 
 By contributing to any `TypenApp` repository, you agree that your contributions will be licensed under the [MIT License](LICENSE).
+
+## Versioning and the changelog
+
+Typen uses [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`, tagged `vMAJOR.MINOR.PATCH`
+(for example `v3.0.0`). Pre-releases, when needed, add a suffix (`v3.1.0-beta.1`).
+
+- **MAJOR**: behaviour you will notice or may have to act on (renames, moved data, changed defaults).
+- **MINOR**: new features and improvements that need no action.
+- **PATCH**: bug fixes only.
+
+[CHANGELOG.md](CHANGELOG.md) says what each release actually changes for users, in plain language rather
+than commit subjects. To cut a release:
+
+1. Add a `## [x.y.z] - YYYY-MM-DD` section to `CHANGELOG.md` (and its link at the foot).
+2. Bump the version in `src/typen/version.py`, `pyproject.toml`, `site/package.json` (and its lockfile),
+   `packaging/windows_installer.iss`, `packaging/windows_version_info.txt` and `packaging/macos_Info.plist`,
+   and set `APP_RELEASE_TIMESTAMP`. `tests/test_changelog.py` fails if these drift apart or the changelog
+   entry is missing.
+3. Merge to `master`, then tag it: `git tag vx.y.z && git push origin vx.y.z`.
+   `.github/workflows/release.yml` builds every platform and publishes the GitHub Release using the
+   changelog section as its notes.

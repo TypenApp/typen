@@ -2,7 +2,7 @@
 # Build the Typen Linux BETA distributables (x86_64 / aarch64).
 #
 #   1. Generates freedesktop PNG icons.
-#   2. Runs PyInstaller via packaging/autocorrect.spec       -> dist/AutoCorrectDesktop/
+#   2. Runs PyInstaller via packaging/typen.spec       -> dist/Typen/
 #   3. Smoke-tests the frozen binary (--version, --headless-check).
 #   4. Produces:
 #        - tar.gz portable archive
@@ -16,10 +16,15 @@
 #   X11 session: libx11 (python-xlib is bundled; XRecord/XTest server extensions)
 #   Wayland:     ibus + python3-gi (the IBus engine runs with the system Python)
 #
-# Usage:  packaging/build_linux_beta.sh [--channel beta.3] [--skip-publish]
+# Usage:  packaging/build_linux_beta.sh [--channel stable|beta.3] [--skip-publish]
+#         (stable, the default, releases plain MAJOR.MINOR.PATCH: tag v3.0.0)
 set -euo pipefail
 
-CHANNEL="beta.3"
+CHANNEL="stable"
+# This platform has not yet been verified on real hardware, so even a stable
+# release (tag v3.0.0) ships its files as beta (3.0.0-beta). Change to
+# "stable" once it has been tested end to end on a real machine.
+PLATFORM_STAGE="beta"
 SKIP_PUBLISH=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -33,8 +38,9 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 PY="${PYTHON:-python3}"
 
-VERSION="$($PY -c "import sys; sys.path.insert(0,'src'); from autocorrect.version import APP_VERSION; print(APP_VERSION)")"
-FULL_VERSION="$VERSION-$CHANNEL"
+VERSION="$($PY -c "import sys; sys.path.insert(0,'src'); from typen.version import APP_VERSION; print(APP_VERSION)")"
+if [[ "$CHANNEL" == "stable" ]]; then BUILD_STAGE="$PLATFORM_STAGE"; else BUILD_STAGE="$CHANNEL"; fi
+if [[ "$BUILD_STAGE" == "stable" ]]; then FULL_VERSION="$VERSION"; DEB_VERSION="$VERSION"; else FULL_VERSION="$VERSION-$BUILD_STAGE"; DEB_VERSION="${VERSION}~${BUILD_STAGE}"; fi
 ARCH="$(uname -m)"            # x86_64 | aarch64
 case "$ARCH" in x86_64) DEB_ARCH="amd64" ;; aarch64) DEB_ARCH="arm64" ;; *) DEB_ARCH="$ARCH" ;; esac
 PLATFORM="linux-$ARCH"
@@ -55,11 +61,11 @@ $PY packaging/make_icon.py --png
 
 # 2. PyInstaller
 rm -rf "$APPDIR_SRC"
-$PY -m PyInstaller --noconfirm --clean --distpath "$DIST" --workpath "$DIST/build" packaging/autocorrect.spec
+$PY -m PyInstaller --noconfirm --clean --distpath "$DIST" --workpath "$DIST/build" packaging/typen.spec
 
 # 3. Smoke test (headless: no DISPLAY needed for --headless-check)
 BIN="$APPDIR_SRC/typen"
-SMOKE="$(mktemp -d)/autocorrect_beta_smoke"
+SMOKE="$(mktemp -d)/typen_beta_smoke"
 "$BIN" --version
 CHECK="$("$BIN" --headless-check --data-dir "$SMOKE" 2>&1 || true)"
 echo "    $CHECK"
@@ -81,7 +87,7 @@ Name=Typen
 GenericName=Autocorrect
 Comment=System-wide offline autocorrect and writing assistant
 Exec=typen
-Icon=autocorrect-desktop
+Icon=typen-desktop
 Terminal=false
 Categories=Utility;Accessibility;
 Keywords=spelling;autocorrect;typing;
@@ -96,9 +102,9 @@ if [[ -n "$APPIMAGETOOL" ]]; then
   rm -rf "$APPDIR"; mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/share/applications"
   cp -R "$APPDIR_SRC"/. "$APPDIR/usr/bin/"
   cp -R packaging/icons/hicolor "$APPDIR/usr/share/icons/" 2>/dev/null || { mkdir -p "$APPDIR/usr/share/icons"; cp -R packaging/icons/hicolor "$APPDIR/usr/share/icons/"; }
-  cp "$DESKTOP_FILE" "$APPDIR/autocorrect-desktop.desktop"
-  cp "$DESKTOP_FILE" "$APPDIR/usr/share/applications/autocorrect-desktop.desktop"
-  cp packaging/icons/hicolor/256x256/apps/autocorrect-desktop.png "$APPDIR/autocorrect-desktop.png"
+  cp "$DESKTOP_FILE" "$APPDIR/typen-desktop.desktop"
+  cp "$DESKTOP_FILE" "$APPDIR/usr/share/applications/typen-desktop.desktop"
+  cp packaging/icons/hicolor/256x256/apps/typen-desktop.png "$APPDIR/typen-desktop.png"
   cat > "$APPDIR/AppRun" <<'EOF'
 #!/bin/sh
 HERE="$(dirname "$(readlink -f "$0")")"
@@ -116,34 +122,37 @@ fi
 
 # 4c. Debian package
 if command -v dpkg-deb >/dev/null 2>&1; then
-  PKG="$DIST/deb/autocorrect-desktop_${VERSION}~${CHANNEL}_${DEB_ARCH}"
-  rm -rf "$PKG"; mkdir -p "$PKG/DEBIAN" "$PKG/opt/autocorrect-desktop" "$PKG/usr/bin" "$PKG/usr/share/applications" "$PKG/usr/share/icons" "$PKG/etc/xdg/autostart"
-  cp -R "$APPDIR_SRC"/. "$PKG/opt/autocorrect-desktop/"
-  ln -s /opt/autocorrect-desktop/typen "$PKG/usr/bin/typen"
-  ln -s /opt/autocorrect-desktop/typen "$PKG/usr/bin/AutoCorrectDesktop"
-  ln -s /opt/autocorrect-desktop/typen "$PKG/usr/bin/autocorrect-desktop"
-  cp "$DESKTOP_FILE" "$PKG/usr/share/applications/autocorrect-desktop.desktop"
+  PKG="$DIST/deb/typen-desktop_${DEB_VERSION}_${DEB_ARCH}"
+  rm -rf "$PKG"; mkdir -p "$PKG/DEBIAN" "$PKG/opt/typen-desktop" "$PKG/usr/bin" "$PKG/usr/share/applications" "$PKG/usr/share/icons" "$PKG/etc/xdg/autostart"
+  cp -R "$APPDIR_SRC"/. "$PKG/opt/typen-desktop/"
+  ln -s /opt/typen-desktop/typen "$PKG/usr/bin/typen"
+  ln -s /opt/typen-desktop/typen "$PKG/usr/bin/TypenDesktop"
+  ln -s /opt/typen-desktop/typen "$PKG/usr/bin/typen-desktop"
+  cp "$DESKTOP_FILE" "$PKG/usr/share/applications/typen-desktop.desktop"
   cp -R packaging/icons/hicolor "$PKG/usr/share/icons/"
-  # IBus component so Wayland users can pick "English (AutoCorrect)" as an input source.
+  # IBus component so Wayland users can pick "English (Typen)" as an input source.
   mkdir -p "$PKG/usr/share/ibus/component" "$PKG/usr/libexec"
-  $PY -m autocorrect.adapters.linux.ibus_component --exec /usr/libexec/ibus-engine-autocorrect > "$PKG/usr/share/ibus/component/autocorrect.xml"
-  cat > "$PKG/usr/libexec/ibus-engine-autocorrect" <<'EOF'
+  $PY -m typen.adapters.linux.ibus_component --exec /usr/libexec/ibus-engine-typen > "$PKG/usr/share/ibus/component/typen.xml"
+  cat > "$PKG/usr/libexec/ibus-engine-typen" <<'EOF'
 #!/bin/sh
 # IBus engine wrapper: runs with the system Python (needs python3-gi + gir1.2-ibus-1.0)
-# but reuses the bundled AutoCorrect runtime for the lexicon/engine.
-exec /opt/autocorrect-desktop/typen --ibus "$@"
+# but reuses the bundled Typen runtime for the lexicon/engine.
+exec /opt/typen-desktop/typen --ibus "$@"
 EOF
-  chmod +x "$PKG/usr/libexec/ibus-engine-autocorrect"
+  chmod +x "$PKG/usr/libexec/ibus-engine-typen"
   INSTALLED_KB="$(du -sk "$PKG/opt" | cut -f1)"
   cat > "$PKG/DEBIAN/control" <<EOF
-Package: autocorrect-desktop
-Version: ${VERSION}~${CHANNEL}
+Package: typen-desktop
+Version: ${DEB_VERSION}
 Section: utils
 Priority: optional
 Architecture: ${DEB_ARCH}
 Installed-Size: ${INSTALLED_KB}
 Maintainer: Omnii <https://github.com/TypenApp/typen/issues>
 Depends: libc6 (>= 2.31), libx11-6, libxtst6, libxext6
+Replaces: autocorrect-desktop
+Conflicts: autocorrect-desktop
+Breaks: autocorrect-desktop
 Recommends: ibus, python3-gi, gir1.2-ibus-1.0, gnome-shell-extension-appindicator | libayatana-appindicator3-1
 Homepage: https://typen.org
 Description: System-wide offline autocorrect and writing assistant
@@ -164,7 +173,7 @@ EOF
   chmod -R a+rX "$PKG/opt" "$PKG/usr"
   # The package Version keeps the Debian "~" pre-release ordering, but the *file name* must not:
   # GitHub rewrites "~" to "." in release asset names, which would break every download link.
-  DEB="$OUT/autocorrect-desktop_${VERSION}-${CHANNEL}_${DEB_ARCH}.deb"
+  DEB="$OUT/typen-desktop_${FULL_VERSION}_${DEB_ARCH}.deb"
   dpkg-deb --build --root-owner-group "$PKG" "$DEB" >/dev/null
   echo "    built $(basename "$DEB")"
 else
@@ -185,9 +194,9 @@ else
 fi
 
 # 6. Hashes + manifest
-$PY - "$OUT" "$VERSION" "$CHANNEL" "$PLATFORM" "$CODE_SIGNED" <<'PYEOF'
+$PY - "$OUT" "$VERSION" "$CHANNEL" "$PLATFORM" "$CODE_SIGNED" "$PLATFORM_STAGE" <<'PYEOF'
 import hashlib, json, sys, datetime, pathlib
-out, version, channel, platform, signed = sys.argv[1:6]
+out, version, channel, platform, signed, stage_arg = sys.argv[1:7]
 out = pathlib.Path(out); root = out.parent.parent
 res = json.loads((root / "resources/en_base/manifest.json").read_text())
 def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
@@ -205,8 +214,9 @@ for p in sorted((root / "resources/en_base/packs").glob("*.pack.json")):
     packs.append({"id": pj["pack_id"], "version": pj["version"], "file": p.name, "size_bytes": p.stat().st_size,
                   "sha256": sha(p), "word_count": len(pj.get("words", {})), "direct_typo_count": len(pj.get("direct_typos", {}))})
     sums.append(f"{sha(p)}  packs/{p.name}")
-manifest = {"product": "Typen", "version": version, "channel": channel, "full_version": f"{version}-{channel}",
-            "release_tag": f"v{version}-{channel}",
+stage = stage_arg if channel == "stable" else channel
+manifest = {"product": "Typen", "version": version, "channel": stage, "full_version": version if stage == "stable" else f"{version}-{stage}",
+            "release_tag": f"v{version}" if channel == "stable" else f"v{version}-{channel}",
             "platform": platform, "built_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "code_signed": signed == "true", "signature_scheme": "minisign" if signed == "true" else None,
             "resources": {"bundle_version": res["version"], "schema_version": res["schema_version"], "word_count": res["word_count"]},

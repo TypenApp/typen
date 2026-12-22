@@ -1,5 +1,5 @@
 """
-The browser-demo engine host shared by `autocorrect-sandbox` and the website's
+The browser-demo engine host shared by `typen-sandbox` and the website's
 serverless function (site/api/demo.py).
 """
 
@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from autocorrect.demo_host import EngineHost, normalise_route
-from autocorrect.input.ports import KeyEvent
+from typen.demo_host import EngineHost, normalise_route
+from typen.input.ports import KeyEvent
 
 SID_A = "web-aaaaaaaaaaaaaaaa"
 SID_B = "web-bbbbbbbbbbbbbbbb"

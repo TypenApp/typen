@@ -4,7 +4,7 @@
 <dict>
     <!--
       Hardened Runtime entitlements for a Developer ID (notarised) build.
-      AutoCorrect is a PyInstaller bundle: the embedded CPython loads .so
+      Typen is a PyInstaller bundle: the embedded CPython loads .so
       extension modules and uses ctypes, so unsigned-memory / library
       validation relaxations are required for it to start at all.
       The app is deliberately NOT sandboxed: a global CGEventTap and

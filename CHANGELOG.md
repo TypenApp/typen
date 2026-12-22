@@ -1,0 +1,185 @@
+# Changelog
+
+Every release of Typen, and what it actually changes for you. The newest release is first.
+
+Typen follows [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
+
+- **MAJOR** changes how Typen behaves in a way you will notice or may need to act on
+  (renamed things, moved data, changed defaults).
+- **MINOR** adds features and improvements that work without any action from you.
+- **PATCH** fixes bugs and changes nothing else.
+
+Each release is tagged `vMAJOR.MINOR.PATCH` and published on
+[GitHub Releases](https://github.com/TypenApp/typen/releases) with the section below as its notes.
+Releases up to 2.1.0 were published as `-beta` pre-releases; from 3.0.0 on, every release is a plain
+`MAJOR.MINOR.PATCH` version.
+
+## [3.0.0] - 2026-12-22
+
+A big release: Typen is smarter at the words you type, learns what you mean as you write, can read your
+writing back to you, and gives you a year-end look at how you wrote. It is also the release where the
+product finishes its move from the old name, AutoCorrect, to Typen, so it is a major version.
+
+### Upgrading from 2.x
+
+- **The old name is gone.** The app, the Python package, the command line, environment variables, the named
+  pipe, the keyring entry, the data folder, the start-up entry and the Linux package names all say Typen now.
+  Your settings, dictionary, snippets and learned words are moved over automatically the first time Typen
+  starts; the old `AUTOCORRECT_*` environment variables still work (with a deprecation notice) but will be
+  removed in a future major release.
+- **Snippets now need their prefix.** A snippet only expands when you type its prefix (`;` by default) before
+  the trigger, so ordinary words never expand by accident. Your existing snippets are migrated for you.
+- **Predictions accept with Tab by default** and only appear when Typen is reasonably confident, instead of on
+  every letter. You can change the accept key in Settings.
+- **The Windows uninstaller now asks about your data** (see "Uninstalling" below).
+
+### Corrections
+
+- **its / it's** is decided from the whole phrase instead of a fixed word list. "At its best", "ahead of its
+  time" and "its best feature" stay possessive; "it's raining", "it's gone" and "it's been" become the
+  contraction, including when a later word shows the first guess was wrong.
+- **Proper nouns** are capitalised: names of people and places are capitalised, while words that are also
+  ordinary words (bill, may, rose, mark, will, china, turkey, march, august) are only capitalised when the
+  surrounding words make the meaning clear. You can turn this off in Settings, under Corrections.
+- **Homophones** (their/there, your/you're, to/too and similar) are checked against the sentence.
+- **Curly apostrophes** (`’`) are treated like straight ones, so "it’s" is no longer rewritten to "its" and
+  Word's smart quotes no longer break the sentence context.
+- More contractions are fixed (`itll`, `itd`, `hed`, and `id` or `shed` only when the sentence calls for it),
+  and `;word` is never spell-corrected so snippets are left alone.
+- A frequency bug in the word list made rare words outrank common ones when completing a prefix. Fixed.
+
+### Prediction
+
+- Predictions come from a large real-text word-sequence model instead of a short list of seed phrases, blended
+  with the words you use most and how recently you used them.
+- **Multi-word suggestions**: Typen can show a short phrase as ghost text. Tab accepts all of it,
+  Ctrl+Right takes one word.
+- **British and American English**: predictions follow your chosen variant (`-our`/`-or`, `-ise`/`-ize`,
+  `-re`/`-er`, `-ogue`/`-og`, doubled `l`, and many more) instead of mixing both.
+- Capitalisation of the first letter is kept when you accept a suggestion.
+
+### On-device AI
+
+- The Intelligence settings now tell the truth about each model: not downloaded, downloading, loading, ready,
+  or failed (with the reason). A model is never shown as loaded unless it really is.
+- Optional **grammar model** (small, fast ONNX download, verified by checksum) that powers the pause
+  suggestion and the Ctrl+Shift+R rewrite.
+- Optional **larger language model** (llama.cpp, GGUF) for longer continuations and rewrites, run in the
+  background under a strict time limit. Nothing is sent anywhere; everything runs on your computer.
+
+### Microsoft Word and the suggestion pill
+
+- Typen finds the caret in Word reliably, including inside tables, after headings and with Word's smooth caret
+  animation, and hides the pill rather than showing it in the wrong place when it cannot.
+- Typen works next to Word's own AutoCorrect: it checks what is actually on screen before replacing text and
+  steps aside for the capitalisation and spacing Word already does.
+- The pill scales with Word's zoom, shows a small "Tab" hint, and no longer covers text when you edit
+  mid-line.
+- Typen follows each monitor's own scaling (per-monitor DPI), so windows and the pill are sharp and correctly
+  placed on mixed-scaling setups.
+
+### Dictionary, snippets and vocabulary
+
+- The Dictionary page refreshes as soon as you open it, and has a "Recently learned" list.
+- Words you revert are remembered correctly, and Typen offers to learn a word after you use it twice.
+  Hyphenated words and words with apostrophes can be learned too.
+- Eight new vocabulary packs (engineering, science, design, marketing, education, gaming, UK public sector
+  and health, and African English names and places) and larger existing packs, so specialist words stop
+  being "corrected".
+
+### Read aloud
+
+- Select text and press **Ctrl+Alt+S** (or use the tray menu) to hear it read back; with no selection it reads
+  the whole field. Press again or Esc to stop.
+- Natural voices from the optional **Kokoro** model (downloaded once, runs on your computer), choosing a
+  British or American voice to match your spelling. If you do not download it, your operating system's own
+  voice is used. Speed and voice are in Settings, under General.
+
+### Typen Wrapped
+
+- A year-end look at how you wrote, shown as a deck of **shareable cards** in the style of a streaming
+  service's yearly recap: one big number per card, such as words typed, your typing speed and fastest burst,
+  how often you were right first time, keys Typen saved you (with a "that's N paperback pages" comparison),
+  time given back, predictions accepted, your top and longest words, your most active hour, your streak and
+  biggest day, your vocabulary age, your most-used app, your British or American spelling split, a typing
+  personality, and a final recap card.
+- Each card exports as a story (1080 x 1920) or a square (1080 x 1080) image to post anywhere.
+- **Private by design.** Wrapped counts things; it never stores what you wrote. It is on by default, stays on
+  your computer, and is kept in an encrypted file that only Typen can read.
+- **Read-only.** There is no way to delete or edit Wrapped inside Typen. The current year stays sealed until
+  its reveal, which opens at 00:00 UTC on the Monday of New Year's Eve week and stays up until the end of
+  January. Earlier years can be revisited and exported at any time.
+
+### Uninstalling
+
+- The Windows uninstaller explains that Wrapped history and your personal dictionary live in your data folder
+  and asks whether to **keep** or **erase** them. Keeping is the default; erasing is the only way Typen data
+  is ever deleted. macOS and Linux get the same choice from an in-app Uninstall option.
+- If you keep your data and reinstall later, Typen restores it, including the key that unlocks your
+  Wrapped history, and welcomes you back.
+
+### Under the hood
+
+- Releases now use plain `MAJOR.MINOR.PATCH` versions and tags (`v3.0.0`) on every platform, and the release
+  notes on GitHub are taken from this file.
+- The beta update channel now also offers stable releases, so it no longer gets stuck on an old beta.
+
+## [2.1.0] - 2026-11-16
+
+- Predictions appear as true inline ghost text at the caret.
+- Domain vocabularies are editable.
+- The caret is tracked asynchronously, so typing never waits for it.
+- The neural context model is smaller and faster (int8).
+- Added an X-axis placement adjustment for the inline suggestion, locked its theme to the app/OS theme and made
+  ghost and pill text crisper at 100% scaling.
+- The website demo starts faster on a minimal server.
+
+## [2.0.1] - 2026-11-15
+
+- Faster web demo: typing responds instantly.
+- Right Arrow and Tab both accept a prediction.
+- The caret is clearly visible in the settings window's text fields.
+- Faster caret location on the typing hot path.
+- Fixed the first word after a click or focus change being ignored, and sentence-start capitalisation being
+  lost.
+
+## [2.0.0] - 2026-11-14
+
+- New V2 language engine and word list (464,269 words) that loads instantly from disk.
+- The website works across full desktop widths and carries the Typen branding throughout.
+- Faster prefix lookups.
+
+## [1.3.2] - 2026-11-08
+
+- The update check shows a message instead of freezing the window.
+
+## [1.3.1] - 2026-11-07
+
+- Fixed the Typen mark and made the update check offer 1.3.1.
+
+## [1.3.0] - 2026-11-07
+
+- The settings window was rebuilt around the Typen look, with a Feedback screen.
+- **In-app Update and restart** on Windows, macOS and Linux, with signed updates.
+- Corrections: automatic space after sentence punctuation, better clause awareness, more contractions and
+  run-together words fixed, and a 10-second Esc to pause that also resumes.
+- Language data 1.1.0 adds the Wikipedia common-misspellings list (3,600 direct typo fixes).
+- Reliability fixes: stable focus tracking, caret context priming, Return in passive mode and Caps Lock.
+- Fixed sentence capitalisation after full stops.
+- Windows upgrades happen in place.
+
+## [1.2.0] - 2026-11-04
+
+- First public release under the Typen name, with downloads for Windows, macOS and Linux.
+- Open source (MIT): no editions, trials or licence keys.
+- macOS and Linux support, with a status indicator for the keyboard hook.
+- Many accuracy improvements to candidate ranking, scoring, grammar and punctuation.
+
+[3.0.0]: https://github.com/TypenApp/typen/releases/tag/v3.0.0
+[2.1.0]: https://github.com/TypenApp/typen/releases/tag/v2.1.0-beta.1
+[2.0.1]: https://github.com/TypenApp/typen/releases/tag/v2.0.1-beta.1
+[2.0.0]: https://github.com/TypenApp/typen/releases/tag/v2.0.0-beta.1
+[1.3.2]: https://github.com/TypenApp/typen/releases/tag/v1.3.2-beta.1
+[1.3.1]: https://github.com/TypenApp/typen/releases/tag/v1.3.1-beta.1
+[1.3.0]: https://github.com/TypenApp/typen/releases/tag/v1.3.0-beta.1
+[1.2.0]: https://github.com/TypenApp/typen/releases/tag/v1.2.0-beta.3

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "typen"
-version = "2.1.0"
+version = "3.0.0"
 description = "Typen: offline-first, system-wide desktop autocorrect and writing assistant"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -66,8 +66,21 @@ linux = [
     # not pip; listed here so a venv build host can bundle it).
     "PyGObject>=3.46.0; sys_platform == 'linux'",
 ]
+# On-device grammar model (T5-mini, int8 ONNX). The tokenizer ships as a separate wheel.
 local-ai = [
     "onnxruntime>=1.17.0",
+    "tokenizers>=0.15.0",
+    "numpy>=1.26.0",
+]
+# Optional whole-sentence rewrite model via llama.cpp (needs a C++ toolchain or a prebuilt wheel).
+local-llm = [
+    "llama-cpp-python>=0.2.90",
+]
+# Read aloud with the open-weight Kokoro-82M voice (the OS voice works without this).
+speech = [
+    "kokoro-onnx>=0.4.0",
+    "sounddevice>=0.4.6",
+    "numpy>=1.26.0",
 ]
 # Out-of-process Desktop Customisation UI: strictly PySide6-Essentials (LGPLv3 modules only;
 # never PySide6-Addons or GPLv3 modules such as QtCharts/QtQuick3D).
@@ -76,21 +89,22 @@ ui = [
 ]
 
 [project.scripts]
-typen = "autocorrect.launcher:main"
-typen-desktop = "autocorrect.launcher:main"
-typen-daemon = "autocorrect.daemon.app:main"
-typen-settings = "autocorrect.ui.settings_main:main"
-typen-sandbox = "autocorrect.sandbox:main"
+typen = "typen.launcher:main"
+typen-desktop = "typen.launcher:main"
+typen-daemon = "typen.daemon.app:main"
+typen-settings = "typen.ui.settings_main:main"
+typen-sandbox = "typen.sandbox:main"
 typen-pipeline = "pipeline.cli:main"
-autocorrect-desktop = "autocorrect.launcher:main"
-autocorrect-daemon = "autocorrect.daemon.app:main"
-autocorrect-settings = "autocorrect.ui.settings_main:main"
-autocorrect-sandbox = "autocorrect.sandbox:main"
-autocorrect-pipeline = "pipeline.cli:main"
+# Deprecated aliases from the pre-rename "autocorrect" names; removed after one release.
+autocorrect-desktop = "typen._legacy:desktop"
+autocorrect-daemon = "typen._legacy:daemon"
+autocorrect-settings = "typen._legacy:settings"
+autocorrect-sandbox = "typen._legacy:sandbox"
+autocorrect-pipeline = "typen._legacy:pipeline"
 
 [tool.setuptools.packages.find]
 where = ["src", "."]
-include = ["autocorrect*", "pipeline*"]
+include = ["typen*", "pipeline*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -136,4 +150,4 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S108", "S314", "B011"]
 "pipeline/*" = ["S"]
-"src/autocorrect/ui/settings_main.py" = ["B023"]  # tkinter closures created once per screen name
+"src/typen/ui/settings_main.py" = ["B023"]  # tkinter closures created once per screen name

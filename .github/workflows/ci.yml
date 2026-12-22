@@ -52,13 +52,13 @@ jobs:
         run: |
           if [ "$RUNNER_OS" = "macOS" ]; then python -m pip install -e ".[macos]"; fi
           if [ "$RUNNER_OS" = "Linux" ]; then python -m pip install "python-xlib>=0.33"; fi
-      - run: python -m pytest tests -q -p no:cacheprovider --cov=autocorrect --cov-report=term-missing:skip-covered
+      - run: python -m pytest tests -q -p no:cacheprovider --cov=typen --cov-report=term-missing:skip-covered
         env:
           PYTHONUTF8: "1"
           # No X server on the runner: pystray's xorg backend connects to $DISPLAY at import.
           PYSTRAY_BACKEND: ${{ runner.os == 'Linux' && 'dummy' || '' }}
       - name: Headless launcher smoke test
-        run: python -m autocorrect.launcher --headless-check --data-dir "${{ runner.temp }}/ac-smoke"
+        run: python -m typen.launcher --headless-check --data-dir "${{ runner.temp }}/typen-smoke"
         env:
           PYSTRAY_BACKEND: ${{ runner.os == 'Linux' && 'dummy' || '' }}
 
@@ -83,7 +83,7 @@ jobs:
           if [ "$RUNNER_OS" = "macOS" ]; then python -m pip install -e ".[macos]"; fi
           if [ "$RUNNER_OS" = "Linux" ]; then sudo apt-get update && sudo apt-get install -y --no-install-recommends libx11-6 libxtst6; python -m pip install "python-xlib>=0.33"; fi
       - run: python packaging/make_icon.py --all
-      - run: python -m PyInstaller --noconfirm --clean --distpath dist --workpath dist/build packaging/autocorrect.spec
+      - run: python -m PyInstaller --noconfirm --clean --distpath dist --workpath dist/build packaging/typen.spec
       - name: Run the frozen binary
         shell: bash
         run: |
@@ -95,6 +95,26 @@ jobs:
           "$BIN" --version
           "$BIN" --headless-check --data-dir "${{ runner.temp }}/ac-frozen" | tee check.txt
           grep -q " OK " check.txt
+
+  installer-script:
+    name: Inno Setup script compiles (uninstall prompt)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -e ".[dev]"
+      - run: python packaging/make_icon.py --all
+      - run: choco install innosetup --no-progress -y
+      - name: Compile the installer against a stub payload
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist/Typen | Out-Null
+          Set-Content dist/Typen/typen.exe "stub"
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp "/O${{ runner.temp }}\installer" packaging\windows_installer.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
   site:
     name: Site (Next.js build + live-demo function)
@@ -122,8 +142,8 @@ jobs:
           import importlib.util, sys
           spec = importlib.util.spec_from_file_location("demo", "api/demo.py")
           mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
-          import autocorrect
-          assert "_vendor" in autocorrect.__file__, autocorrect.__file__
+          import typen
+          assert "_vendor" in typen.__file__, typen.__file__
           status, body = mod.HOST.handle("GET", "health", None, "")
           assert status == 200 and body["word_count"] > 100_000, body
           status, body = mod.HOST.handle("POST", "key", {"key_name": "Space", "char": " ", "text": "I recieved"}, "ci-session-00000001")

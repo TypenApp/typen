@@ -12,8 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from autocorrect.adapters.linux.session_type import LinuxSessionType, detect_linux_session
-from autocorrect.adapters.linux.x11_adapter import (
+from typen.adapters.linux.session_type import LinuxSessionType, detect_linux_session
+from typen.adapters.linux.x11_adapter import (
     CONTROL_MASK,
     MOD4_MASK,
     SHIFT_MASK,
@@ -26,11 +26,11 @@ from autocorrect.adapters.linux.x11_adapter import (
     keysym_to_char,
     translate_x11_key,
 )
-from autocorrect.adapters.macos.quartz_tap import QuartzTapError, build_key_event
-from autocorrect.daemon.app import AutoCorrectDaemon
-from autocorrect.daemon.hook_status import HookState, HookStatus
-from autocorrect.daemon.startup import StartupManager
-from autocorrect.platform_paths import default_data_dir, legacy_data_dir, resolve_data_dir
+from typen.adapters.macos.quartz_tap import QuartzTapError, build_key_event
+from typen.daemon.app import TypenDaemon
+from typen.daemon.hook_status import HookState, HookStatus
+from typen.daemon.startup import StartupManager
+from typen.platform_paths import default_data_dir, legacy_data_dir, resolve_data_dir
 
 # ------------------------------------------------------------ Linux session
 
@@ -136,17 +136,17 @@ def test_quartz_tap_error_carries_remediation() -> None:
 
 def test_default_data_dir_per_platform(tmp_path: Path) -> None:
     home = tmp_path / "home"
-    assert default_data_dir("win32", home, env={}) == home / ".autocorrect_desktop"
+    assert default_data_dir("win32", home, env={}) == home / ".typen_desktop"
     assert (
-        default_data_dir("darwin", home, env={}) == home / "Library" / "Application Support" / "AutoCorrect"
+        default_data_dir("darwin", home, env={}) == home / "Library" / "Application Support" / "Typen"
     )
-    assert default_data_dir("linux", home, env={}) == home / ".local" / "share" / "autocorrect"
+    assert default_data_dir("linux", home, env={}) == home / ".local" / "share" / "typen"
     assert (
         default_data_dir("linux", home, env={"XDG_DATA_HOME": str(tmp_path / "xdg")})
-        == tmp_path / "xdg" / "autocorrect"
+        == tmp_path / "xdg" / "typen"
     )
     assert (
-        default_data_dir("linux", home, env={"AUTOCORRECT_DATA_DIR": str(tmp_path / "custom")})
+        default_data_dir("linux", home, env={"TYPEN_DATA_DIR": str(tmp_path / "custom")})
         == tmp_path / "custom"
     )
 
@@ -157,7 +157,7 @@ def test_resolve_data_dir_migrates_legacy_dir_once(tmp_path: Path) -> None:
     legacy.mkdir(parents=True)
     (legacy / "preferences.sqlite3").write_text("")
     target = resolve_data_dir(platform="linux", home=home, env={})
-    assert target == home / ".local" / "share" / "autocorrect"
+    assert target == home / ".local" / "share" / "typen"
     assert (target / "preferences.sqlite3").exists()
     assert not legacy.exists()
     # Second resolution is a no-op; an explicit path is always honoured.
@@ -166,11 +166,45 @@ def test_resolve_data_dir_migrates_legacy_dir_once(tmp_path: Path) -> None:
     assert resolve_data_dir(explicit, platform="linux", home=home, env={}) == explicit and explicit.is_dir()
 
 
-def test_windows_keeps_legacy_dir(tmp_path: Path) -> None:
+def test_windows_migrates_pre_rename_dir_to_typen_dir(tmp_path: Path) -> None:
     home = tmp_path / "home"
     legacy = legacy_data_dir(home)
+    assert legacy.name == ".autocorrect_desktop"
     legacy.mkdir(parents=True)
-    assert resolve_data_dir(platform="win32", home=home, env={}) == legacy
+    (legacy / "preferences.sqlite3").write_text("words")
+    target = resolve_data_dir(platform="win32", home=home, env={})
+    assert target == home / ".typen_desktop"
+    assert (target / "preferences.sqlite3").read_text() == "words"
+    assert not legacy.exists()
+    # A fresh Windows install with no legacy data just creates the new directory.
+    fresh = tmp_path / "fresh"
+    assert resolve_data_dir(platform="win32", home=fresh, env={}) == fresh / ".typen_desktop"
+
+
+def test_linux_and_macos_migrate_platform_specific_pre_rename_dirs(tmp_path: Path) -> None:
+    home = tmp_path / "home"
+    old_linux = home / ".local" / "share" / "autocorrect"
+    old_linux.mkdir(parents=True)
+    (old_linux / "x.db").write_text("1")
+    assert (resolve_data_dir(platform="linux", home=home, env={}) / "x.db").read_text() == "1"
+    assert not old_linux.exists()
+
+    mac_home = tmp_path / "mac"
+    old_mac = mac_home / "Library" / "Application Support" / "AutoCorrect"
+    old_mac.mkdir(parents=True)
+    (old_mac / "y.db").write_text("2")
+    target = resolve_data_dir(platform="darwin", home=mac_home, env={})
+    assert target == mac_home / "Library" / "Application Support" / "Typen"
+    assert (target / "y.db").read_text() == "2"
+
+
+def test_deprecated_autocorrect_env_vars_still_work(tmp_path: Path) -> None:
+    home = tmp_path / "home"
+    custom = tmp_path / "custom"
+    assert default_data_dir("linux", home, env={"AUTOCORRECT_DATA_DIR": str(custom)}) == custom
+    # The new name wins when both are set.
+    both = {"AUTOCORRECT_DATA_DIR": str(tmp_path / "old"), "TYPEN_DATA_DIR": str(custom)}
+    assert default_data_dir("linux", home, env=both) == custom
 
 
 # ------------------------------------------------------------- startup files
@@ -179,20 +213,20 @@ def test_windows_keeps_legacy_dir(tmp_path: Path) -> None:
 def test_macos_launch_agent_plist_and_linux_desktop_entry() -> None:
     plist = plistlib.loads(
         StartupManager.build_macos_launch_agent_plist(
-            ["/Applications/AutoCorrect.app/Contents/MacOS/AutoCorrect"]
+            ["/Applications/Typen.app/Contents/MacOS/Typen"]
         )
     )
-    assert plist["Label"] == "io.autocorrect.desktop" and plist["RunAtLoad"] is True
+    assert plist["Label"] == "io.typen.desktop" and plist["RunAtLoad"] is True
     assert plist["LimitLoadToSessionType"] == "Aqua"
-    entry = StartupManager.build_linux_desktop_entry(["/opt/auto correct/AutoCorrectDesktop", "--no-tray"])
+    entry = StartupManager.build_linux_desktop_entry(["/opt/auto correct/TypenDesktop", "--no-tray"])
     assert entry.startswith("[Desktop Entry]\n")
-    assert "Exec='/opt/auto correct/AutoCorrectDesktop' --no-tray" in entry
+    assert "Exec='/opt/auto correct/TypenDesktop' --no-tray" in entry
     assert "X-GNOME-Autostart-enabled=true" in entry
     assert StartupManager.linux_autostart_path(Path("/h"), env={}) == Path(
-        "/h/.config/autostart/autocorrect-desktop.desktop"
+        "/h/.config/autostart/typen-desktop.desktop"
     )
     assert StartupManager.linux_autostart_path(Path("/h"), env={"XDG_CONFIG_HOME": "/cfg"}) == Path(
-        "/cfg/autostart/autocorrect-desktop.desktop"
+        "/cfg/autostart/typen-desktop.desktop"
     )
 
 
@@ -200,11 +234,11 @@ def test_macos_launch_agent_plist_and_linux_desktop_entry() -> None:
 
 
 def test_hook_status_is_surfaced_over_ipc_and_in_dry_run(tmp_path: Path) -> None:
-    d = AutoCorrectDaemon(data_dir=tmp_path, dry_run_hooks=True)
+    d = TypenDaemon(data_dir=tmp_path, dry_run_hooks=True)
     d.start(start_ipc=True)
     try:
         assert d.hook_status.state == HookState.DRY_RUN and d.hook_status.is_active
-        from autocorrect.ipc import LocalIPCClient
+        from typen.ipc import LocalIPCClient
 
         ov = LocalIPCClient(data_dir=tmp_path, max_retries=1).call("system.get_overview")
         assert ov["hook_status"]["state"] == "dry_run"
@@ -216,7 +250,7 @@ def test_hook_status_is_surfaced_over_ipc_and_in_dry_run(tmp_path: Path) -> None
 def test_failed_hook_status_keeps_daemon_but_marks_hooks_inactive(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    d = AutoCorrectDaemon(data_dir=tmp_path, dry_run_hooks=False)
+    d = TypenDaemon(data_dir=tmp_path, dry_run_hooks=False)
     monkeypatch.setattr(
         d,
         "_install_platform_hook",

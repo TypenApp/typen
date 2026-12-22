@@ -1,7 +1,7 @@
 """
 Typen V2 Upgrade Verification Suite:
 1. Inline placeholder predictive typing on Tab (in-word suffix completion + next-word prediction)
-   and smart Tab interception in `AutoCorrectDaemon._dispatch_os_key`.
+   and smart Tab interception in `TypenDaemon._dispatch_os_key`.
 2. AdaptivePersonalLM learning (unigrams, bigrams, trigrams, prefix trie, SQLite persistence,
    and candidate ranking boosts).
 3. Personal dictionary priority before lexical guards (PascalCase/camelCase/acronyms), exact
@@ -23,16 +23,16 @@ from pathlib import Path
 import pytest
 from tests.test_core_standard import _press_backspace, _type_string
 
-from autocorrect.ai.local_model_manager import LocalModelManager
-from autocorrect.core.engine import AutocorrectEngine
-from autocorrect.core.models import EvaluationContext
-from autocorrect.daemon.app import AutoCorrectDaemon
-from autocorrect.input.ports import FocusContext, KeyAction, KeyEvent
-from autocorrect.input.session_state import InputSessionManager
-from autocorrect.intelligence.adaptive_lm import AdaptivePersonalLM
-from autocorrect.intelligence.resource_manager import DEFAULT_BUNDLED_DIR, ResourceManager
-from autocorrect.preferences.sqlite_store import SQLitePreferenceStore
-from autocorrect.version import APP_VERSION, BINARY_SCHEMA_VERSION
+from typen.ai.local_model_manager import LocalModelManager
+from typen.core.engine import TypenEngine
+from typen.core.models import EvaluationContext
+from typen.daemon.app import TypenDaemon
+from typen.input.ports import FocusContext, KeyAction, KeyEvent
+from typen.input.session_state import InputSessionManager
+from typen.intelligence.adaptive_lm import AdaptivePersonalLM
+from typen.intelligence.resource_manager import DEFAULT_BUNDLED_DIR, ResourceManager
+from typen.preferences.sqlite_store import SQLitePreferenceStore
+from typen.version import APP_VERSION, BINARY_SCHEMA_VERSION
 
 
 @pytest.fixture(scope="module")
@@ -45,7 +45,7 @@ def resource_manager() -> ResourceManager:
 
 def test_v2_version_and_full_lexicon_scale(resource_manager: ResourceManager) -> None:
     """Verify Typen V2.1 version numbers and >400,000 word lexicon scale."""
-    assert APP_VERSION == "2.1.0"
+    assert APP_VERSION == "3.0.0"
     assert BINARY_SCHEMA_VERSION == 2
     bundle = resource_manager.active_bundle
     assert bundle.version == "2.0.0"
@@ -70,7 +70,7 @@ def test_personal_dictionary_priority_casing_and_fuzzy_symspell(
     store.add_custom_word("EnwonTech")
     store.add_custom_word("Zorblax")
     store.add_custom_word("XQZ")
-    engine = AutocorrectEngine(resource_manager, preferences=store.overlay)
+    engine = TypenEngine(resource_manager, preferences=store.overlay)
 
     # 1. Exact lowercase input restores saved custom casing ('enwontech' -> 'EnwonTech')
     dec_brand = engine.evaluate_token("enwontech", EvaluationContext(is_sentence_start=False))
@@ -96,7 +96,7 @@ def test_domain_vocabulary_packs_symspell_and_brands(tmp_path: Path) -> None:
     """Verify expanded V2 Domain Vocabulary packs and SymSpell fuzzy matching."""
     rm = ResourceManager(bundled_dir=DEFAULT_BUNDLED_DIR)
     rm.set_enabled_domain_packs({"programming", "business"})
-    engine = AutocorrectEngine(rm)
+    engine = TypenEngine(rm)
     try:
         assert engine.evaluate_token("suapbase").replacement_token == "Supabase"
         assert engine.evaluate_token("anthrpic").replacement_token == "Anthropic"
@@ -123,7 +123,7 @@ def test_domain_vocabulary_packs_symspell_and_brands(tmp_path: Path) -> None:
 def test_dynamic_missing_space_compound_splitter(
     resource_manager: ResourceManager, joined: str, expected: str
 ) -> None:
-    engine = AutocorrectEngine(resource_manager)
+    engine = TypenEngine(resource_manager)
     dec = engine.evaluate_token(joined, EvaluationContext(is_sentence_start=False))
     assert dec.should_replace, joined
     assert dec.replacement_token == expected
@@ -140,7 +140,7 @@ def test_capitalisation_after_backspace_and_focus_switch(
        suppresses sentence-start capitalisation instead of capitalising mid-sentence.
     3. Pressing Tab without an active prediction does not force sentence-start capitalisation.
     """
-    engine = AutocorrectEngine(resource_manager)
+    engine = TypenEngine(resource_manager)
     session = InputSessionManager(engine=engine)
     session.configure_features(enable_auto_space_after_sentence=False)
 
@@ -189,7 +189,7 @@ def test_inline_predictive_tab_suffix_and_next_word_and_adaptive_learning(
     store = SQLitePreferenceStore(tmp_path / "prefs.sqlite3")
     adaptive = AdaptivePersonalLM()
     store.overlay.set_personal_lm_scorer(adaptive.score_boost)
-    engine = AutocorrectEngine(resource_manager, preferences=store.overlay)
+    engine = TypenEngine(resource_manager, preferences=store.overlay)
     session = InputSessionManager(engine=engine, adaptive_lm=adaptive)
 
     # 1. In-word suffix completion on Tab
@@ -208,7 +208,12 @@ def test_inline_predictive_tab_suffix_and_next_word_and_adaptive_learning(
     assert tab_out.action == KeyAction.SUPPRESS_AND_INJECT
     assert tab_out.reason_tag == "PREDICTIVE_TAB"
     assert tab_out.replacement_plan is not None
-    assert tab_out.replacement_plan.text_to_inject == f"{pred.display_text} "
+    # The word is the first of the field, so it is a sentence start: accepting must also fix
+    # the leading letter ('univers' -> 'University'), not just append the suffix.
+    plan = tab_out.replacement_plan
+    assert pred.full_word[0].isupper()
+    assert plan.backspaces_to_send == len("univers")
+    assert plan.text_to_inject == f"{pred.full_word} "
 
     # 2. Next-word prediction after 'Thank '
     session.reset_all_state()
@@ -217,7 +222,7 @@ def test_inline_predictive_tab_suffix_and_next_word_and_adaptive_learning(
     next_pred = session.active_prediction
     assert next_pred is not None
     assert next_pred.mode == "NEXT_WORD"
-    assert next_pred.display_text == "you"
+    assert next_pred.display_text == "you for"
 
     tab_next = session.handle_key_event(
         KeyEvent(key_name="Tab", char="\t", timestamp_ms=1000.0),
@@ -225,7 +230,7 @@ def test_inline_predictive_tab_suffix_and_next_word_and_adaptive_learning(
     )
     assert tab_next.action == KeyAction.SUPPRESS_AND_INJECT
     assert tab_next.replacement_plan is not None
-    assert tab_next.replacement_plan.text_to_inject == "you "
+    assert tab_next.replacement_plan.text_to_inject == "you for "
 
     # 3. Eagerly learn personal phrase 'project zephyr'
     session.reset_all_state()
@@ -247,8 +252,8 @@ def test_inline_predictive_tab_suffix_and_next_word_and_adaptive_learning(
 
 
 def test_daemon_smart_tab_hook_interception(tmp_path: Path) -> None:
-    """Verify AutoCorrectDaemon._dispatch_os_key suppresses Tab only when a prediction is active."""
-    d = AutoCorrectDaemon(data_dir=tmp_path, dry_run_hooks=True)
+    """Verify TypenDaemon._dispatch_os_key suppresses Tab only when a prediction is active."""
+    d = TypenDaemon(data_dir=tmp_path, dry_run_hooks=True)
     d.start(start_ipc=False, attach_hooks=False)
     try:
         # When no prediction is active, Tab passes through
@@ -305,9 +310,9 @@ def test_first_word_after_click_or_focus_is_never_ignored(
        the caret text rather than tainting the buffer, so the very first word
        after clicking in the web demo is corrected and capitalised properly.
     """
-    from autocorrect.demo_host import EngineHost
+    from typen.demo_host import EngineHost
 
-    engine = AutocorrectEngine(resource_manager)
+    engine = TypenEngine(resource_manager)
     session = InputSessionManager(engine=engine)
 
     # 1a. Click at the start of a fresh session where caret probe returned None
@@ -342,6 +347,8 @@ def test_first_word_after_click_or_focus_is_never_ignored(
     # `predictive_accept_key` setting controls which key is accepted.
     adaptive = AdaptivePersonalLM()
     sess_pred = InputSessionManager(engine=engine, adaptive_lm=adaptive)
+    assert sess_pred.features.predictive_accept_key == "tab"  # Tab only by default
+    sess_pred.configure_features(predictive_accept_key="both")
     _type_string(sess_pred, "Thank ")
     assert sess_pred.has_active_prediction
     right_out = sess_pred.handle_key_event(
@@ -351,7 +358,7 @@ def test_first_word_after_click_or_focus_is_never_ignored(
     assert right_out.action == KeyAction.SUPPRESS_AND_INJECT
     assert right_out.reason_tag == "PREDICTIVE_TAB"
     assert right_out.replacement_plan is not None
-    assert right_out.replacement_plan.text_to_inject == "you "
+    assert right_out.replacement_plan.text_to_inject == "you for "
 
     # When `predictive_accept_key == 'tab'`, Right Arrow passes through normally
     sess_pred.reset_all_state()
@@ -377,7 +384,7 @@ def test_async_caret_resync_preserves_in_progress_first_word_and_ctrl_a_clear(
     2. `Ctrl+A` followed by `Backspace` resets a mid-sentence/tainted field back
        to CLEAN + SENTENCE_START.
     """
-    engine = AutocorrectEngine(resource_manager)
+    engine = TypenEngine(resource_manager)
     session = InputSessionManager(engine=engine)
 
     # Focus switch before async caret arrives: buffer is CLEAN, caps provisionally SUPPRESSED
@@ -439,7 +446,7 @@ def test_backspace_reopen_no_false_caps_and_erase_cancels_revert_learning(
        -> 'the ' -> Backspace x 4) rolls back revert-learning so 'teh' is NEVER
        auto-added to `custom_words`.
     """
-    d = AutoCorrectDaemon(data_dir=tmp_path, dry_run_hooks=True)
+    d = TypenDaemon(data_dir=tmp_path, dry_run_hooks=True)
     d.start(start_ipc=False, attach_hooks=False)
     try:
         d.apply_settings(
@@ -494,12 +501,12 @@ def test_v2_database_typo_unmasking_context_and_quantized_neural_ai(
        ("im not realy seeing it's effect ", "i should of gone "), and Layer-2 AI_REWRITE
        pause-pill acceptance work end-to-end.
     """
-    from autocorrect.adapters.windows.inline_ghost_overlay import render_pill_bgra
+    from typen.adapters.windows.inline_ghost_overlay import render_pill_bgra
 
     ai = LocalModelManager(is_pro_entitled=True, resource_manager=resource_manager)
     ai.load_model()
     assert ai.has_neural_context
-    engine = AutocorrectEngine(resource_manager, local_ai=ai)
+    engine = TypenEngine(resource_manager, local_ai=ai)
     session = InputSessionManager(engine=engine, adaptive_lm=AdaptivePersonalLM())
 
     for typo, expected in (
@@ -559,12 +566,12 @@ def test_v2_database_typo_unmasking_context_and_quantized_neural_ai(
     assert "".join(field) == "The list of items is "
 
     # 32-bit premultiplied BGRA True In-Line Ghost & Word-Only Inline Pill rasterisers
-    from autocorrect.adapters.windows.inline_ghost_overlay import (
+    from typen.adapters.windows.inline_ghost_overlay import (
         render_inline_ghost_bgra,
         resolve_overlay_font_px,
         resolve_overlay_is_dark,
     )
-    from autocorrect.preferences import settings_schema
+    from typen.preferences import settings_schema
 
     ghost_bgra, gw, gh = render_inline_ghost_bgra("ershell", caret_h=20, dpi=120, is_dark_bg=False)
     assert len(ghost_bgra) == gw * gh * 4 and gw >= 16 and gh >= 16
@@ -601,9 +608,9 @@ def test_self_exclusion_of_typen_settings_ui_across_platforms() -> None:
     Windows, macOS, and Linux so typing in 'Try it' or Dictionary/Domain Pack
     editors never triggers a duplicate OS overlay or double-correction.
     """
-    from autocorrect.adapters.linux.x11_adapter import X11FocusInspector
-    from autocorrect.adapters.macos.ax_inspector import MacAXFocusInspector
-    from autocorrect.adapters.windows.uia_inspector import Win32FocusInspector
+    from typen.adapters.linux.x11_adapter import X11FocusInspector
+    from typen.adapters.macos.ax_inspector import MacAXFocusInspector
+    from typen.adapters.windows.uia_inspector import Win32FocusInspector
 
     win_insp = Win32FocusInspector()
     assert win_insp.classify_window_metadata("typen.exe", "Typen").is_excluded_app
@@ -611,7 +618,7 @@ def test_self_exclusion_of_typen_settings_ui_across_platforms() -> None:
     assert not win_insp.classify_window_metadata("notepad.exe", "Untitled - Notepad").is_excluded_app
 
     mac_insp = MacAXFocusInspector()
-    assert mac_insp.classify_macos_metadata("io.autocorrect.desktop", "Typen").is_excluded_app
+    assert mac_insp.classify_macos_metadata("io.typen.desktop", "Typen").is_excluded_app
     assert not mac_insp.classify_macos_metadata("com.apple.TextEdit", "TextEdit").is_excluded_app
 
     x11_insp = X11FocusInspector()
@@ -624,11 +631,11 @@ def test_local_domain_vocabulary_pack_editing_over_ipc_and_offline(tmp_path: Pat
     Verify users can manually add words (preserving brand casing), edit existing
     domain words, delete built-in or custom domain words, add/delete domain typo
     shortcuts, and reset a domain pack back to built-in defaults via SettingsController
-    (both live over IPC and offline), with immediate effect in AutocorrectEngine.
+    (both live over IPC and offline), with immediate effect in TypenEngine.
     """
-    from autocorrect.ui.settings_main import SettingsController
+    from typen.ui.settings_main import SettingsController
 
-    daemon = AutoCorrectDaemon(data_dir=tmp_path, dry_run_hooks=True)
+    daemon = TypenDaemon(data_dir=tmp_path, dry_run_hooks=True)
     daemon.start(start_ipc=True, attach_hooks=False)
     try:
         ctrl = SettingsController(data_dir=tmp_path)
