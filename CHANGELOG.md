@@ -20,6 +20,9 @@ A big release: Typen is smarter at the words you type, learns what you mean as y
 writing back to you, and gives you a year-end look at how you wrote. It is also the release where the
 product finishes its move from the old name, AutoCorrect, to Typen, so it is a major version.
 
+> **macOS:** the macOS build is not part of this release's downloads yet (macOS is still in alpha and untested on a
+> real Mac). It will follow in a later release; Windows and Linux are included.
+
 ### Upgrading from 2.x
 
 - **The old name is gone.** The app, the Python package, the command line, environment variables, the named
