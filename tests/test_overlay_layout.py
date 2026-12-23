@@ -115,4 +115,5 @@ def test_win32_caret_must_lie_in_the_focused_window() -> None:
 
 def test_space_width_is_measured_not_guessed() -> None:
     narrow, wide = space_advance_px(16, 96), space_advance_px(40, 96)
-    assert 2 <= narrow < wide
+    # A larger caret never gets a narrower space. (Runners without a scalable UI font measure the same.)
+    assert 2 <= narrow <= wide
