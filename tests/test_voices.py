@@ -251,6 +251,23 @@ def test_playback_opens_one_stream_with_a_lead_in(monkeypatch: pytest.MonkeyPatc
     assert [k for k, _ in log][-2:] == ["stop", "close"]
 
 
+def test_stream_is_kept_awake_while_the_first_sentence_synthesises(monkeypatch: pytest.MonkeyPatch) -> None:
+    log = _fake_sounddevice(monkeypatch)
+    player = SoundDevicePlayer()
+    player.begin(24_000)
+    assert [k for k, _ in log][:2] == ["open", "start"]  # opened before any audio exists
+    for _ in range(4):
+        player.idle(0.1)
+    player.play(np.ones(500, dtype="float32"), 24_000, threading.Event())
+    player.idle(0.1)  # once speech has started, no more padding
+    player.close()
+
+    writes = [v for k, v in log if k == "write"]
+    silence = [w for w in writes if not w.any()]
+    assert sum(len(w) for w in silence) == int(24_000 * SoundDevicePlayer.LEAD_IN_S)
+    assert writes[-1].any() and sum(len(w) for w in writes if w.any()) == 500
+
+
 def test_stop_aborts_the_stream(monkeypatch: pytest.MonkeyPatch) -> None:
     log = _fake_sounddevice(monkeypatch)
     player = SoundDevicePlayer()

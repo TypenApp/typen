@@ -14,6 +14,14 @@ Each release is tagged `vMAJOR.MINOR.PATCH` and published on
 Releases up to 2.1.0 were published as `-beta` pre-releases; from 3.0.0 on, every release is a plain
 `MAJOR.MINOR.PATCH` version.
 
+## [3.1.1] - 2026-12-23
+
+- **The suggestion pill shows again.** In 3.1.0 the new underline overlay redeclared a Windows drawing call
+  that the suggestion overlay shares, so the pill and ghost text were silently never drawn.
+- **Read aloud no longer clips the first word on headsets.** The audio device is opened the moment you press
+  the shortcut and kept fed with silence while the first sentence is prepared, with at least 0.6 s of silence
+  before speech, so Bluetooth and USB headsets are awake before the first word.
+
 ## [3.1.0] - 2026-12-23
 
 **Typing overlay, accepting suggestions, underlines and read-aloud fixes.**

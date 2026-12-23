@@ -1,6 +1,6 @@
 {
   "name": "typen-site",
-  "version": "3.1.0",
+  "version": "3.1.1",
   "private": true,
   "description": "Official Downloads, Live Demo, and Documentation Portal for Typen",
   "scripts": {

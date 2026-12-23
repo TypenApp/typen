@@ -874,6 +874,9 @@ class InlineGhostOverlay:
 
             gdi32 = ctypes.WinDLL("gdi32", use_last_error=True)
             user32 = w32.user32
+            # A private handle: argtypes on the shared user32 functions are global, and each overlay
+            # declares UpdateLayeredWindow with its own SIZE / BLENDFUNCTION classes.
+            layered = ctypes.WinDLL("user32", use_last_error=True)
             kernel32 = w32.kernel32
             self._gui_thread_id = int(kernel32.GetCurrentThreadId())
             h_inst = kernel32.GetModuleHandleW(None)
@@ -923,11 +926,11 @@ class InlineGhostOverlay:
             gdi32.DeleteObject.argtypes = [wt.HANDLE]
             gdi32.DeleteObject.restype = wt.BOOL
 
-            user32.GetDC.argtypes = [wt.HWND]
-            user32.GetDC.restype = wt.HANDLE
-            user32.ReleaseDC.argtypes = [wt.HWND, wt.HANDLE]
-            user32.ReleaseDC.restype = ctypes.c_int
-            user32.UpdateLayeredWindow.argtypes = [
+            layered.GetDC.argtypes = [wt.HWND]
+            layered.GetDC.restype = wt.HANDLE
+            layered.ReleaseDC.argtypes = [wt.HWND, wt.HANDLE]
+            layered.ReleaseDC.restype = ctypes.c_int
+            layered.UpdateLayeredWindow.argtypes = [
                 wt.HWND,
                 wt.HANDLE,
                 ctypes.POINTER(wt.POINT),
@@ -938,7 +941,7 @@ class InlineGhostOverlay:
                 ctypes.POINTER(BLENDFUNCTION),
                 wt.DWORD,
             ]
-            user32.UpdateLayeredWindow.restype = wt.BOOL
+            layered.UpdateLayeredWindow.restype = wt.BOOL
 
             def _apply_layered_frame(hwnd: int) -> None:
                 with self._lock:
@@ -951,7 +954,7 @@ class InlineGhostOverlay:
                     user32.ShowWindow(hwnd, SW_HIDE)
                     return
 
-                screen_dc = user32.GetDC(None)
+                screen_dc = layered.GetDC(None)
                 mem_dc = gdi32.CreateCompatibleDC(screen_dc)
                 bmi = BITMAPINFOHEADER()
                 bmi.biSize = ctypes.sizeof(BITMAPINFOHEADER)
@@ -973,7 +976,7 @@ class InlineGhostOverlay:
                     pt_src = wt.POINT(0, 0)
                     sz = SIZE(pw, ph)
                     blend = BLENDFUNCTION(AC_SRC_OVER, 0, alpha, AC_SRC_ALPHA)
-                    user32.UpdateLayeredWindow(
+                    layered.UpdateLayeredWindow(
                         hwnd,
                         screen_dc,
                         ctypes.byref(pt_dst),
@@ -1000,7 +1003,7 @@ class InlineGhostOverlay:
                 if mem_dc:
                     gdi32.DeleteDC(mem_dc)
                 if screen_dc:
-                    user32.ReleaseDC(None, screen_dc)
+                    layered.ReleaseDC(None, screen_dc)
 
             def _wnd_proc(hwnd: int, msg: int, w_param: int, l_param: int) -> int:
                 try:
