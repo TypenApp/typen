@@ -60,7 +60,8 @@ class CorrectionFeatures:
     # Predictive typing
     enable_predictive_tab: bool = True
     predictive_display_style: str = "inline"  # inline | pill
-    predictive_accept_key: str = "tab"  # tab | both | right (Ctrl+Right takes one word of a phrase)
+    # tab_space | tab | both | right (Ctrl+Right takes one word of a phrase)
+    predictive_accept_key: str = "tab_space"
     predictive_font_scale: float = 1.0
     predictive_offset_x: int = 0
     predictive_opacity: int = 100  # 40-100 percent

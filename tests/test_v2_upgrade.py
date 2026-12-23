@@ -347,7 +347,7 @@ def test_first_word_after_click_or_focus_is_never_ignored(
     # `predictive_accept_key` setting controls which key is accepted.
     adaptive = AdaptivePersonalLM()
     sess_pred = InputSessionManager(engine=engine, adaptive_lm=adaptive)
-    assert sess_pred.features.predictive_accept_key == "tab"  # Tab only by default
+    assert sess_pred.features.predictive_accept_key == "tab_space"  # Tab or double space by default
     sess_pred.configure_features(predictive_accept_key="both")
     _type_string(sess_pred, "Thank ")
     assert sess_pred.has_active_prediction

@@ -194,12 +194,13 @@ SETTINGS_SCHEMA: Final[tuple[SettingSpec, ...]] = (
     ),
     _e(
         "predictive_accept_key",
-        "tab",
+        "tab_space",
         "correction",
         "Accept prediction key",
-        "Which key accepts the inline suggestion: Tab (default), Right Arrow, or either. "
+        "Which key accepts the inline suggestion: Tab or a quick double Space (default), "
+        "Tab only, Right Arrow, or either Tab or Right Arrow. "
         "Ctrl+Right always accepts a multi-word suggestion one word at a time.",
-        ("tab", "both", "right"),
+        ("tab_space", "tab", "both", "right"),
         po=True,
     ),
     _f(

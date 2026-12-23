@@ -1361,7 +1361,7 @@ class TypenDaemon:
         # back to the app (`_accept_or_pass_on_worker`). Where a key cannot be handed back
         # (no injector support), fall back to accepting only when nothing is pending.
         one_word = False
-        accepts = self.session.is_prediction_accept_key(event)
+        accepts = self.session.is_space_completion_key(event) or self.session.is_prediction_accept_key(event)
         if not accepts:
             one_word = accepts = self.session.is_prediction_word_accept_key(event)
         if accepts and (
@@ -1385,13 +1385,29 @@ class TypenDaemon:
         key back to the app exactly as if Typen had never intercepted it.
         """
         session = self.session
+        if session.is_space_completion_key(event):
+            self._apply_space_completion(event)
+            return
         applies = (
             session.is_prediction_word_accept_key(event) if one_word else session.is_prediction_accept_key(event)
         )
         if applies:
-            if self._accept_prediction_on_worker(event.timestamp_ms, tab_was_suppressed=True, one_word=one_word):
+            if self._accept_prediction_on_worker(
+                event.timestamp_ms,
+                tab_was_suppressed=True,
+                one_word=one_word,
+                via_space=event.key_name == "Space",
+            ):
                 return
         self._pass_key_through(event)
+
+    def _apply_space_completion(self, event: KeyEvent) -> None:
+        """Second Space after a completed word: type the completion instead (see SpaceCompletion)."""
+        if self.ghost_overlay is not None:
+            self.ghost_overlay.hide()
+        outcome = self.session.accept_space_completion(event.timestamp_ms)
+        self._apply_outcome(outcome)
+        self._sync_ghost_overlay()
 
     def _pass_key_through(self, event: KeyEvent) -> None:
         """Deliver an intercepted key to the focused app and let the session see it as a normal key."""
@@ -1418,7 +1434,12 @@ class TypenDaemon:
         return str(ctx.text_before)
 
     def _accept_prediction_on_worker(
-        self, timestamp_ms: float, *, tab_was_suppressed: bool = True, one_word: bool = False
+        self,
+        timestamp_ms: float,
+        *,
+        tab_was_suppressed: bool = True,
+        one_word: bool = False,
+        via_space: bool = False,
     ) -> bool:
         """Accept the visible suggestion. Returns False when it no longer matches the screen."""
         if self.ghost_overlay is not None:
@@ -1430,6 +1451,7 @@ class TypenDaemon:
             tab_was_suppressed=tab_was_suppressed,
             one_word=one_word,
             screen_before=screen_before,
+            via_space=via_space,
         )
         if outcome.reason_tag == "PREDICTION_STALE":
             self._sync_ghost_overlay()
@@ -1523,7 +1545,9 @@ class TypenDaemon:
             threading.Thread(target=self.speech.stop, name="typen-read-aloud-stop", daemon=True).start()
         self._cancel_pause_pill_timer()
         if not self._passive_hook and (
-            self.session.is_prediction_accept_key(event) or self.session.is_prediction_word_accept_key(event)
+            self.session.is_space_completion_key(event)
+            or self.session.is_prediction_accept_key(event)
+            or self.session.is_prediction_word_accept_key(event)
         ):
             # Reaching here means the key was not intercepted and has already gone to the app
             # (the suggestion only appeared after the hook looked). It cannot be accepted

@@ -247,16 +247,18 @@ def resolve_overlay_font_px(
     return max(11, min(48, int(round(blended * clamped_scale))))
 
 
-def _load_ui_font(size_px: int, *, semibold: bool = False) -> Any:
+def _load_ui_font(size_px: int, *, semibold: bool = False, symbols: bool = False) -> Any:
     from PIL import ImageFont
 
-    key = ("sb" if semibold else "reg", size_px)
+    key = ("sym" if symbols else ("sb" if semibold else "reg"), size_px)
     cached = _FONT_CACHE.get(key)
     if cached is not None:
         return cached
     win_dir = os.environ.get("WINDIR", r"C:\Windows")
     candidates = (
-        ("seguisb.ttf", "segoeuib.ttf", "segoeui.ttf", "arialbd.ttf")
+        ("seguisym.ttf", "segoeui.ttf")  # Segoe UI has no open-box glyph for the Space key
+        if symbols
+        else ("seguisb.ttf", "segoeuib.ttf", "segoeui.ttf", "arialbd.ttf")
         if semibold
         else ("segoeui.ttf", "arial.ttf")
     )
@@ -391,9 +393,10 @@ def render_pill_bgra(
 
     hint = ""
     if show_key_hint:
-        hint = "\u2192" if accept_key.strip().lower() == "right" else "Tab"
+        key_choice = accept_key.strip().lower()
+        hint = {"right": "\u2192", "tab_space": "Tab / \u2423\u2423"}.get(key_choice, "Tab")
     hint_px = max(9, int(round(font_px * 0.68)))
-    font_hint = _load_ui_font(hint_px, semibold=False)
+    font_hint = _load_ui_font(hint_px, semibold=False, symbols="\u2423" in hint)
     hint_w = int(round(dd.textlength(hint, font=font_hint))) if hint else 0
     cap_pad = max(4, int(round(4.5 * scale)))
     cap_gap = max(6, int(round(7 * scale)))

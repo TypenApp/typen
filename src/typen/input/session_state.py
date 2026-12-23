@@ -134,6 +134,26 @@ class EntitlementCheckPort(Protocol):
     def is_pro_enabled(self) -> bool: ...
 
 
+@dataclass(frozen=True, slots=True)
+class SpaceCompletion:
+    """
+    A word that was completed by a Space while a completion was showing ('univers' + ' ' with
+    'ity' offered). A second Space within `SPACE_COMPLETION_WINDOW_MS` swaps what the first
+    Space left on screen (possibly an autocorrection) for the completed word.
+    """
+
+    full_word: str
+    leading_prefix: str
+    screen_text: str  # the word (as it now reads on screen) plus the Space
+    typed_at_ms: float
+
+
+# Two Spaces closer together than this, with a completion showing, mean "take the completion".
+SPACE_COMPLETION_WINDOW_MS: Final[float] = 400.0
+# "No Space typed yet": far enough back that no later Space is ever within a double-space window.
+_NO_SPACE_YET: Final[float] = -1.0e12
+
+
 @dataclass(slots=True)
 class BoundaryHistoryEntry:
     """Snapshot of a completed word boundary for accurate Backspace/Undo unwinding."""
@@ -195,6 +215,7 @@ class InputSessionManager:
         self._last_completed_word: str = ""
         self._last_boundary_delimiter: str = ""
         self._last_space_timestamp_ms: float = 0.0
+        self._space_completion: SpaceCompletion | None = None
         self._preceded_by_space: bool = False
         # True only when the immediately preceding boundary was a word completed
         # by a Space (or a space re-typed right after deleting a trailing space).
@@ -284,7 +305,93 @@ class InputSessionManager:
             return event.key_name == "Tab"
         if choice == "right":
             return event.key_name == "Right"
+        if choice == "tab_space":
+            return event.key_name == "Tab" or self._is_space_next_word_accept(event)
         return event.key_name in ("Tab", "Right")
+
+    @staticmethod
+    def _is_plain_space(event: KeyEvent) -> bool:
+        return (
+            (event.key_name == "Space" or event.char == " ")
+            and not event.is_injected
+            and not (event.shift_pressed or event.ctrl_pressed or event.alt_pressed or event.meta_pressed)
+        )
+
+    def _is_space_next_word_accept(self, event: KeyEvent) -> bool:
+        """A second Space, soon after the first, while a next-word or rewrite suggestion shows."""
+        pred = self._active_prediction
+        if (
+            pred is None
+            or pred.mode not in ("NEXT_WORD", "AI_REWRITE")
+            or not self._is_plain_space(event)
+            or not self._preceded_by_space
+            or self._word_buffer.current_word
+        ):
+            return False
+        gap = event.timestamp_ms - self._last_space_timestamp_ms
+        return 0.0 <= gap <= float(self._features.double_space_interval_ms)
+
+    def is_space_completion_key(self, event: KeyEvent) -> bool:
+        """
+        A second Space within 400 ms of the Space that ended a word which had a completion showing
+        (accept key mode `tab_space`). The completed word then replaces what the first Space left.
+        """
+        sc = self._space_completion
+        if (
+            sc is None
+            or self._features.predictive_accept_key != "tab_space"
+            or not self._features.enable_predictive_tab
+            or self._paused
+            or self._focus_context.is_password_or_secure
+            or self._focus_context.is_excluded_app
+            or self._focus_context.is_terminal_or_code
+            or not self._is_plain_space(event)
+        ):
+            return False
+        return 0.0 <= event.timestamp_ms - sc.typed_at_ms <= SPACE_COMPLETION_WINDOW_MS
+
+    def accept_space_completion(self, timestamp_ms: float = 0.0) -> SessionEventOutcome:
+        """
+        Type the completed word in place of the word the first Space left behind, discarding any
+        autocorrection that Space made. The second Space itself was intercepted, so only one
+        Space is on screen.
+        """
+        sc = self._space_completion
+        self._space_completion = None
+        if sc is None:
+            return SessionEventOutcome(action=KeyAction.PASS_THROUGH)
+        plan = SuffixDiffPlanner.plan(
+            original_full=sc.screen_text,
+            target_full=f"{sc.leading_prefix}{sc.full_word} ",
+            delimiter_was_suppressed=False,
+        )
+        # Whatever the first Space decided about this word is superseded.
+        self._tx_ledger.clear_active()
+        wid = self._engine.resolve_word_id(sc.full_word)
+        if self._adaptive_lm is not None and not self._priming and wid > 0:
+            before = self._context_ring.prev2()
+            self._adaptive_lm.record_word_sequence(
+                sc.full_word,
+                prev1_lower=before.normalized_in_vocab_word if before else None,
+                prev2_lower=None,
+            )
+        self._context_ring.replace_last(wid, sc.full_word.lower())
+        if self._current_sentence_tokens:
+            self._current_sentence_tokens[-1] = sc.full_word
+        if self._history_stack:
+            self._history_stack[-1].word = sc.full_word
+        self._last_completed_word = sc.full_word
+        self._preceded_by_space = True
+        self._double_space_eligible = False
+        self._last_space_timestamp_ms = _NO_SPACE_YET  # a third Space is an ordinary Space
+        if self._injector is not None and not plan.is_noop:
+            self._injector.execute_replacement(plan.backspaces_to_send, plan.text_to_inject)
+        self._update_prediction_state()
+        return SessionEventOutcome(
+            action=KeyAction.SUPPRESS_AND_INJECT,
+            replacement_plan=plan,
+            reason_tag="PREDICTIVE_SPACE",
+        )
 
     def is_prediction_word_accept_key(self, event: KeyEvent) -> bool:
         """
@@ -558,6 +665,7 @@ class InputSessionManager:
         self._last_completed_word = ""
         self._last_boundary_delimiter = ""
         self._last_space_timestamp_ms = 0.0
+        self._space_completion = None
         self._preceded_by_space = False
         self._double_space_eligible = False
         self._just_deleted_trailing_space = False
@@ -576,6 +684,7 @@ class InputSessionManager:
         tab_was_suppressed: bool = True,
         one_word: bool = False,
         screen_before: str | None = None,
+        via_space: bool = False,
     ) -> SessionEventOutcome:
         """
         Accept the currently displayed inline placeholder suggestion on Tab press.
@@ -679,6 +788,10 @@ class InputSessionManager:
         self._preceded_by_space = True
         self._double_space_eligible = True
         self._just_deleted_trailing_space = False
+        if via_space:
+            # The accepting Space is already spent: another Space right after is an ordinary one.
+            self._double_space_eligible = False
+            self._last_space_timestamp_ms = _NO_SPACE_YET
 
         self._tx_ledger.record_correction(
             original_token=typed_partial or accepted_text,
@@ -871,6 +984,10 @@ class InputSessionManager:
         # 1. Always ignore synthetic keystrokes injected by our own engine
         if event.is_injected:
             return SessionEventOutcome(action=KeyAction.PASS_THROUGH)
+        # A second Space that was intercepted by the hook accepts what the first one left open.
+        if suppress_delimiter_on_replace and self.is_space_completion_key(event):
+            return self.accept_space_completion(event.timestamp_ms)
+        self._space_completion = None  # only the very next key can still take the completion
 
         # 2. Entitlement gate seam (always allowed in Typen)
         if self._entitlement_gate is not None and not self._entitlement_gate.is_typing_assistance_enabled():
@@ -1060,6 +1177,12 @@ class InputSessionManager:
 
         # 8. Spacebar handling
         if event.key_name == "Space" or event.char == " ":
+            if (
+                suppress_delimiter_on_replace
+                and self._is_plain_space(event)
+                and self.is_prediction_accept_key(event)
+            ):
+                return self.accept_active_prediction(event.timestamp_ms, tab_was_suppressed=True, via_space=True)
             # 8a. Check double-space-to-period shortcut when buffer is empty after a space
             if (
                 not self._word_buffer.current_word
@@ -1151,6 +1274,9 @@ class InputSessionManager:
                         reason_tag=adj.reason_tag,
                     )
 
+            completing = self._active_prediction
+            typed_word = self._word_buffer.current_word
+            typed_prefix = self._word_buffer.leading_prefix
             outcome = self._evaluate_boundary(
                 delimiter=" ",
                 timestamp_ms=event.timestamp_ms,
@@ -1158,6 +1284,24 @@ class InputSessionManager:
             )
             self._last_space_timestamp_ms = event.timestamp_ms
             self._preceded_by_space = True
+            if (
+                completing is not None
+                and completing.mode == "SUFFIX"
+                and typed_word
+                and self._features.predictive_accept_key == "tab_space"
+            ):
+                first_plan = outcome.replacement_plan
+                if first_plan is not None and not first_plan.is_noop:
+                    screen_text = first_plan.target_full
+                else:
+                    screen_text = f"{typed_prefix}{typed_word} "
+                if screen_text.endswith(" ") and " " not in screen_text[:-1]:
+                    self._space_completion = SpaceCompletion(
+                        full_word=completing.full_word.strip(),
+                        leading_prefix=typed_prefix,
+                        screen_text=screen_text,
+                        typed_at_ms=event.timestamp_ms,
+                    )
             return outcome
 
         # 9. Punctuation word boundaries (when a word is currently being typed, or non-prefix punctuation)

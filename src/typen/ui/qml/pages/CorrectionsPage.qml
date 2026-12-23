@@ -31,8 +31,9 @@ Page {
         ChoiceRow {
             key: "predictive_accept_key"; label: "Accept suggestion with"; indent: true
             enabled: s.enable_predictive_tab === true
-            description: "Which key inserts the whole suggestion. Ctrl + → always takes one word of a phrase."
+            description: "Which key inserts the whole suggestion. A double space only accepts while a suggestion is showing; otherwise it still adds a full stop. Ctrl + → always takes one word of a phrase."
             options: [
+                { value: "tab_space", label: "Tab or double space" },
                 { value: "tab", label: "Tab only" },
                 { value: "both", label: "Tab or Right →" },
                 { value: "right", label: "Right → only" }
