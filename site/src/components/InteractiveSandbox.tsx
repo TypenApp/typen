@@ -165,6 +165,12 @@ export function InteractiveSandbox() {
   const wordsRef = useRef<string[]>([]);
   const queueRef = useRef<Promise<void>>(Promise.resolve());
   const pendingRef = useRef<PendingKey[]>([]);
+  /**
+   * Characters inserted into the field the moment they were typed whose answer from the engine has
+   * not arrived yet (queued, or in a request that is still in flight). They sit AFTER the engine's
+   * commit point, so a correction must be applied before them, not at the end of the field.
+   */
+  const domTailRef = useRef(0);
   const flushQueuedRef = useRef(false);
   const draftRef = useRef("");
   const ghostRef = useRef("");
@@ -213,6 +219,7 @@ export function InteractiveSandbox() {
       queueRef.current = queueRef.current.then(task).catch((err: unknown) => {
         if (err instanceof CheckpointError) {
           pendingRef.current = [];
+          domTailRef.current = 0;
           flushQueuedRef.current = false;
           draftRef.current = editorRef.current?.value ?? ""; // the panel replaces the field
           setMode("checkpoint");
@@ -291,20 +298,17 @@ export function InteractiveSandbox() {
     setGhostText(g);
   };
 
-  const applyPlan = (plan: EnginePlan, optimistic?: boolean) => {
+  const applyPlan = (plan: EnginePlan, optimistic: boolean | undefined, later: number) => {
     const ed = editorRef.current;
     if (!ed) return;
     // Update authoritative server-committed text buffer
     const cKeep = Math.max(0, committedTextRef.current.length - plan.backspaces_to_send);
     committedTextRef.current = committedTextRef.current.slice(0, cKeep) + plan.text_to_inject;
 
-    // In the visible DOM textarea, any pending optimistic keys sit AFTER our commit point;
-    // preserve that tail so fast typing during a network round-trip never drops or scrambles text.
-    const pendingOptimisticLen = pendingRef.current.reduce(
-      (acc, k) => acc + (k.optimistic ? (k.key_name === "Backspace" ? -1 : k.char.length) : 0),
-      0,
-    );
-    const domCommitPos = Math.max(0, Math.min(ed.value.length, ed.value.length - Math.max(0, pendingOptimisticLen)));
+    // In the visible DOM textarea, the keys typed after this one (`later` characters, whether still
+    // queued or already on their way to the engine) sit AFTER our commit point; preserve that tail
+    // so fast typing during a network round-trip never drops, scrambles or leaves the original word.
+    const domCommitPos = Math.max(0, Math.min(ed.value.length, ed.value.length - later));
     const extraDelete = optimistic ? 1 : 0;
     const domKeep = Math.max(0, domCommitPos - (plan.backspaces_to_send + extraDelete));
     const tail = ed.value.slice(domCommitPos);
@@ -313,7 +317,7 @@ export function InteractiveSandbox() {
     ed.setSelectionRange(pos, pos);
   };
 
-  const applyPassThrough = (keyName: string, ch: string, optimistic?: boolean) => {
+  const applyPassThrough = (keyName: string, ch: string, optimistic?: boolean, later = 0) => {
     // Update authoritative server-committed text buffer
     if (keyName === "Backspace") {
       committedTextRef.current = committedTextRef.current.slice(0, -1);
@@ -323,8 +327,22 @@ export function InteractiveSandbox() {
     if (optimistic) return;
     const ed = editorRef.current;
     if (!ed) return;
-    const start = ed.selectionStart;
-    const end = ed.selectionEnd;
+    let start = ed.selectionStart;
+    let end = ed.selectionEnd;
+    if (later > 0 && start === end && start >= ed.value.length) {
+      // The caret is at the end, but the last `later` characters belong to keys not answered yet:
+      // this key acts at the commit point in front of them.
+      const at = Math.max(0, ed.value.length - later);
+      const tailText = ed.value.slice(at);
+      if (keyName === "Backspace") {
+        if (at > 0) ed.value = ed.value.slice(0, at - 1) + tailText;
+      } else if (ch) {
+        ed.value = ed.value.slice(0, at) + ch + tailText;
+      }
+      const endPos = ed.value.length;
+      ed.setSelectionRange(endPos, endPos);
+      return;
+    }
     if (keyName === "Backspace") {
       if (start === end && start > 0) {
         ed.value = ed.value.slice(0, start - 1) + ed.value.slice(end);
@@ -341,9 +359,23 @@ export function InteractiveSandbox() {
   };
 
   /** Mirror one engine result on the field, exactly as the OS injector would. */
-  const applyResult = (key: PendingKey, data: EngineResponse): boolean => {
+  const applyResult = (key: PendingKey, data: EngineResponse): boolean =>
+    withTail(key, (later) => applyResultAt(key, data, later));
+
+  /** Run `fn` with the number of typed-ahead characters after `key`, then settle `key` itself. */
+  function withTail<T>(key: PendingKey, fn: (later: number) => T): T {
+    const own = key.optimistic ? key.char.length : 0;
+    const later = Math.max(0, domTailRef.current - own);
+    try {
+      return fn(later);
+    } finally {
+      domTailRef.current = Math.max(0, domTailRef.current - own);
+    }
+  }
+
+  const applyResultAt = (key: PendingKey, data: EngineResponse, later: number): boolean => {
     if (data.action === "SUPPRESS_AND_INJECT" && data.plan) {
-      applyPlan(data.plan, key.optimistic);
+      applyPlan(data.plan, key.optimistic, later);
       if (data.reverted_word) {
         pushLog("UNDO", `Kept "${data.reverted_word}" — added to suggestions.`);
         return true;
@@ -357,7 +389,7 @@ export function InteractiveSandbox() {
       );
       return false;
     }
-    applyPassThrough(key.key_name, key.char, key.optimistic);
+    applyPassThrough(key.key_name, key.char, key.optimistic, later);
     return false;
   };
 
@@ -377,7 +409,7 @@ export function InteractiveSandbox() {
       data = await call<BatchResponse>("key", { keys: wireKeys, ...primingContext() });
     } catch (err) {
       // Whatever went wrong, the visitor's keystrokes must not vanish.
-      for (const k of keys) applyPassThrough(k.key_name, k.char, k.optimistic);
+      for (const k of keys) withTail(k, (later) => applyPassThrough(k.key_name, k.char, k.optimistic, later));
       throw err;
     } finally {
       lastKeyTRef.current = keys[keys.length - 1].t;
@@ -437,6 +469,7 @@ export function InteractiveSandbox() {
       setGhostText("");
       ghostRef.current = "";
       optimistic = true;
+      domTailRef.current += ch.length;
     }
     pendingRef.current.push({ key_name: keyName, char: ch, t: performance.now(), optimistic });
     if (!flushQueuedRef.current) {

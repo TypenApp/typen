@@ -31,6 +31,7 @@ Releases up to 2.1.0 were published as `-beta` pre-releases; from 3.0.0 on, ever
   words into fragments ('bruh' into 'br uh', 'innit' into 'inn it').
 - **Suggestions no longer assume a new sentence.** A finished word is not stretched into a rarer one or a proper
   noun ('was' into 'Washington', 'and' into 'Andrew', 'hey' into 'Heyday').
+- **The live demo no longer leaves the original word behind.** When you typed quickly, a correction could be applied at the wrong place in the field because the keys typed while the engine was still answering were not counted, so the old word stayed (or the text was scrambled). Corrections are now applied in front of everything typed ahead.
 - **The live demo on the website behaves like the app.** It underlines doubtful words with a red wavy line,
   right-click shows the suggestion (Tab applies, Delete ignores), and inline suggestions are accepted with Tab
   or a quick double space, as in the app, instead of the Right Arrow that no longer accepts by default.
