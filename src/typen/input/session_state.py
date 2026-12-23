@@ -104,6 +104,14 @@ NAVIGATION_KEYS: Final[frozenset[str]] = frozenset(
 
 
 
+_STRAIGHT_QUOTES = str.maketrans({"\u2019": "'", "\u2018": "'", "\u201c": '"', "\u201d": '"', "\u00a0": " "})
+
+
+def screen_ends_with(screen_before: str, tail: str) -> bool:
+    """Does the text before the caret still end with `tail` (ignoring trailing spaces and curly quotes)?"""
+    return screen_before.translate(_STRAIGHT_QUOTES).rstrip().endswith(tail.translate(_STRAIGHT_QUOTES).rstrip())
+
+
 def rewrite_change_text(original_words: list[str], suggested_words: list[str]) -> str:
     """"are" -> "is": just the words that change, with any shared trailing words dropped."""
     orig, sugg = list(original_words), list(suggested_words)
@@ -335,6 +343,10 @@ class InputSessionManager:
         self._features = base.with_overrides(overrides)
         self._tx_ledger.set_undo_window_ms(self._features.undo_window_ms)
 
+    def drop_prediction(self) -> None:
+        """Forget the visible suggestion (the key that would have accepted it already reached the app)."""
+        self._active_prediction = None
+
     def on_mouse_click_or_caret_move(
         self,
         caret_text_before: str | None = None,
@@ -563,6 +575,7 @@ class InputSessionManager:
         *,
         tab_was_suppressed: bool = True,
         one_word: bool = False,
+        screen_before: str | None = None,
     ) -> SessionEventOutcome:
         """
         Accept the currently displayed inline placeholder suggestion on Tab press.
@@ -576,6 +589,11 @@ class InputSessionManager:
             return SessionEventOutcome(action=KeyAction.PASS_THROUGH)
 
         if pred.mode == "AI_REWRITE" and pred.original_tail:
+            if screen_before is not None and not screen_ends_with(screen_before, pred.original_tail):
+                # The text changed after the suggestion was made (or the app autocorrected it):
+                # applying the rewrite now would delete the wrong characters.
+                self.on_mouse_click_or_caret_move()
+                return SessionEventOutcome(action=KeyAction.PASS_THROUGH, reason_tag="PREDICTION_STALE")
             screen_orig = pred.original_tail if tab_was_suppressed else f"{pred.original_tail}\t"
             plan = SuffixDiffPlanner.plan(
                 original_full=screen_orig,

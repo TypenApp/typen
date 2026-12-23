@@ -19,6 +19,9 @@ TYPEN_EXTRA_INFO_TAG: Final[int] = 0x5459504E
 INPUT_KEYBOARD: Final[int] = w32.INPUT_KEYBOARD
 KEYEVENTF_KEYUP: Final[int] = w32.KEYEVENTF_KEYUP
 KEYEVENTF_UNICODE: Final[int] = w32.KEYEVENTF_UNICODE
+# Keys Typen may swallow (to accept a suggestion) and must hand back when it turns out not to apply.
+_NAV_VK: Final[dict[str, int]] = {"Tab": 0x09, "Right": 0x27, "Left": 0x25, "Up": 0x26, "Down": 0x28}
+_EXTENDED_VK: Final[frozenset[int]] = frozenset({0x25, 0x26, 0x27, 0x28})
 
 if w32.IS_WINDOWS:
     KEYBDINPUT = w32.KEYBDINPUT
@@ -114,6 +117,32 @@ class Win32UnicodeInjector:
             return inp
 
         return [_key(vk_control, 0), _key(vk_c, 0), _key(vk_c, KEYEVENTF_KEYUP), _key(vk_control, KEYEVENTF_KEYUP)]
+
+    def send_key(self, key_name: str, *, ctrl: bool = False) -> None:
+        """Press and release a navigation key (Tab / Right / ...) so an intercepted key still reaches the app."""
+        prefix = "ctrl+" if ctrl else ""
+        self.history.append((0, "<key:" + prefix + key_name + ">"))
+        vk = _NAV_VK.get(key_name)
+        if vk is None or self._dry_run or sys.platform != "win32":
+            return
+        events = self.build_key_structs(vk, ctrl=ctrl)
+        array_type = INPUT * len(events)
+        w32.user32.SendInput(len(events), array_type(*events), ctypes.sizeof(INPUT))
+
+    @staticmethod
+    def build_key_structs(vk: int, *, ctrl: bool = False) -> list[Any]:
+        def _key(code: int, flags: int) -> Any:
+            inp = INPUT(type=INPUT_KEYBOARD)
+            inp.union.ki = KEYBDINPUT(wVk=code, wScan=0, dwFlags=flags, time=0, dwExtraInfo=TYPEN_EXTRA_INFO_TAG)
+            return inp
+
+        events = [_key(0x11, 0)] if ctrl else []
+        # Arrow keys are "extended" keys; without the flag they act as the numpad keys.
+        ext = 0x0001 if vk in _EXTENDED_VK else 0
+        events += [_key(vk, ext), _key(vk, ext | KEYEVENTF_KEYUP)]
+        if ctrl:
+            events.append(_key(0x11, KEYEVENTF_KEYUP))
+        return events
 
     def send_copy(self) -> None:
         """Press Ctrl+C in the focused window (used to read a selection the app does not expose)."""

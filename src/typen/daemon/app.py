@@ -309,6 +309,7 @@ class TypenDaemon:
 
         # 11b. Read aloud (Kokoro neural voice, or the OS voice as a fallback).
         self._copy_capture: Callable[[int], str | None] | None = None
+        self._passive_hook = False  # True once a hook that cannot suppress keys (X11) is in use
         self.speech = SpeechManager(
             self._data_dir / "models",
             settings=self._speech_settings,
@@ -1354,42 +1355,85 @@ class TypenDaemon:
         configured acceptance key (`Tab` or `Right` arrow), consume the physical key
         (`SUPPRESS_AND_INJECT`) and queue the completion acceptance on the worker.
         """
-        # Keys still queued mean the current prediction was computed for older text: let this
-        # Tab / Right behave normally rather than accept a stale completion.
-        if self.dispatcher.queue_depth == 0:
-            if self.session.is_prediction_accept_key(event):
-                ts = event.timestamp_ms
-                self.dispatcher.post_call(
-                    lambda: self._accept_prediction_on_worker(ts, tab_was_suppressed=True)
-                )
-                return KeyAction.SUPPRESS_AND_INJECT
-            if self.session.is_prediction_word_accept_key(event):
-                ts = event.timestamp_ms
-                self.dispatcher.post_call(
-                    lambda: self._accept_prediction_on_worker(
-                        ts, tab_was_suppressed=True, one_word=True
-                    )
-                )
-                return KeyAction.SUPPRESS_AND_INJECT
+        # While a suggestion is showing, the accept key is always taken here. Keys still queued
+        # may have changed the text, so the decision is made on the worker, after those keys
+        # have been processed, against the real state: it either accepts, or hands the key
+        # back to the app (`_accept_or_pass_on_worker`). Where a key cannot be handed back
+        # (no injector support), fall back to accepting only when nothing is pending.
+        one_word = False
+        accepts = self.session.is_prediction_accept_key(event)
+        if not accepts:
+            one_word = accepts = self.session.is_prediction_word_accept_key(event)
+        if accepts and (
+            callable(getattr(self.injector, "send_key", None)) or not self.dispatcher.has_unprocessed_input
+        ):
+            self.dispatcher.post_call(lambda: self._accept_or_pass_on_worker(event, one_word=one_word))
+            return KeyAction.SUPPRESS_AND_INJECT
         self.dispatcher.post_key(event)
         return KeyAction.PASS_THROUGH
 
     def _dispatch_os_key_passive(self, event: KeyEvent) -> KeyAction:
         """XRecord cannot suppress keys; queue the event and let the worker backspace Tab if needed."""
+        self._passive_hook = True
         self.dispatcher.post_key(event)
         return KeyAction.PASS_THROUGH
 
+    def _accept_or_pass_on_worker(self, event: KeyEvent, *, one_word: bool = False) -> None:
+        """
+        Runs after every key that was typed before the accept key has been processed, so the
+        session state is current. Accept if the suggestion still applies; otherwise give the
+        key back to the app exactly as if Typen had never intercepted it.
+        """
+        session = self.session
+        applies = (
+            session.is_prediction_word_accept_key(event) if one_word else session.is_prediction_accept_key(event)
+        )
+        if applies:
+            if self._accept_prediction_on_worker(event.timestamp_ms, tab_was_suppressed=True, one_word=one_word):
+                return
+        self._pass_key_through(event)
+
+    def _pass_key_through(self, event: KeyEvent) -> None:
+        """Deliver an intercepted key to the focused app and let the session see it as a normal key."""
+        sender = getattr(self.injector, "send_key", None)
+        if callable(sender) and not self._dry_run_hooks:
+            try:
+                sender(event.key_name, ctrl=event.ctrl_pressed)
+            except Exception:
+                log.exception("could not hand the key back to the app")
+        self.session.drop_prediction()
+        self._handle_key_on_worker(event)
+
+    def _screen_text_before_caret(self) -> str | None:
+        """What is really on screen before the caret, or None when it cannot be read."""
+        probe = self.caret_probe
+        if probe is None or self._dry_run_hooks:
+            return None
+        try:
+            ctx = probe.read()
+        except Exception:
+            return None
+        if ctx is None or ctx.is_password:
+            return None
+        return str(ctx.text_before)
+
     def _accept_prediction_on_worker(
         self, timestamp_ms: float, *, tab_was_suppressed: bool = True, one_word: bool = False
-    ) -> None:
+    ) -> bool:
+        """Accept the visible suggestion. Returns False when it no longer matches the screen."""
         if self.ghost_overlay is not None:
             self.ghost_overlay.hide()
         pred = self.session.active_prediction if self.session.has_active_prediction else None
+        screen_before = self._screen_text_before_caret() if pred is not None and pred.mode == "AI_REWRITE" else None
         outcome = self.session.accept_active_prediction(
             timestamp_ms=timestamp_ms,
             tab_was_suppressed=tab_was_suppressed,
             one_word=one_word,
+            screen_before=screen_before,
         )
+        if outcome.reason_tag == "PREDICTION_STALE":
+            self._sync_ghost_overlay()
+            return False
         self._apply_outcome(outcome)
         if pred is not None and outcome.replacement_plan is not None:
             text = str((pred.full_word if pred.mode == "AI_REWRITE" else pred.display_text) or "").strip()
@@ -1397,6 +1441,7 @@ class TypenDaemon:
                 text = text.split()[0]
             self.wrapped.on_prediction(len(text))
         self._sync_ghost_overlay()
+        return True
 
     def _sync_ghost_overlay(self) -> None:
         if self.ghost_overlay is None or self.caret_probe is None:
@@ -1477,6 +1522,13 @@ class TypenDaemon:
         if event.key_name == "Escape" and not event.is_injected and self.speech.is_speaking:
             threading.Thread(target=self.speech.stop, name="typen-read-aloud-stop", daemon=True).start()
         self._cancel_pause_pill_timer()
+        if not self._passive_hook and (
+            self.session.is_prediction_accept_key(event) or self.session.is_prediction_word_accept_key(event)
+        ):
+            # Reaching here means the key was not intercepted and has already gone to the app
+            # (the suggestion only appeared after the hook looked). It cannot be accepted
+            # now: Tab may have moved focus rather than typed a character.
+            self.session.drop_prediction()
         outcome = self.session.handle_key_event(event, suppress_delimiter_on_replace=False)
         if outcome.decision is not None or event.key_name in ("Space", "Return", "Enter"):
             # Once a word boundary completes, any older focus/click caret probe is obsolete.
