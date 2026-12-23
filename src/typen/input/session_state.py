@@ -103,6 +103,15 @@ NAVIGATION_KEYS: Final[frozenset[str]] = frozenset(
 )
 
 
+
+def rewrite_change_text(original_words: list[str], suggested_words: list[str]) -> str:
+    """"are" -> "is": just the words that change, with any shared trailing words dropped."""
+    orig, sugg = list(original_words), list(suggested_words)
+    while len(orig) > 1 and len(sugg) > 1 and orig[-1] == sugg[-1]:
+        orig.pop()
+        sugg.pop()
+    return " ".join(orig) + " \u2192 " + " ".join(sugg)
+
 class SnippetMatcherPort(Protocol):
     """Optional Pro snippet expansion interface."""
 
@@ -494,11 +503,10 @@ class InputSessionManager:
         limit = min(len(orig_toks), len(sugg_toks))
         while common_idx < limit and orig_toks[common_idx] == sugg_toks[common_idx]:
             common_idx += 1
-        # Include 1 word of left context in the pill display when helpful so the user sees what changes
-        ctx_idx = max(0, common_idx - 1)
         orig_tail_words = " ".join(orig_toks[common_idx:])
         sugg_tail_words = " ".join(sugg_toks[common_idx:])
-        display_words = " ".join(sugg_toks[ctx_idx:])
+        # The pill shows only what changes ("are -> is"), never the whole sentence again.
+        display_words = rewrite_change_text(orig_toks[common_idx:], sugg_toks[common_idx:])
         if not orig_tail_words or not sugg_tail_words:
             return False
 

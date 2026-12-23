@@ -222,6 +222,16 @@ SETTINGS_SCHEMA: Final[tuple[SettingSpec, ...]] = (
         120,
         po=True,
     ),
+    _i(
+        "predictive_opacity",
+        100,
+        "correction",
+        "Suggestion opacity (%)",
+        "How solid the suggestion pill and ghost text look. Lower is fainter and less intrusive.",
+        40,
+        100,
+        po=True,
+    ),
     _b(
         "local_ai_live_rescoring",
         True,

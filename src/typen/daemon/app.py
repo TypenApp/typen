@@ -264,6 +264,7 @@ class TypenDaemon:
         self.ghost_overlay = create_inline_ghost_overlay() if not dry_run_hooks else None
         if self.ghost_overlay is not None and self.caret_probe is not None:
             self.ghost_overlay.set_anchor_probe(self.caret_probe.read_overlay_anchor)
+            self.ghost_overlay.set_field_probe(self.caret_probe.read_field_rect)
 
         # Dedicated background worker for UIA caret-text resync so focus/mouse/Tab
         # events NEVER block `typen-input-dispatcher` (even if an external
@@ -1391,7 +1392,7 @@ class TypenDaemon:
         )
         self._apply_outcome(outcome)
         if pred is not None and outcome.replacement_plan is not None:
-            text = str(pred.display_text or "").strip()
+            text = str((pred.full_word if pred.mode == "AI_REWRITE" else pred.display_text) or "").strip()
             if one_word and text:
                 text = text.split()[0]
             self.wrapped.on_prediction(len(text))
@@ -1416,6 +1417,7 @@ class TypenDaemon:
             offset_x=f.predictive_offset_x,
             ui_theme=ui_theme,
             ai_tag=(pred.mode == "AI_REWRITE"),
+            opacity_pct=f.predictive_opacity,
         )
 
     def _cancel_pause_pill_timer(self) -> None:

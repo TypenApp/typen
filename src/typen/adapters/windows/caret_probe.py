@@ -318,6 +318,30 @@ class WindowsCaretProbe:
             uia_rect, src = None, "exc"
         return uia_rect, dpi, src
 
+    def read_field_rect(self) -> tuple[int, int, int, int] | None:
+        """
+        `(x, y, w, h)` of the focused text field on screen, or None. Background thread only.
+        The word pill uses it to sit to the left of the field when the right edge is too close.
+        """
+        if sys.platform != "win32":
+            return None
+        try:
+            uia = self._ensure_uia()
+            if uia is not None:
+                import comtypes  # type: ignore[import-not-found]
+
+                self._init_com(comtypes)
+                element = uia.GetFocusedElement()
+                if element is not None:
+                    rc = element.CurrentBoundingRectangle
+                    w = int(rc.right) - int(rc.left)
+                    h = int(rc.bottom) - int(rc.top)
+                    if w > 8 and h > 8:
+                        return (int(rc.left), int(rc.top), w, h)
+        except Exception:
+            pass
+        return None
+
     def _read_uia_anchor_with_fallbacks(
         self, typed_prefix: str, dpi: int = 96
     ) -> tuple[tuple[int, int, int, int] | None, str]:

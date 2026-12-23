@@ -45,6 +45,12 @@ Page {
             formatter: function (v) { return Math.round(v * 100) + "%" }
         }
         SliderRow {
+            key: "predictive_opacity"; label: "Suggestion opacity"; from: 40; to: 100; step: 5; indent: true
+            enabled: s.enable_predictive_tab === true
+            description: "Make the suggestion fainter so it stays out of the way. 100% is fully solid."
+            formatter: function (v) { return Math.round(v) + "%" }
+        }
+        SliderRow {
             key: "predictive_offset_x"; label: "Horizontal placement (X-axis)"; from: -60; to: 120; step: 2; indent: true
             enabled: s.enable_predictive_tab === true
             description: "Shift the inline ghost text or word pill left (−) or right (+) relative to the cursor."

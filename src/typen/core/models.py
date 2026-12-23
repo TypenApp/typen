@@ -63,6 +63,7 @@ class CorrectionFeatures:
     predictive_accept_key: str = "tab"  # tab | both | right (Ctrl+Right takes one word of a phrase)
     predictive_font_scale: float = 1.0
     predictive_offset_x: int = 0
+    predictive_opacity: int = 100  # 40-100 percent
     local_ai_live_rescoring: bool = True
     # Spelling
     enable_spelling: bool = True

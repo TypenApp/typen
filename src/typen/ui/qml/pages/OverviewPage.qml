@@ -123,6 +123,7 @@ Page {
                 onTextChanged: {
                     if (page.tryApplying)
                         return
+                    page.tryGhostText = ""  // never leave a suggestion for text that has changed
                     var t = text
                     if (t.length === 0) {
                         page.tryGhostText = ""
@@ -142,6 +143,7 @@ Page {
                 verticalAlignment: Text.AlignVCenter
                 text: page.tryGhostText
                 color: Theme.inkMuted
+                opacity: Math.max(0.4, Math.min(1.0, Number(bridge.settings.predictive_opacity || 100) / 100.0))
                 font.family: tryField.font.family
                 font.pixelSize: Math.max(10, Math.round(tryField.font.pixelSize * Number(bridge.settings.predictive_font_scale || 1.0)))
             }
