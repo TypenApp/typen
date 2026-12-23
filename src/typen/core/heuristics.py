@@ -102,6 +102,39 @@ def is_all_caps_acronym(token: str) -> bool:
 MENTION_PREFIXES: Final[tuple[str, ...]] = ("@", "#")
 
 
+# Everyday words and names the bundled lexicon lacks (or mis-cases). Each is accepted as written,
+# with the spelling shown as its fixed casing when there is one, so none is ever "corrected" into
+# a different word ('cafe' -> 'care', 'uber' -> 'her') or underlined.
+ACCEPTED_WORDS: Final[dict[str, str | None]] = {
+    "cafe": None,
+    "cafes": None,
+    "frontend": None,
+    "backend": None,
+    "signup": None,
+    "changelog": None,
+    "readme": None,
+    "cybersecurity": None,
+    "metaverse": None,
+    "genai": None,
+    "uber": None,
+    "bruh": None,
+    "bruv": None,
+    "wifi": None,
+    "gcp": "GCP",
+    "aws": "AWS",
+    "apis": "APIs",
+    "cpus": "CPUs",
+    "gpus": "GPUs",
+    "llm": "LLM",
+    "llms": "LLMs",
+    "nft": "NFT",
+    "nfts": "NFTs",
+    "wechat": "WeChat",
+    "pinterest": "Pinterest",
+    "venmo": "Venmo",
+}
+
+
 def should_skip_token(
     token: str,
     leading_prefix: str = "",

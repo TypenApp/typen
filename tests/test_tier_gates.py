@@ -148,6 +148,18 @@ def test_focus_monitor_fires_only_on_change() -> None:
     assert [f.process_name for f in seen] == ["notepad.exe", "chrome.exe"]
 
 
+def test_focus_monitor_ignores_a_context_menu_opening_over_the_field() -> None:
+    insp = _FakeInspector()
+    seen: list[FocusContext] = []
+    mon = FocusMonitor(insp, seen.append, poll_interval_s=0.01)
+    assert mon.poll_once() is not None
+    insp.focus = FocusContext(process_name="notepad.exe", control_id="1:2:menu", is_transient_popup=True)
+    assert mon.poll_once() is None
+    insp.focus = FocusContext(process_name="notepad.exe", bundle_or_app_id="notepad.exe")
+    assert mon.poll_once() is None  # back on the field: nothing changed
+    assert len(seen) == 1
+
+
 def test_password_field_focus_stops_corrections(tmp_path: Path) -> None:
     d = _daemon(tmp_path)
     try:

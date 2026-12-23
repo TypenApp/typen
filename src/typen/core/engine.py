@@ -14,7 +14,7 @@ from typen.core.candidates import CandidateGenerator, LocalAIScorerPort, Prefere
 from typen.core.casing import apply_casing_transfer
 from typen.core.confusion_sets import WORD_TO_CONFUSION_GROUP
 from typen.core.grammar import evaluate_contextual_grammar
-from typen.core.heuristics import is_initial_double_cap_typo, should_skip_token
+from typen.core.heuristics import ACCEPTED_WORDS, is_initial_double_cap_typo, should_skip_token
 from typen.core.homophones import LETS_CLAUSE_STARTERS
 from typen.core.models import (
     CorrectionDecision,
@@ -306,6 +306,18 @@ class TypenEngine:
                     exact_mixed=pack_exact,
                     ctx=ctx,
                 )
+
+        # 5b. Everyday words the lexicon lacks or mis-cases are taken as written.
+        if token_lower in ACCEPTED_WORDS and not ctx.leading_prefix:
+            shown = ACCEPTED_WORDS[token_lower]
+            accepted_flag, accepted_exact = infer_custom_word_casing(shown) if shown else (CasingFlag.LOWER, None)
+            return self._apply_in_vocab_formatting(
+                token=token,
+                target_lower=token_lower,
+                casing_flag=accepted_flag,
+                exact_mixed=accepted_exact,
+                ctx=ctx,
+            )
 
         # 6. Check Core Lexicon
         meta = bundle.lexicon.lookup(token_lower)

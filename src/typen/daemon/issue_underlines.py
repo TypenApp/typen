@@ -46,11 +46,15 @@ class IssueUnderlineController:
         overlay: _Overlay,
         *,
         enabled_fn: Callable[[], bool],
+        suspended_fn: Callable[[], bool] | None = None,
     ) -> None:
         self._book_fn = book_fn
         self._probe = probe
         self._overlay = overlay
         self._enabled_fn = enabled_fn
+        # True while the app's own context menu has focus: the field cannot be read then, and the
+        # underlines must stay exactly as they were so the suggestion pill can still be found.
+        self._suspended_fn = suspended_fn or (lambda: False)
         self._wake = threading.Event()
         self._running = False
         self._thread: threading.Thread | None = None
@@ -142,6 +146,8 @@ class IssueUnderlineController:
         issues = book.items()
         if not issues or not self._enabled_fn():
             self._clear()
+            return
+        if self._suspended_fn():
             return
         geometry = self._probe.read_issue_rects(issues)
         if geometry is None:

@@ -11,6 +11,7 @@ import ctypes
 import sys
 import threading
 import time
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, Final
 
@@ -87,6 +88,12 @@ def needs_runtime_id(window_class: str) -> bool:
     return bool(low) and low.startswith(_SHARED_HWND_CLASS_PREFIXES)
 
 
+# UI Automation control types for a menu and a menu item.
+_MENU_CONTROL_TYPES: Final[frozenset[int]] = frozenset({50009, 50011})
+MENU_LOOKUP_LEVELS: Final[int] = 4
+GUI_INMENUMODE: Final[int] = 0x00000004
+
+
 class _RuntimeIdReader:
     """
     The UI Automation RuntimeId of the focused element: stable while that field has focus and
@@ -103,23 +110,41 @@ class _RuntimeIdReader:
         self._slow = 0
 
     def read(self) -> str:
+        return self.read_state()[0]
+
+    def read_state(self) -> tuple[str, bool]:
+        """The focused element's RuntimeId, and whether focus is inside a menu (UIA Menu / MenuItem)."""
         if self._failed or sys.platform != "win32":
-            return ""
+            return "", False
         started = time.perf_counter()
+        in_menu = False
         try:
             uia = self._instance()
             element = uia.GetFocusedElement()
             runtime_id = element.GetRuntimeId() if element is not None else None
             result = ".".join(str(int(part)) for part in runtime_id) if runtime_id else ""
+            in_menu = self._in_menu(uia, element)
         except Exception:
-            return ""
+            return "", False
         if time.perf_counter() - started > self.SLOW_S:
             self._slow += 1
             if self._slow >= self.MAX_SLOW_READS:
                 self._failed = True
         else:
             self._slow = 0
-        return result
+        return result, in_menu
+
+    @staticmethod
+    def _in_menu(uia: Any, element: Any) -> bool:
+        """Focus on a menu, a menu item, or a control inside one (WinUI puts buttons in menu rows)."""
+        walker = uia.ControlViewWalker
+        for _ in range(MENU_LOOKUP_LEVELS):
+            if element is None:
+                return False
+            if int(element.CurrentControlType) in _MENU_CONTROL_TYPES:
+                return True
+            element = walker.GetParentElement(element)
+        return False
 
     def _instance(self) -> Any:
         inst = getattr(self._tls, "uia", None)
@@ -272,18 +297,23 @@ class Win32FocusInspector:
             # Identity of the focused control. Chromium/Electron apps keep one HWND
             # for the whole document, so the id is stable while the title changes.
             control_id = f"{pid.value}:{focus_hwnd or int(hwnd)}"
+            # A right-click menu opened over the field is not a different field: Win32 menus set
+            # the menu-mode flag, and menus drawn by the app take UIA focus.
+            in_menu = bool(gti.flags & GUI_INMENUMODE)
             if needs_runtime_id(_class_name(focus_hwnd or int(hwnd))):
                 # One browser/Electron window holds many fields: the focused UIA element tells
                 # them apart, so moving from one input to another counts as a focus change.
-                runtime_id = self._runtime_ids.read()
+                runtime_id, menu_focus = self._runtime_ids.read_state()
+                in_menu = in_menu or menu_focus
                 if runtime_id:
                     control_id += f":{runtime_id}"
 
-            return self.classify_window_metadata(
+            ctx = self.classify_window_metadata(
                 process_name=proc_name,
                 window_title=title,
                 window_style=style,
                 control_id=control_id,
             )
+            return replace(ctx, is_transient_popup=True) if in_menu else ctx
         except Exception:
             return FocusContext()

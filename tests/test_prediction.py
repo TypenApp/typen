@@ -227,3 +227,53 @@ def test_overlay_debounce_is_about_sixty_milliseconds() -> None:
     from typen.adapters.windows import inline_ghost_overlay as overlay
 
     assert 0.04 <= overlay.GHOST_DEBOUNCE_S <= 0.08
+
+
+# ------------------------------------------------------------- finished words are not prefixes
+
+
+@pytest.mark.parametrize("typed", ["was", "and", "hey", "what", "the", "tuesday", "london"])
+def test_a_finished_word_is_not_extended_into_a_rarer_or_proper_word(
+    lm: AdaptivePersonalLM, bundle: ResourceBundle, typed: str
+) -> None:
+    pred = lm.predict_suffix(typed, bundle)
+    assert pred is None or pred.full_word[:1].islower() or typed in ("tuesday", "london")
+    assert pred is None or pred.full_word.lower() not in {
+        "washington", "andrew", "heyday", "what's", "tuesdays", "londonderry",
+    }
+
+
+def test_a_partial_proper_noun_is_still_completed(lm: AdaptivePersonalLM, bundle: ResourceBundle) -> None:
+    pred = lm.predict_suffix("lond", bundle)
+    assert pred is not None and pred.full_word == "London"
+
+
+
+# ------------------------------------------------------------- rewrites never end the sentence
+
+
+@pytest.mark.parametrize(
+    ("original", "suggested", "expected"),
+    [
+        ("they is going", "they are going.", "they are going"),
+        ("she said hi", 'she said "hi!"', 'she said "hi"'),
+        ("what is it", "what is it?", "what is it"),
+        ("we was there", "we were there", "we were there"),
+        ("it ended.", "It ended.", "It ended."),
+    ],
+)
+def test_a_rewrite_keeps_the_sentence_open(original: str, suggested: str, expected: str) -> None:
+    from typen.input.session_state import keep_sentence_open
+
+    assert keep_sentence_open(original, suggested) == expected
+
+
+def test_a_rewrite_that_only_adds_a_full_stop_is_not_offered(rm: ResourceManager) -> None:
+    session = InputSessionManager(engine=TypenEngine(rm), adaptive_lm=AdaptivePersonalLM())
+    _type_string(session, "we went home ")
+    clause = session.active_clause_for_ai()
+    assert not session.arm_ai_clause_suggestion(clause, f"{clause}.")
+    assert session.arm_ai_clause_suggestion(clause, clause.replace("went", "go") + ".")
+    pred = session.active_prediction
+    assert pred is not None and pred.mode == "AI_REWRITE"
+    assert not pred.full_word.rstrip().endswith(".")

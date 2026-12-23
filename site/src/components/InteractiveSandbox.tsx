@@ -64,6 +64,39 @@ interface EnginePrediction {
   full_word: string;
 }
 
+/** A word Typen is unsure about: underlined, with its suggestion on right-click (as in the app). */
+interface EngineIssue {
+  id: number;
+  word: string;
+  suggestion: string;
+  kind: string;
+  /** The word typed just before it (lower case), to tell repeats apart. */
+  before: string;
+}
+
+interface IssuePill {
+  issue: EngineIssue;
+  left: number;
+  top: number;
+}
+
+const WORD_RE = /[A-Za-z][A-Za-z'\u2019-]*/g;
+
+/** The latest whole-word occurrence of the issue's word whose preceding word matches, or null once it is gone. */
+function locateIssue(text: string, issue: EngineIssue): { start: number; end: number } | null {
+  const tokens = Array.from(text.matchAll(WORD_RE));
+  const target = issue.word.toLowerCase();
+  for (let i = tokens.length - 1; i >= 0; i--) {
+    const t = tokens[i];
+    if (t[0].toLowerCase() !== target) continue;
+    const prev = i > 0 ? tokens[i - 1][0].toLowerCase() : "";
+    if (issue.before && prev !== issue.before) continue;
+    const start = t.index ?? 0;
+    return { start, end: start + t[0].length };
+  }
+  return null;
+}
+
 interface EngineResponse {
   action: string;
   plan: EnginePlan | null;
@@ -72,6 +105,7 @@ interface EngineResponse {
   latency_ms: number;
   active_undo: string | null;
   prediction?: EnginePrediction | null;
+  issues?: EngineIssue[];
   word_count: number;
   session_new?: boolean;
 }
@@ -121,12 +155,22 @@ export function InteractiveSandbox() {
   const [attempt, setAttempt] = useState(0);
   const [editorText, setEditorText] = useState("");
   const [ghostText, setGhostText] = useState("");
+  const [issues, setIssues] = useState<EngineIssue[]>([]);
+  const [pill, setPill] = useState<IssuePill | null>(null);
 
   const editorRef = useRef<HTMLTextAreaElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const mirrorRef = useRef<HTMLDivElement>(null);
   const sessionRef = useRef<string>("");
   const wordsRef = useRef<string[]>([]);
   const queueRef = useRef<Promise<void>>(Promise.resolve());
   const pendingRef = useRef<PendingKey[]>([]);
+  /**
+   * Characters inserted into the field the moment they were typed whose answer from the engine has
+   * not arrived yet (queued, or in a request that is still in flight). They sit AFTER the engine's
+   * commit point, so a correction must be applied before them, not at the end of the field.
+   */
+  const domTailRef = useRef(0);
   const flushQueuedRef = useRef(false);
   const draftRef = useRef("");
   const ghostRef = useRef("");
@@ -175,6 +219,7 @@ export function InteractiveSandbox() {
       queueRef.current = queueRef.current.then(task).catch((err: unknown) => {
         if (err instanceof CheckpointError) {
           pendingRef.current = [];
+          domTailRef.current = 0;
           flushQueuedRef.current = false;
           draftRef.current = editorRef.current?.value ?? ""; // the panel replaces the field
           setMode("checkpoint");
@@ -242,7 +287,8 @@ export function InteractiveSandbox() {
   }, [attempt, call, loadDictionary, pushLog]);
 
   // --- editor mutations (mirror of the OS injector) ------------------------------
-  const syncOverlayState = (pred?: EnginePrediction | null) => {
+  const syncOverlayState = (pred?: EnginePrediction | null, nextIssues?: EngineIssue[]) => {
+    if (nextIssues !== undefined) setIssues(nextIssues);
     const ed = editorRef.current;
     const val = ed ? ed.value : "";
     setEditorText(val);
@@ -252,20 +298,17 @@ export function InteractiveSandbox() {
     setGhostText(g);
   };
 
-  const applyPlan = (plan: EnginePlan, optimistic?: boolean) => {
+  const applyPlan = (plan: EnginePlan, optimistic: boolean | undefined, later: number) => {
     const ed = editorRef.current;
     if (!ed) return;
     // Update authoritative server-committed text buffer
     const cKeep = Math.max(0, committedTextRef.current.length - plan.backspaces_to_send);
     committedTextRef.current = committedTextRef.current.slice(0, cKeep) + plan.text_to_inject;
 
-    // In the visible DOM textarea, any pending optimistic keys sit AFTER our commit point;
-    // preserve that tail so fast typing during a network round-trip never drops or scrambles text.
-    const pendingOptimisticLen = pendingRef.current.reduce(
-      (acc, k) => acc + (k.optimistic ? (k.key_name === "Backspace" ? -1 : k.char.length) : 0),
-      0,
-    );
-    const domCommitPos = Math.max(0, Math.min(ed.value.length, ed.value.length - Math.max(0, pendingOptimisticLen)));
+    // In the visible DOM textarea, the keys typed after this one (`later` characters, whether still
+    // queued or already on their way to the engine) sit AFTER our commit point; preserve that tail
+    // so fast typing during a network round-trip never drops, scrambles or leaves the original word.
+    const domCommitPos = Math.max(0, Math.min(ed.value.length, ed.value.length - later));
     const extraDelete = optimistic ? 1 : 0;
     const domKeep = Math.max(0, domCommitPos - (plan.backspaces_to_send + extraDelete));
     const tail = ed.value.slice(domCommitPos);
@@ -274,7 +317,7 @@ export function InteractiveSandbox() {
     ed.setSelectionRange(pos, pos);
   };
 
-  const applyPassThrough = (keyName: string, ch: string, optimistic?: boolean) => {
+  const applyPassThrough = (keyName: string, ch: string, optimistic?: boolean, later = 0) => {
     // Update authoritative server-committed text buffer
     if (keyName === "Backspace") {
       committedTextRef.current = committedTextRef.current.slice(0, -1);
@@ -284,8 +327,22 @@ export function InteractiveSandbox() {
     if (optimistic) return;
     const ed = editorRef.current;
     if (!ed) return;
-    const start = ed.selectionStart;
-    const end = ed.selectionEnd;
+    let start = ed.selectionStart;
+    let end = ed.selectionEnd;
+    if (later > 0 && start === end && start >= ed.value.length) {
+      // The caret is at the end, but the last `later` characters belong to keys not answered yet:
+      // this key acts at the commit point in front of them.
+      const at = Math.max(0, ed.value.length - later);
+      const tailText = ed.value.slice(at);
+      if (keyName === "Backspace") {
+        if (at > 0) ed.value = ed.value.slice(0, at - 1) + tailText;
+      } else if (ch) {
+        ed.value = ed.value.slice(0, at) + ch + tailText;
+      }
+      const endPos = ed.value.length;
+      ed.setSelectionRange(endPos, endPos);
+      return;
+    }
     if (keyName === "Backspace") {
       if (start === end && start > 0) {
         ed.value = ed.value.slice(0, start - 1) + ed.value.slice(end);
@@ -302,9 +359,23 @@ export function InteractiveSandbox() {
   };
 
   /** Mirror one engine result on the field, exactly as the OS injector would. */
-  const applyResult = (key: PendingKey, data: EngineResponse): boolean => {
+  const applyResult = (key: PendingKey, data: EngineResponse): boolean =>
+    withTail(key, (later) => applyResultAt(key, data, later));
+
+  /** Run `fn` with the number of typed-ahead characters after `key`, then settle `key` itself. */
+  function withTail<T>(key: PendingKey, fn: (later: number) => T): T {
+    const own = key.optimistic ? key.char.length : 0;
+    const later = Math.max(0, domTailRef.current - own);
+    try {
+      return fn(later);
+    } finally {
+      domTailRef.current = Math.max(0, domTailRef.current - own);
+    }
+  }
+
+  const applyResultAt = (key: PendingKey, data: EngineResponse, later: number): boolean => {
     if (data.action === "SUPPRESS_AND_INJECT" && data.plan) {
-      applyPlan(data.plan, key.optimistic);
+      applyPlan(data.plan, key.optimistic, later);
       if (data.reverted_word) {
         pushLog("UNDO", `Kept "${data.reverted_word}" — added to suggestions.`);
         return true;
@@ -318,7 +389,7 @@ export function InteractiveSandbox() {
       );
       return false;
     }
-    applyPassThrough(key.key_name, key.char, key.optimistic);
+    applyPassThrough(key.key_name, key.char, key.optimistic, later);
     return false;
   };
 
@@ -338,7 +409,7 @@ export function InteractiveSandbox() {
       data = await call<BatchResponse>("key", { keys: wireKeys, ...primingContext() });
     } catch (err) {
       // Whatever went wrong, the visitor's keystrokes must not vanish.
-      for (const k of keys) applyPassThrough(k.key_name, k.char, k.optimistic);
+      for (const k of keys) withTail(k, (later) => applyPassThrough(k.key_name, k.char, k.optimistic, later));
       throw err;
     } finally {
       lastKeyTRef.current = keys[keys.length - 1].t;
@@ -361,7 +432,7 @@ export function InteractiveSandbox() {
           if (applyResult(keys[i], r)) reverted = true;
           setLatency(r.latency_ms);
         }
-        syncOverlayState(r?.prediction ?? null);
+        syncOverlayState(r?.prediction ?? null, r?.issues);
         caret = ed ? ed.selectionStart : caret;
         const jitter = ((i * 17) % 13) - 6; // -6..+6 ms, a human cadence rather than a metronome
         await sleep(Math.max(18, (correcting ? 55 : ch === "." || ch === "," ? 70 : ch === " " ? 45 : 34) + jitter));
@@ -371,7 +442,7 @@ export function InteractiveSandbox() {
         if (i < keys.length && applyResult(keys[i], r)) reverted = true;
       });
       const lastRes = results[results.length - 1];
-      syncOverlayState(lastRes?.prediction ?? null);
+      syncOverlayState(lastRes?.prediction ?? null, lastRes?.issues);
       setLatency(results.reduce((max, r) => Math.max(max, r.latency_ms), 0));
     }
     if (reverted) await loadDictionary();
@@ -390,7 +461,7 @@ export function InteractiveSandbox() {
     let optimistic = false;
     // Insert printable characters synchronously so typing has 0ms perceived latency
     // while the server evaluates corrections and predictions in the background.
-    if (ed && ch && keyName !== "Tab" && keyName !== "Right" && ed.selectionStart === ed.selectionEnd) {
+    if (ed && ch && keyName !== "Tab" && ed.selectionStart === ed.selectionEnd) {
       const start = ed.selectionStart;
       ed.value = ed.value.slice(0, start) + ch + ed.value.slice(start);
       ed.setSelectionRange(start + ch.length, start + ch.length);
@@ -398,12 +469,80 @@ export function InteractiveSandbox() {
       setGhostText("");
       ghostRef.current = "";
       optimistic = true;
+      domTailRef.current += ch.length;
     }
     pendingRef.current.push({ key_name: keyName, char: ch, t: performance.now(), optimistic });
     if (!flushQueuedRef.current) {
       flushQueuedRef.current = true;
       enqueue(flushKeys);
     }
+  };
+
+  // --- flagged words: underline, right-click, suggestion pill ----------------------
+  /** Words still present in the field, with where they are, in text order. */
+  const located = issues
+    .map((issue) => ({ issue, span: locateIssue(editorText, issue) }))
+    .filter((x): x is { issue: EngineIssue; span: { start: number; end: number } } => x.span !== null)
+    .sort((a, b) => a.span.start - b.span.start)
+    .filter((x, i, all) => i === 0 || x.span.start >= all[i - 1].span.end);
+
+  const applyIssue = (issue: EngineIssue) => {
+    setPill(null);
+    const ed = editorRef.current;
+    if (!ed) return;
+    const span = locateIssue(ed.value, issue);
+    if (!span) return;
+    const caret = ed.selectionStart;
+    const delta = issue.suggestion.length - (span.end - span.start);
+    ed.value = ed.value.slice(0, span.start) + issue.suggestion + ed.value.slice(span.end);
+    const nextCaret = caret >= span.end ? caret + delta : caret;
+    ed.setSelectionRange(nextCaret, nextCaret);
+    committedTextRef.current = ed.value.slice(0, nextCaret);
+    setEditorText(ed.value);
+    setIssues((prev) => prev.filter((i) => i.id !== issue.id));
+    pushLog("FIXED", `${issue.word} → ${issue.suggestion}  (${issue.kind}, applied from the underline)`);
+    ed.focus();
+    enqueue(async () => {
+      syncOverlayState(null);
+      await call("caret", primingContext());
+    });
+  };
+
+  const ignoreIssue = (issue: EngineIssue) => {
+    setPill(null);
+    setIssues((prev) => prev.filter((i) => i.id !== issue.id));
+    pushLog("INFO", `"${issue.word}" ignored — it will not be underlined again.`);
+    editorRef.current?.focus();
+    enqueue(async () => {
+      await call("issue/ignore", { id: issue.id });
+    });
+  };
+
+  /** Right-click on an underlined word shows its suggestion; anywhere else the browser's own menu opens. */
+  const onContextMenu = (e: React.MouseEvent<HTMLTextAreaElement>) => {
+    const mirror = mirrorRef.current;
+    const frame = frameRef.current;
+    if (mode !== "live" || !mirror || !frame) return;
+    const pad = 4;
+    for (const el of Array.from(mirror.querySelectorAll<HTMLElement>("[data-issue]"))) {
+      const rects = Array.from(el.getClientRects());
+      const hit = rects.find(
+        (r) => e.clientX >= r.left - pad && e.clientX <= r.right + pad && e.clientY >= r.top - pad && e.clientY <= r.bottom + pad,
+      );
+      const issue = located.find((x) => String(x.issue.id) === el.dataset.issue)?.issue;
+      if (!hit || !issue) continue;
+      e.preventDefault();
+      const box = frame.getBoundingClientRect();
+      const first = rects[0];
+      const above = first.top - box.top - 40;
+      setPill({
+        issue,
+        left: Math.max(0, Math.min(first.left - box.left, box.width - 190)),
+        top: above >= 0 ? above : first.bottom - box.top + 8,
+      });
+      return;
+    }
+    setPill(null);
   };
 
   const invalidateCaret = () =>
@@ -424,12 +563,28 @@ export function InteractiveSandbox() {
       invalidateCaret();
       return;
     }
-    // Accept inline prediction on Tab or Right Arrow when at the end of the text
+    // A suggestion pill is up (after a right-click on an underlined word): Tab takes it, Delete
+    // ignores the word, anything else just dismisses it.
+    if (pill) {
+      if (!e.shiftKey && e.key === "Tab") {
+        e.preventDefault();
+        applyIssue(pill.issue);
+        return;
+      }
+      if (e.key === "Delete") {
+        e.preventDefault();
+        ignoreIssue(pill.issue);
+        return;
+      }
+      setPill(null);
+      if (e.key === "Escape") return;
+    }
+    // Accept the inline prediction with Tab (a quick double Space does the same: the engine sees both).
     const ed = editorRef.current;
     const atEnd = ed ? ed.selectionStart >= ed.value.length : true;
-    if (!e.shiftKey && ghostRef.current && atEnd && (e.key === "Tab" || e.key === "ArrowRight")) {
+    if (!e.shiftKey && ghostRef.current && atEnd && e.key === "Tab") {
       e.preventDefault();
-      queueKey(e.key === "Tab" ? "Tab" : "Right", e.key === "Tab" ? "\t" : "");
+      queueKey("Tab", "\t");
       return;
     }
     let keyName = e.key;
@@ -546,8 +701,9 @@ export function InteractiveSandbox() {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3">
         <p className="text-sm text-ink-muted">
           Type below. Corrections land on <kbd className="kbd">Space</kbd> or punctuation; press{" "}
-          <kbd className="kbd">Tab</kbd> or <kbd className="kbd">→</kbd> to accept an inline suggestion; press{" "}
-          <kbd className="kbd">Backspace</kbd> twice right after a correction to undo.
+          <kbd className="kbd">Tab</kbd> or tap <kbd className="kbd">Space</kbd> twice to accept an inline
+          suggestion; press <kbd className="kbd">Backspace</kbd> twice right after a correction to undo. A red
+          wavy underline marks a word Typen is not sure about: right-click it for the suggestion.
         </p>
         <span className="inline-flex items-center gap-2 font-mono text-[11px] text-ink-faint">
           <span className={`h-1.5 w-1.5 rounded-full ${dot}`} aria-hidden="true" />
@@ -582,17 +738,59 @@ export function InteractiveSandbox() {
       ) : (
         <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-12 lg:gap-8">
           <div className="lg:col-span-8">
-            <div className="relative">
-              {ghostText && (
+            <div className="relative" ref={frameRef}>
+              {(ghostText || located.length > 0) && (
                 <div
+                  ref={mirrorRef}
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words rounded border border-transparent p-4 font-mono text-base leading-relaxed sm:text-lg"
                 >
-                  <span className="text-transparent">{editorText}</span>
-                  <span className="text-ink-faint">{ghostText}</span>
-                  <span className="ml-1.5 inline-flex translate-y-[-1px] items-center rounded border border-line bg-paper-2 px-1 py-0 text-[10px] text-ink-faint">
-                    Tab / →
+                  {located.map(({ issue, span }, i) => {
+                    const from = i === 0 ? 0 : located[i - 1].span.end;
+                    return (
+                      <React.Fragment key={issue.id}>
+                        <span className="text-transparent">{editorText.slice(from, span.start)}</span>
+                        <span
+                          data-issue={issue.id}
+                          className="text-transparent underline decoration-red-500 decoration-wavy decoration-[1.5px] underline-offset-[3px]"
+                        >
+                          {editorText.slice(span.start, span.end)}
+                        </span>
+                      </React.Fragment>
+                    );
+                  })}
+                  <span className="text-transparent">
+                    {editorText.slice(located.length ? located[located.length - 1].span.end : 0)}
                   </span>
+                  {ghostText && (
+                    <>
+                      <span className="text-ink-faint">{ghostText}</span>
+                      <span className="ml-1.5 inline-flex translate-y-[-1px] items-center rounded border border-line bg-paper-2 px-1 py-0 text-[10px] text-ink-faint">
+                        Tab / ␣␣
+                      </span>
+                    </>
+                  )}
+                </div>
+              )}
+              {pill && (
+                <div
+                  role="dialog"
+                  aria-label={`Suggestion for ${pill.issue.word}`}
+                  className="absolute z-20 flex items-center gap-2 rounded-full border border-line bg-paper-2 px-3 py-1.5 font-mono text-sm shadow-lg"
+                  style={{ left: pill.left, top: pill.top }}
+                  onMouseDown={(e) => e.preventDefault()}
+                >
+                  <button type="button" className="text-ink hover:underline" onClick={() => applyIssue(pill.issue)}>
+                    {pill.issue.suggestion}
+                  </button>
+                  <span className="text-[10px] text-ink-faint">Tab</span>
+                  <button
+                    type="button"
+                    className="text-[10px] text-ink-faint hover:text-ink"
+                    onClick={() => ignoreIssue(pill.issue)}
+                  >
+                    Del · ignore
+                  </button>
                 </div>
               )}
               <textarea
@@ -600,7 +798,14 @@ export function InteractiveSandbox() {
                 defaultValue=""
                 onKeyDown={onKeyDown}
                 onPaste={onPaste}
-                onMouseDown={() => mode === "live" && invalidateCaret()}
+                onMouseDown={(e) => {
+                  if (mode !== "live") return;
+                  if (e.button === 2) return; // a right-click may open the suggestion pill
+                  setPill(null);
+                  invalidateCaret();
+                }}
+                onContextMenu={onContextMenu}
+                onBlur={() => setPill(null)}
                 rows={7}
                 spellCheck={false}
                 autoComplete="off"

@@ -210,6 +210,7 @@ def _daemon_stub(book: IssueBook, probe: Any, issue: Any) -> Any:
     stub._record_insight = lambda reason, a, b: calls["insights"].append((reason, a, b))
     stub._request_async_caret_resync = lambda **_k: calls.__setitem__("resync", calls["resync"] + 1)
     stub._ignore_issue = lambda issue: TypenDaemon._ignore_issue(stub, issue)
+    stub._close_app_menu = lambda: calls.__setitem__("menu_closed", calls.get("menu_closed", 0) + 1)
     return stub
 
 
@@ -345,9 +346,58 @@ def test_a_late_menu_moves_the_pill(monkeypatch: pytest.MonkeyPatch) -> None:
     stub.dispatcher = SimpleNamespace(post_call=lambda fn: sides.append(fn.args[2]))
     stub._show_issue_pill = lambda *a: None
     stub.session = SimpleNamespace(issues=SimpleNamespace(get=lambda i: issue))
-    controller = SimpleNamespace(refresh_now=lambda: {1: [word]})
+    controller = SimpleNamespace(located=lambda: {1: [word]}, refresh_now=lambda: {})
     TypenDaemon._resolve_right_click(stub, controller, 510, 310)
     assert sides == ["above", "below"]
+
+
+def test_right_click_uses_known_positions_before_reading_again() -> None:
+    reads: list[int] = []
+    issue = SimpleNamespace(issue_id=1)
+    stub = SimpleNamespace(_issue_pill=issue)
+    stub._wait_for_context_menu_side = lambda *a: None
+    stub.dispatcher = SimpleNamespace(post_call=lambda fn: None)
+    stub.session = SimpleNamespace(issues=SimpleNamespace(get=lambda i: issue))
+    word = (480, 300, 80, 20)
+    cached = SimpleNamespace(located=lambda: {1: [word]}, refresh_now=lambda: reads.append(1) or {})
+    TypenDaemon._resolve_right_click(stub, cached, 510, 310)
+    assert reads == []
+    empty = SimpleNamespace(located=lambda: {}, refresh_now=lambda: reads.append(1) or {1: [word]})
+    TypenDaemon._resolve_right_click(stub, empty, 510, 310)
+    assert reads == [1]
+
+
+def test_the_app_menu_is_closed_before_a_suggestion_is_applied(monkeypatch: pytest.MonkeyPatch) -> None:
+    from typen.daemon import app as app_mod
+
+    states = iter([True, True, False, False])
+    monkeypatch.setattr(app_mod, "menu_is_open", lambda: next(states, False))
+    monkeypatch.setattr(app_mod.time, "sleep", lambda s: None)
+    stub = SimpleNamespace(injector=_StubInjector())
+    TypenDaemon._close_app_menu(stub)
+    assert stub.injector.keys == ["Escape"]
+    monkeypatch.setattr(app_mod, "menu_is_open", lambda: False)
+    TypenDaemon._close_app_menu(stub)
+    assert stub.injector.keys == ["Escape"]  # nothing open: no key is sent
+
+
+def test_underlines_stay_put_while_the_app_menu_has_focus() -> None:
+    book = IssueBook()
+    issue = book.add("skateboardingly", "skateboarding", "spelling", "the")
+    assert issue is not None
+    probe, overlay = _FakeProbe(), _FakeOverlay()
+    probe.result = SimpleNamespace(
+        text_before="the skateboardingly plan", rects={issue.issue_id: ((100, 100, 90, 18),)}, dpi=96
+    )
+    menu_open = [False]
+    c = IssueUnderlineController(
+        lambda: book, probe, overlay, enabled_fn=lambda: True, suspended_fn=lambda: menu_open[0]
+    )
+    c.refresh_now()
+    probe.result = None  # the focused element is now the menu: nothing can be read
+    menu_open[0] = True
+    assert c.refresh_now() == {issue.issue_id: ((100, 100, 90, 18),)}
+    assert overlay.hidden == 0
 
 
 def test_the_pill_below_anchors_on_the_last_line(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -366,3 +416,54 @@ def test_the_pill_below_anchors_on_the_last_line(monkeypatch: pytest.MonkeyPatch
     TypenDaemon._show_issue_pill(stub, issue, rects, "above")
     assert shown[0]["anchor"] == (10, 130, 30, 18) and shown[0]["prefer_below"] and not shown[0]["prefer_above"]
     assert shown[1]["anchor"] == (200, 100, 40, 18) and shown[1]["prefer_above"] and not shown[1]["prefer_below"]
+
+
+# ------------------------------------------------------------------ fewer false alarms
+
+
+def test_style_rewrites_are_not_underlined() -> None:
+    from typen.input.issues import diff_clause_issues
+
+    assert diff_clause_issues("the big dog ran home", "the large dog ran home") == []
+    assert diff_clause_issues("it was very good", "it was really good") == []
+    assert diff_clause_issues("we went to the shop", "we went to a lovely shop") == []
+    swapped = diff_clause_issues("they are going to there house", "they are going to their house")
+    assert [(w, s) for w, s, _k, _b in swapped] == [("there", "their")]
+    assert diff_clause_issues("I going home", "I am going home")[0][2] == "omission"
+    assert diff_clause_issues("he go home", "he goes home")[0][1] == "goes"
+
+
+@pytest.mark.parametrize(
+    ("word", "suggestion", "distance", "ok"),
+    [("cafe", "car", 2, False), ("bruh", "brush", 1, True), ("teh", "the", 1, True), ("recieve", "receive", 1, True),
+     ("zzword", "azword", 1, False), ("inni", "in it", 1, False), ("alot", "a lot", 1, False)],
+)
+def test_only_slips_of_the_keys_are_underlined(word: str, suggestion: str, distance: int, ok: bool) -> None:
+    from typen.input.issues import _plausible_typo
+
+    assert _plausible_typo(word, suggestion, distance) is ok
+
+
+def test_words_the_lexicon_lacks_are_left_alone() -> None:
+    from typen.core.heuristics import ACCEPTED_WORDS
+
+    assert {"cafe", "uber", "llms", "aws"} <= set(ACCEPTED_WORDS)
+
+
+def test_typing_valid_words_the_lexicon_lacks_changes_nothing() -> None:
+    from tests.test_core_standard import _type_string
+
+    from typen.core.engine import TypenEngine
+    from typen.input.session_state import InputSessionManager
+    from typen.intelligence.adaptive_lm import AdaptivePersonalLM
+    from typen.intelligence.resource_manager import DEFAULT_BUNDLED_DIR, ResourceManager
+
+    manager = ResourceManager(bundled_dir=DEFAULT_BUNDLED_DIR)
+    try:
+        for word, shown in [("cafe", "cafe"), ("uber", "uber"), ("bruh", "bruh"), ("innit", "innit"), ("llms", "LLMs"), ("frontend", "frontend")]:
+            session = InputSessionManager(engine=TypenEngine(manager), adaptive_lm=AdaptivePersonalLM())
+            out = _type_string(session, f"we talked about {word} and then went home. ")
+            assert out == f"We talked about {shown} and then went home. ", (word, out)
+            assert len(session.issues) == 0, word
+    finally:
+        manager.close()

@@ -5,7 +5,7 @@ Focus/Password Inspection, and Atomic Text Injection.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 from typing import Protocol
 
@@ -46,6 +46,9 @@ class FocusContext:
     # Window titles change while you type (Notepad's '*', browser tab titles,
     # unread counters), so they must never count as a focus change.
     control_id: str = ""
+    # True while the focus is inside a context menu or popup the app opened on top of the field
+    # (right-click menu). The field keeps its typing session: this never counts as a focus change.
+    is_transient_popup: bool = field(default=False, compare=False)
 
     @property
     def focus_key(self) -> tuple[str, str, bool, bool, bool]:

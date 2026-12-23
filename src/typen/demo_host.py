@@ -62,6 +62,7 @@ ROUTES: frozenset[str] = frozenset(
         "dictionary/add",
         "dictionary/delete",
         "dictionary/dismiss",
+        "issue/ignore",
     }
 )
 
@@ -283,6 +284,12 @@ class EngineHost:
             "sentence_state": session.capitaliser.state.value,
             "active_undo": undo,
             "prediction": pred_dict,
+            # Words Typen is unsure about: the page underlines them and offers the suggestion on
+            # right-click, as the desktop app does.
+            "issues": [
+                {"id": i.issue_id, "word": i.word, "suggestion": i.suggestion, "kind": i.kind, "before": i.before_word}
+                for i in session.issues.items()
+            ],
             "word_count": self.word_count,
             "session_new": session_new,
         }
@@ -338,8 +345,15 @@ class EngineHost:
                         store.dismiss_suggested_word(word)
                 return 200, _dictionary(store)
 
+            if route == "issue/ignore":
+                raw_id = payload.get("id")
+                if isinstance(raw_id, int) and not isinstance(raw_id, bool):
+                    sess.issues.dismiss(raw_id)
+                return 200, self.telemetry(sess, session_new=created)
+
             if route == "reset":
                 sess.reset_all_state()
+                sess.issues.clear()
                 return 200, self.telemetry(sess, session_new=created)
 
             if route == "caret":
