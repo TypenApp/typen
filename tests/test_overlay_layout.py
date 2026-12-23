@@ -2,7 +2,15 @@
 
 from __future__ import annotations
 
-from typen.adapters.overlay_layout import ELLIPSIS, fit_text, pill_max_width_px, place_pill
+from typen.adapters.overlay_layout import (
+    ELLIPSIS,
+    fit_text,
+    pill_max_width_px,
+    place_pill,
+    rects_agree,
+    resolve_reanchor,
+)
+from typen.adapters.windows.caret_probe import caret_inside_window, space_advance_px
 from typen.input.session_state import rewrite_change_text
 
 WORK = (0, 0, 1920, 1040)  # monitor work area (taskbar excluded)
@@ -79,3 +87,32 @@ def test_rewrite_pill_shows_only_the_change() -> None:
     assert rewrite_change_text(["are"], ["is"]) == "are \u2192 is"
     assert rewrite_change_text(["are", "going"], ["is", "going"]) == "are \u2192 is"
     assert rewrite_change_text(["teh", "dog"], ["the", "cat"]) == "teh dog \u2192 the cat"
+
+
+def test_reanchor_keeps_moves_or_falls_back_to_the_pill() -> None:
+    first = (400, 300, 1, 20)
+    assert rects_agree(first, (401, 301, 1, 20))
+    assert not rects_agree(first, None)
+    # The caret is where we drew it: nothing to do (and no third read).
+    assert resolve_reanchor(first, (400, 300, 1, 20), lambda: 1 / 0) == ("keep", first)  # type: ignore[arg-type,return-value]
+    # The app reported it late; two reads agree on the new place: move there.
+    moved = (460, 300, 1, 20)
+    assert resolve_reanchor(first, moved, lambda: (461, 300, 1, 20)) == ("move", moved)
+    # Readings keep disagreeing: the ghost cannot be trusted, use the pill.
+    assert resolve_reanchor(first, moved, lambda: (700, 340, 1, 20))[0] == "pill"
+    assert resolve_reanchor(first, moved, lambda: None)[0] == "pill"
+    # No second reading at all: keep what is drawn.
+    assert resolve_reanchor(first, None, lambda: None) == ("keep", first)
+
+
+def test_win32_caret_must_lie_in_the_focused_window() -> None:
+    window = (100, 100, 900, 700)
+    assert caret_inside_window((400, 300), window)
+    assert not caret_inside_window((1500, 300), window)  # another window or monitor
+    assert not caret_inside_window((0, 0), window)  # the stale origin caret
+    assert caret_inside_window((5, 5), None)  # unknown window: nothing to contradict
+
+
+def test_space_width_is_measured_not_guessed() -> None:
+    narrow, wide = space_advance_px(16, 96), space_advance_px(40, 96)
+    assert 2 <= narrow < wide

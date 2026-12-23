@@ -125,6 +125,33 @@ def _window_rect(hwnd: int) -> tuple[int, int, int, int] | None:
     return None
 
 
+def caret_inside_window(
+    point: tuple[int, int], window_rect: tuple[int, int, int, int] | None, slack: int = 8
+) -> bool:
+    """A caret position is believable only if it lies inside the focused window (when known)."""
+    if window_rect is None:
+        return True
+    left, top, right, bottom = window_rect
+    x, y = point
+    return left - slack <= x <= right + slack and top - slack <= y <= bottom + slack
+
+
+def space_advance_px(line_height: int, dpi: int = 96) -> int:
+    """Width of a space in the overlay font for a caret of `line_height` (not a fixed guess)."""
+    fallback = max(3, int(round(0.28 * max(12, line_height) * 0.76)))
+    try:
+        from PIL import Image, ImageDraw
+
+        from typen.adapters.windows.inline_ghost_overlay import _load_ui_font, resolve_overlay_font_px
+
+        font_px = resolve_overlay_font_px(line_height, dpi, exact_caret=True)
+        draw = ImageDraw.Draw(Image.new("RGBA", (4, 4)))
+        width = int(round(draw.textlength(" ", font=_load_ui_font(font_px))))
+        return width if 2 <= width <= font_px else fallback
+    except Exception:
+        return fallback
+
+
 def validate_word_caret_rect(
     rect: tuple[int, int, int, int] | None,
     window_rect: tuple[int, int, int, int] | None,
@@ -318,6 +345,17 @@ class WindowsCaretProbe:
             uia_rect, src = None, "exc"
         return uia_rect, dpi, src
 
+    @staticmethod
+    def _range_is_collapsed(text_range: Any) -> bool:
+        try:
+            return int(
+                text_range.CompareEndpoints(
+                    TextPatternRangeEndpoint_Start, text_range, TextPatternRangeEndpoint_End
+                )
+            ) == 0
+        except Exception:
+            return False
+
     def read_field_rect(self) -> tuple[int, int, int, int] | None:
         """
         `(x, y, w, h)` of the focused text field on screen, or None. Background thread only.
@@ -357,7 +395,6 @@ class WindowsCaretProbe:
         mod = self._uia_mod
 
         # 1. TextPattern2 caret range
-        space_adv = int(round(4.5 * max(1.0, dpi / 96.0)))
         try:
             pat2 = element.GetCurrentPattern(UIA_TextPattern2Id)
             if pat2 is not None:
@@ -365,7 +402,7 @@ class WindowsCaretProbe:
                 is_active = ctypes.c_int(0)
                 caret = text2.GetCaretRange(ctypes.byref(is_active))
                 if caret is not None:
-                    r = self._extract_uia_range_rect(caret)
+                    r = self._extract_uia_range_rect(caret, collapsed=True)
                     if r is not None:
                         return r, "uia-tp2"
                     caret.MoveEndpointByUnit(
@@ -379,7 +416,7 @@ class WindowsCaretProbe:
                     )
                     r2 = self._extract_uia_range_rect(caret)
                     if r2 is not None:
-                        return (r2[0] + space_adv, r2[1], r2[2], r2[3]), "uia-tp2-space"
+                        return (r2[0] + space_advance_px(r2[3], dpi), r2[1], r2[2], r2[3]), "uia-tp2-space"
         except Exception:
             pass
 
@@ -392,7 +429,7 @@ class WindowsCaretProbe:
                 if sel is not None and int(sel.Length) > 0:
                     rng = sel.GetElement(0)
                     if rng is not None:
-                        r = self._extract_uia_range_rect(rng)
+                        r = self._extract_uia_range_rect(rng, collapsed=self._range_is_collapsed(rng))
                         if r is not None:
                             return r, "uia-tp1-sel"
                         rng_clone = rng.Clone()
@@ -407,7 +444,7 @@ class WindowsCaretProbe:
                         )
                         r2 = self._extract_uia_range_rect(rng_clone)
                         if r2 is not None:
-                            return (r2[0] + space_adv, r2[1], r2[2], r2[3]), "uia-tp1-space"
+                            return (r2[0] + space_advance_px(r2[3], dpi), r2[1], r2[2], r2[3]), "uia-tp1-space"
         except Exception:
             pass
 
@@ -462,15 +499,19 @@ class WindowsCaretProbe:
         gti.cbSize = ctypes.sizeof(w32.GUITHREADINFO)
         if not user32.GetGUIThreadInfo(tid, ctypes.byref(gti)):
             return None, dpi
-        target_hwnd = gti.hwndCaret or gti.hwndFocus
         # Word paints its own caret; the Win32 caret rectangle it leaves behind is stale or
         # sits at the window's bottom-left. Never trust it there (see `_read_word_anchor`).
         if is_word_window_class(_window_class(user32, gti.hwndFocus) or _window_class(user32, hwnd)):
             return None, dpi
         rc = gti.rcCaret
-        if target_hwnd and (rc.right > rc.left or rc.bottom > rc.top):
+        # Only a caret that the focused thread really owns is believed: `hwndCaret` is zero when
+        # no caret exists (rcCaret is then stale), and a caret outside the foreground window
+        # belongs to something else (an IME bar, a hidden control).
+        if gti.hwndCaret and (rc.right > rc.left or rc.bottom > rc.top):
             pt = wt.POINT(rc.right, rc.top)
-            if user32.ClientToScreen(target_hwnd, ctypes.byref(pt)):
+            if user32.ClientToScreen(gti.hwndCaret, ctypes.byref(pt)):
+                if not caret_inside_window((int(pt.x), int(pt.y)), _window_rect(int(hwnd))):
+                    return None, dpi
                 w = max(1, int(rc.right - rc.left))
                 h = max(14, int(rc.bottom - rc.top))
                 return (int(pt.x), int(pt.y), w, h), dpi
@@ -836,7 +877,12 @@ class WindowsCaretProbe:
             return None
 
     @staticmethod
-    def _extract_uia_range_rect(text_range: Any) -> tuple[int, int, int, int] | None:
+    def _extract_uia_range_rect(text_range: Any, *, collapsed: bool = False) -> tuple[int, int, int, int] | None:
+        """
+        Screen rect `(x, y, 1, h)` for a UIA range. For a collapsed (caret) range x is the LEFT edge
+        of its rectangle (some providers report the whole next character); for a range that covers
+        text it is the RIGHT edge, i.e. where the text ends.
+        """
         try:
             rects = text_range.GetBoundingRectangles()
             if rects and len(rects) >= 4:
@@ -847,7 +893,7 @@ class WindowsCaretProbe:
                 width = max(1, int(round(float(rects[base + 2]))))
                 height = max(14, int(round(float(rects[base + 3]))))
                 if height > 0 and (left != 0 or top != 0):
-                    return (left + width, top, 1, height)
+                    return ((left if collapsed else left + width), top, 1, height)
         except Exception:
             pass
         return None

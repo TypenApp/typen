@@ -125,3 +125,30 @@ def place_pill(
         y = cy - pill_h - gap
     y = max(work[1] + SCREEN_MARGIN, min(y, work[1] + work[3] - pill_h - SCREEN_MARGIN))
     return PillPlacement(x, y, "clamped")
+
+
+ANCHOR_TOLERANCE_PX: Final[int] = 2
+
+
+def rects_agree(a: Rect | None, b: Rect | None, tolerance: int = ANCHOR_TOLERANCE_PX) -> bool:
+    """True when two caret rectangles are the same place (within `tolerance` pixels)."""
+    if a is None or b is None:
+        return False
+    return abs(a[0] - b[0]) <= tolerance and abs(a[1] - b[1]) <= tolerance
+
+
+def resolve_reanchor(
+    first: Rect, second: Rect | None, read_again: Callable[[], Rect | None]
+) -> tuple[str, Rect | None]:
+    """
+    Decide what to do after re-reading the caret shortly after drawing at `first`.
+
+    "keep" - the caret is where we drew; "move" - it settled somewhere else, redraw there;
+    "pill" - the readings still disagree, so an inline ghost cannot be trusted: use the pill.
+    """
+    if second is None or rects_agree(first, second):
+        return "keep", first
+    third = read_again()
+    if rects_agree(second, third):
+        return "move", second
+    return "pill", second
