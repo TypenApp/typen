@@ -52,6 +52,10 @@ UIA_ValuePatternId: Final[int] = 10002
 UIA_LegacyIAccessiblePatternId: Final[int] = 10018
 UIA_ControlTypePropertyId: Final[int] = 30003
 UIA_IsPasswordPropertyId: Final[int] = 30019
+UIA_HasKeyboardFocusPropertyId: Final[int] = 30008
+UIA_IsTextPatternAvailablePropertyId: Final[int] = 30040
+UIA_IsValuePatternAvailablePropertyId: Final[int] = 30043
+TreeScope_Descendants: Final[int] = 4
 UIA_EditControlTypeId: Final[int] = 50004
 UIA_DocumentControlTypeId: Final[int] = 50030
 ROLE_SYSTEM_TEXT: Final[int] = 0x2A
@@ -334,6 +338,76 @@ class WindowsCaretProbe:
                 log.info("UI Automation caret probe unavailable: %r", exc)
                 return None
 
+    def _focused_element(self, uia: Any) -> Any:
+        """
+        The element that really has keyboard focus. Apps that host web content in a WinUI / XAML
+        shell (WhatsApp, the new Outlook and Teams, many Store apps) report their host pane as
+        focused; the text field is a descendant of it. Without this the caret is never found and
+        the suggestion pill is never shown there.
+        """
+        element = uia.GetFocusedElement()
+        if element is None or self._is_text_element(element):
+            return element
+        try:
+            host_id = tuple(element.GetRuntimeId() or ())
+        except Exception:
+            host_id = ()
+        cache: dict[tuple[int, ...], Any] = getattr(self._tls, "inner_focus", {})
+        cached = cache.get(host_id) if host_id else None
+        if cached is not None:
+            try:
+                if bool(cached.CurrentHasKeyboardFocus):
+                    return cached
+            except Exception:
+                pass
+        try:
+            cond = uia.CreateAndCondition(
+                uia.CreatePropertyCondition(UIA_HasKeyboardFocusPropertyId, True),
+                uia.CreateOrCondition(
+                    uia.CreatePropertyCondition(UIA_IsTextPatternAvailablePropertyId, True),
+                    uia.CreatePropertyCondition(UIA_IsValuePatternAvailablePropertyId, True),
+                ),
+            )
+            inner = element.FindFirst(TreeScope_Descendants, cond)
+        except Exception:
+            inner = None
+        if inner is None:
+            return element
+        if host_id:
+            self._tls.inner_focus = {host_id: inner}
+        return inner
+
+    def _clip_to_field(self, text_range: Any, element: Any) -> None:
+        """
+        Keep a range walked back from the caret inside the field. In a browser a text range can
+        walk past the start of a message box into the page around it (a chat's history), which
+        must never be read as what the user typed.
+        """
+        mod = self._uia_mod
+        try:
+            pattern = element.GetCurrentPattern(UIA_TextPatternId)
+            if pattern is None:
+                return
+            field = pattern.QueryInterface(mod.IUIAutomationTextPattern).DocumentRange
+            if field is None:
+                return
+            if int(
+                text_range.CompareEndpoints(TextPatternRangeEndpoint_Start, field, TextPatternRangeEndpoint_Start)
+            ) < 0:
+                text_range.MoveEndpointByRange(TextPatternRangeEndpoint_Start, field, TextPatternRangeEndpoint_Start)
+        except Exception:
+            return
+
+    @staticmethod
+    def _is_text_element(element: Any) -> bool:
+        """Does the element itself expose text (TextPattern / ValuePattern)?"""
+        try:
+            return bool(element.GetCurrentPropertyValue(UIA_IsTextPatternAvailablePropertyId)) or bool(
+                element.GetCurrentPropertyValue(UIA_IsValuePatternAvailablePropertyId)
+            )
+        except Exception:
+            return True
+
     def _init_com(self, comtypes_mod: Any) -> None:
         tid = threading.get_ident()
         if tid in self._com_threads:
@@ -431,7 +505,7 @@ class WindowsCaretProbe:
                 import comtypes  # type: ignore[import-not-found]
 
                 self._init_com(comtypes)
-                element = uia.GetFocusedElement()
+                element = self._focused_element(uia)
                 if element is not None:
                     rc = element.CurrentBoundingRectangle
                     w = int(rc.right) - int(rc.left)
@@ -475,7 +549,7 @@ class WindowsCaretProbe:
         import comtypes  # type: ignore[import-not-found]
 
         self._init_com(comtypes)
-        element = uia.GetFocusedElement()
+        element = self._focused_element(uia)
         if element is None:
             return None
         try:
@@ -488,6 +562,7 @@ class WindowsCaretProbe:
             return None  # a selection or an unknown caret: no exact positions
         walk = caret.Clone()
         walk.MoveEndpointByUnit(TextPatternRangeEndpoint_Start, TextUnit_Character, -max_chars)
+        self._clip_to_field(walk, element)
         raw = str(walk.GetText(max_chars) or "")
         field_rect: tuple[int, int, int, int] | None = None
         try:
@@ -567,7 +642,7 @@ class WindowsCaretProbe:
             import comtypes  # type: ignore[import-not-found]
 
             self._init_com(comtypes)
-            element = uia.GetFocusedElement()
+            element = self._focused_element(uia)
             if element is None:
                 return None
             caret = self._collapsed_caret_range(element)
@@ -575,6 +650,7 @@ class WindowsCaretProbe:
                 return None
             walk = caret.Clone()
             walk.MoveEndpointByUnit(TextPatternRangeEndpoint_Start, TextUnit_Character, -ISSUE_READ_CHARS)
+            self._clip_to_field(walk, element)
             raw = str(walk.GetText(ISSUE_READ_CHARS) or "")
             found = self._issue_word_range(caret, raw, issue)
             if found is None:
@@ -618,7 +694,7 @@ class WindowsCaretProbe:
         import comtypes  # type: ignore[import-not-found]
 
         self._init_com(comtypes)
-        element = uia.GetFocusedElement()
+        element = self._focused_element(uia)
         if element is None:
             return None, "no-elem"
         mod = self._uia_mod
@@ -803,7 +879,7 @@ class WindowsCaretProbe:
                 import comtypes  # type: ignore[import-not-found]
 
                 self._init_com(comtypes)
-                element = uia.GetFocusedElement()
+                element = self._focused_element(uia)
                 if element is not None:
                     candidates.extend(self._word_uia_candidates(element))
         except Exception:
@@ -918,7 +994,7 @@ class WindowsCaretProbe:
         import comtypes  # type: ignore[import-not-found]
 
         self._init_com(comtypes)
-        element = uia.GetFocusedElement()
+        element = self._focused_element(uia)
         if element is None:
             return None
         try:
@@ -943,6 +1019,7 @@ class WindowsCaretProbe:
                     caret.MoveEndpointByUnit(
                         TextPatternRangeEndpoint_Start, TextUnit_Character, -self._n
                     )
+                    self._clip_to_field(caret, element)
                     before = str(caret.GetText(self._n) or "")
                     if caret_rect is None:
                         caret_rect = self._extract_uia_range_rect(caret)
@@ -986,6 +1063,7 @@ class WindowsCaretProbe:
                         walk.MoveEndpointByUnit(
                             TextPatternRangeEndpoint_Start, TextUnit_Character, -self._n
                         )
+                        self._clip_to_field(walk, element)
                         before_sel = normalise_document_text(str(walk.GetText(self._n) or ""))
                         is_empty, sel_known = classify_caret_read(before_sel, "" if is_empty else "x")
                         if c_rect is None:
@@ -1169,7 +1247,7 @@ class WindowsCaretProbe:
         import comtypes  # type: ignore[import-not-found]
 
         self._init_com(comtypes)
-        element = uia.GetFocusedElement()
+        element = self._focused_element(uia)
         if element is None:
             return None
         try:

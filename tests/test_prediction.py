@@ -297,3 +297,25 @@ def test_a_habit_is_not_stretched_with_general_words(bundle: ResourceBundle) -> 
         lm.record_word_sequence("soon", prev1_lower="talk")
     pred = lm.predict_next_word("talk", bundle=bundle)
     assert pred is not None and pred.display_text == "soon"
+
+
+
+def test_a_capital_learned_at_a_sentence_start_is_not_offered_mid_sentence(bundle: ResourceBundle) -> None:
+    lm = AdaptivePersonalLM()
+    lm.load_persisted(
+        [("there's", "There's", 5, 0.0), ("lagos", "Lagos", 4, 0.0)],
+        [("", "if", "there's", 4, 0.0), ("", "in", "lagos", 4, 0.0)],
+    )
+    pred = lm.predict_next_word("if", bundle=bundle)
+    assert pred is not None and pred.display_text == "there's"
+    pred = lm.predict_next_word("in", bundle=bundle)
+    assert pred is not None and pred.display_text == "Lagos"
+    pred = lm.predict_suffix("ther", bundle)
+    assert pred is not None and pred.full_word == "there's"
+
+
+def test_a_lowercase_use_replaces_a_learned_sentence_start_capital() -> None:
+    lm = AdaptivePersonalLM()
+    lm.record_word_sequence("There's")
+    lm.record_word_sequence("there's")
+    assert lm._unigrams["there's"][1] == "there's"
