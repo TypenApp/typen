@@ -103,6 +103,27 @@ class Win32UnicodeInjector:
 
         return events
 
+    @staticmethod
+    def build_copy_structs() -> list[Any]:
+        """Ctrl+C as four tagged key events (the keyboard hook ignores them)."""
+        vk_control, vk_c = 0x11, 0x43
+
+        def _key(vk: int, flags: int) -> Any:
+            inp = INPUT(type=INPUT_KEYBOARD)
+            inp.union.ki = KEYBDINPUT(wVk=vk, wScan=0, dwFlags=flags, time=0, dwExtraInfo=TYPEN_EXTRA_INFO_TAG)
+            return inp
+
+        return [_key(vk_control, 0), _key(vk_c, 0), _key(vk_c, KEYEVENTF_KEYUP), _key(vk_control, KEYEVENTF_KEYUP)]
+
+    def send_copy(self) -> None:
+        """Press Ctrl+C in the focused window (used to read a selection the app does not expose)."""
+        self.history.append((0, "<copy>"))
+        if self._dry_run or sys.platform != "win32":
+            return
+        events = self.build_copy_structs()
+        array_type = INPUT * len(events)
+        w32.user32.SendInput(len(events), array_type(*events), ctypes.sizeof(INPUT))
+
     def execute_replacement(self, backspaces: int, text_to_inject: str) -> None:
         """Atomically send the backspace + Unicode sequence to the active Windows control."""
         self.history.append((backspaces, text_to_inject))

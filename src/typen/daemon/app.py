@@ -62,6 +62,7 @@ from typen.productivity.app_profiles import ApplicationProfileManager
 from typen.productivity.local_insights import LocalInsightsStore
 from typen.productivity.snippet_engine import SnippetEngine
 from typen.speech.capture import capture_text_for_speech, clipboard_text
+from typen.speech.copy_capture import make_copy_capture
 from typen.speech.manager import SpeechManager, SpeechSettings
 from typen.updates.application_updater import ApplicationUpdater
 from typen.updates.coordinator import AppUpdateCoordinator
@@ -306,6 +307,7 @@ class TypenDaemon:
         )
 
         # 11b. Read aloud (Kokoro neural voice, or the OS voice as a fallback).
+        self._copy_capture: Callable[[int], str | None] | None = None
         self.speech = SpeechManager(
             self._data_dir / "models",
             settings=self._speech_settings,
@@ -1127,10 +1129,21 @@ class TypenDaemon:
             region=region,
         )
 
-    def _capture_text_for_speech(self) -> str | None:
+    def _capture_text_for_speech(self, *, allow_copy: bool = True) -> str | None:
         if self._dry_run_hooks:
             return None
-        return capture_text_for_speech(caret_probe=self.caret_probe, focus_inspector=self.focus_inspector)
+        copier = None
+        if allow_copy:
+            # Copying (Ctrl/Cmd+C) is how selected text on web pages and in PDFs is reached,
+            # but Ctrl+C interrupts a terminal and must never touch a password field.
+            if self._copy_capture is None:
+                self._copy_capture = make_copy_capture()
+            focus = self.focus_monitor.last_focus
+            if focus is not None and not (focus.is_terminal_or_code or focus.is_password_or_secure):
+                copier = self._copy_capture
+        return capture_text_for_speech(
+            caret_probe=self.caret_probe, focus_inspector=self.focus_inspector, copy_selection=copier
+        )
 
     def read_aloud(self) -> str:
         """Hotkey / tray: read the selection (or the whole field) aloud, or stop if already reading."""
@@ -1152,7 +1165,7 @@ class TypenDaemon:
             self.speech.stop()
             return "stopped"
         time.sleep(0.3)
-        text = self._capture_text_for_speech() or clipboard_text()
+        text = self._capture_text_for_speech(allow_copy=False) or clipboard_text()
         if self.speech.speak(text or ""):
             return "speaking"
         self._notify("Nothing to read", "Copy or select some text first, then choose Read aloud again.")

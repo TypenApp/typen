@@ -43,7 +43,7 @@ Page {
 
         SectionTitle {
             title: "Read aloud"
-            description: "Select text in any app and press the shortcut to hear it; with nothing selected Typen reads the whole field. Press it again, or Esc, to stop. Everything is spoken on this computer."
+            description: "Select text in any app and press the shortcut to hear it; with nothing selected Typen reads the whole field. Press it again, or Esc, to stop. Everything is spoken on this computer. Where an app does not share its selection (web pages, PDFs), Typen briefly copies it and puts your clipboard back; clipboard history (Win+V) may still record the copy, and apps that block copying cannot be read."
         }
 
         RowLayout {
