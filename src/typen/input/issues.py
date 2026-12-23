@@ -13,9 +13,10 @@ from __future__ import annotations
 import difflib
 import re
 import threading
+import time
 from collections import OrderedDict
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Final, Literal
 
 from typen.core.models import CorrectionDecision, CorrectionReason
@@ -31,6 +32,7 @@ FLAGGABLE_REASONS: Final[frozenset[CorrectionReason]] = frozenset(
 )
 # A candidate further away than this is a guess, not a suggestion.
 MAX_FLAG_EDIT_DISTANCE: Final[int] = 2
+NEW_ISSUE_GRACE_S: Final[float] = 1.5
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,6 +45,7 @@ class FlaggedIssue:
     kind: IssueKind
     before_word: str  # the word typed just before it (lower case), to tell repeats apart
     confidence: float = 0.0
+    created_at: float = field(default_factory=time.monotonic, compare=False)
 
     @property
     def key(self) -> tuple[str, str]:
@@ -162,10 +165,16 @@ class IssueBook:
         with self._lock:
             self._dismissed.update(w.lower() for w in words)
 
-    def retain_matching(self, text_before: str) -> list[FlaggedIssue]:
-        """Drop issues whose word is no longer in the text; return the survivors."""
+    def retain_matching(self, text_before: str, grace_s: float = NEW_ISSUE_GRACE_S) -> list[FlaggedIssue]:
+        """
+        Drop issues whose word is no longer in the text; return the survivors. A word flagged
+        a moment ago may not have reached the app's text yet, so new issues get a grace period.
+        """
+        now = time.monotonic()
         with self._lock:
             for key, issue in list(self._issues.items()):
+                if now - issue.created_at < grace_s:
+                    continue
                 if locate_issue(text_before, issue) is None:
                     del self._issues[key]
             return list(self._issues.values())

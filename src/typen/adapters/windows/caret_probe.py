@@ -30,12 +30,19 @@ import logging
 import sys
 import threading
 import time
+from collections.abc import Sequence
+from dataclasses import dataclass
 from typing import Any, Final
+
+from typen.adapters.underline_render import usable_rects
+from typen.input.issues import FlaggedIssue, locate_issue
 
 log = logging.getLogger(__name__)
 
 DEFAULT_CONTEXT_CHARS: Final[int] = 256
 PROBE_BUDGET_S: Final[float] = 0.25
+# Characters before the caret searched for flagged words.
+ISSUE_READ_CHARS: Final[int] = 800
 # How long a UIA read waits for another UIA read in flight before giving up on this attempt.
 UIA_GATE_WAIT_S: Final[float] = 0.3
 
@@ -178,6 +185,16 @@ def validate_word_caret_rect(
         if not (left - slack <= x <= right + slack and top - slack <= y <= bottom + slack):
             return False
     return True
+
+
+@dataclass(frozen=True)
+class IssueGeometry:
+    """Where the flagged words are on screen right now."""
+
+    text_before: str
+    rects: dict[int, tuple[tuple[int, int, int, int], ...]]  # issue id -> one rect per line
+    dpi: int = 96
+    field_rect: tuple[int, int, int, int] | None = None
 
 
 class CaretContext:
@@ -407,6 +424,171 @@ class WindowsCaretProbe:
         finally:
             self._uia_gate.release()
         return None
+
+    def read_issue_rects(
+        self, issues: Sequence[FlaggedIssue], max_chars: int = ISSUE_READ_CHARS
+    ) -> IssueGeometry | None:
+        """
+        Exact screen rects of the flagged words in the focused field, or None when the field
+        cannot report them. Each word is found by walking UI Automation text ranges back from
+        the caret, and is kept only if the range's own text is exactly that word, so an
+        underline is never drawn from a guess. Background thread only.
+        """
+        if (
+            not issues
+            or sys.platform != "win32"
+            or not self._uia_gate.acquire(timeout=UIA_GATE_WAIT_S)
+        ):
+            return None
+        try:
+            return self._read_issue_rects_locked(issues, max_chars)
+        except Exception:
+            return None
+        finally:
+            self._uia_gate.release()
+
+    def _read_issue_rects_locked(
+        self, issues: Sequence[FlaggedIssue], max_chars: int
+    ) -> IssueGeometry | None:
+        uia = self._ensure_uia()
+        if uia is None:
+            return None
+        import comtypes  # type: ignore[import-not-found]
+
+        self._init_com(comtypes)
+        element = uia.GetFocusedElement()
+        if element is None:
+            return None
+        try:
+            if bool(element.GetCurrentPropertyValue(UIA_IsPasswordPropertyId)):
+                return None
+        except Exception:
+            pass
+        caret = self._collapsed_caret_range(element)
+        if caret is None:
+            return None  # a selection or an unknown caret: no exact positions
+        walk = caret.Clone()
+        walk.MoveEndpointByUnit(TextPatternRangeEndpoint_Start, TextUnit_Character, -max_chars)
+        raw = str(walk.GetText(max_chars) or "")
+        field_rect: tuple[int, int, int, int] | None = None
+        try:
+            rc = element.CurrentBoundingRectangle
+            field_rect = (int(rc.left), int(rc.top), int(rc.right) - int(rc.left), int(rc.bottom) - int(rc.top))
+        except Exception:
+            field_rect = None
+        _, dpi = self._read_win32_caret_rect()
+        located: dict[int, tuple[tuple[int, int, int, int], ...]] = {}
+        for issue in issues:
+            found = self._issue_word_range(caret, raw, issue)
+            if found is None:
+                continue
+            rng, _after = found
+            rects = self._range_rects(rng)
+            rects = usable_rects(rects, field_rect)
+            if rects:
+                located[issue.issue_id] = tuple(rects)
+        return IssueGeometry(text_before=raw, rects=located, dpi=dpi, field_rect=field_rect)
+
+    def _collapsed_caret_range(self, element: Any) -> Any | None:
+        """The caret as a collapsed UIA text range, or None (selection, no TextPattern, unknown)."""
+        mod = self._uia_mod
+        caret = None
+        pattern = element.GetCurrentPattern(UIA_TextPattern2Id)
+        if pattern is not None:
+            try:
+                text2 = pattern.QueryInterface(mod.IUIAutomationTextPattern2)
+                caret = text2.GetCaretRange(ctypes.byref(ctypes.c_int(0)))
+            except Exception:
+                caret = None
+        if caret is None:
+            tp_pat = element.GetCurrentPattern(UIA_TextPatternId)
+            if tp_pat is None:
+                return None
+            tp = tp_pat.QueryInterface(mod.IUIAutomationTextPattern)
+            sel = tp.GetSelection()
+            if sel is None or int(sel.Length) != 1:
+                return None
+            caret = sel.GetElement(0)
+        if caret is None or not self._range_is_collapsed(caret):
+            return None
+        return caret
+
+    @staticmethod
+    def _issue_word_range(caret: Any, raw: str, issue: FlaggedIssue) -> tuple[Any, int] | None:
+        """
+        The UIA range of the flagged word, walked back from the caret, and the number of
+        characters between the word and the caret. None unless the range holds exactly the word.
+        """
+        span = locate_issue(raw, issue)
+        if span is None:
+            return None
+        word = raw[span.start : span.end]
+        rng = caret.Clone()
+        rng.MoveEndpointByUnit(
+            TextPatternRangeEndpoint_Start, TextUnit_Character, -(span.chars_after + len(word))
+        )
+        if span.chars_after:
+            rng.MoveEndpointByUnit(TextPatternRangeEndpoint_End, TextUnit_Character, -span.chars_after)
+        if str(rng.GetText(len(word) + 2) or "") != word:
+            return None
+        return rng, span.chars_after
+
+    def select_issue_range(self, issue: FlaggedIssue, max_after: int = 200) -> int | None:
+        """
+        Select exactly the flagged word in the focused field so the next typed text replaces it.
+        Returns the number of characters between the word and the caret (to put the caret back),
+        or None when the text no longer matches or the field cannot do it. Worker thread.
+        """
+        if sys.platform != "win32" or not self._uia_gate.acquire(timeout=UIA_GATE_WAIT_S):
+            return None
+        try:
+            uia = self._ensure_uia()
+            if uia is None:
+                return None
+            import comtypes  # type: ignore[import-not-found]
+
+            self._init_com(comtypes)
+            element = uia.GetFocusedElement()
+            if element is None:
+                return None
+            caret = self._collapsed_caret_range(element)
+            if caret is None:
+                return None
+            walk = caret.Clone()
+            walk.MoveEndpointByUnit(TextPatternRangeEndpoint_Start, TextUnit_Character, -ISSUE_READ_CHARS)
+            raw = str(walk.GetText(ISSUE_READ_CHARS) or "")
+            found = self._issue_word_range(caret, raw, issue)
+            if found is None:
+                return None
+            rng, chars_after = found
+            between = raw[len(raw) - chars_after :]
+            if chars_after > max_after or "\n" in between or "\r" in between:
+                return None  # too far, or a line break: putting the caret back with arrow keys is unreliable
+            rng.Select()
+            return chars_after
+        except Exception:
+            return None
+        finally:
+            self._uia_gate.release()
+
+    @staticmethod
+    def _range_rects(text_range: Any) -> list[tuple[int, int, int, int]]:
+        out: list[tuple[int, int, int, int]] = []
+        try:
+            flat = text_range.GetBoundingRectangles()
+            if flat:
+                for i in range(0, len(flat) - 3, 4):
+                    out.append(
+                        (
+                            int(round(float(flat[i]))),
+                            int(round(float(flat[i + 1]))),
+                            int(round(float(flat[i + 2]))),
+                            int(round(float(flat[i + 3]))),
+                        )
+                    )
+        except Exception:
+            return []
+        return out
 
     def _read_uia_anchor_with_fallbacks(
         self, typed_prefix: str, dpi: int = 96

@@ -81,6 +81,7 @@ Page {
         ToggleRow { key: "enable_confusion_sets"; label: "Fix sound-alike words from context"; description: "their / there / they're, its / it's, affect / effect." }
         ToggleRow { key: "enable_grammar"; label: "Light grammar"; description: "a / an before vowels, doubled words, and the like." }
         ToggleRow { key: "enable_retroactive"; label: "Look back one word"; description: "Re-check the previous word once the next one gives it context." }
+        ToggleRow { key: "show_issue_underlines"; label: "Underline doubtful words"; description: "A red wavy line under a word Typen is not sure enough to change, drawn only where its exact position is known. Right-click the word to see the suggestion: Tab fixes it, Delete ignores it, Esc closes it. Typen never reacts to hovering." }
     }
 
     Card {

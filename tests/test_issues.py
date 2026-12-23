@@ -139,8 +139,8 @@ def test_book_is_bounded_and_deduplicated() -> None:
 def test_issues_are_retired_when_the_text_changes() -> None:
     book = IssueBook()
     book.add("skateboardingly", "skateboarding", "spelling", "the")
-    assert len(book.retain_matching("we saw the skateboardingly plan ")) == 1
-    assert book.retain_matching("we saw the skateboarding plan ") == []
+    assert len(book.retain_matching("we saw the skateboardingly plan ", grace_s=0)) == 1
+    assert book.retain_matching("we saw the skateboarding plan ", grace_s=0) == []
 
 
 def test_locate_picks_the_most_recent_matching_occurrence() -> None:
@@ -183,3 +183,9 @@ def test_session_flags_clause_findings(session: InputSessionManager) -> None:
     _type_string(session, "the results is clear ")
     assert session.flag_clause_issues("the results is clear", "the results are clear") == 1
     assert [(i.word, i.suggestion, i.kind) for i in session.issues.items()] == [("is", "are", "grammar")]
+
+
+def test_new_issues_survive_until_the_app_text_catches_up() -> None:
+    book = IssueBook()
+    book.add("skateboardingly", "skateboarding", "spelling", "the")
+    assert len(book.retain_matching("we saw the plan ")) == 1  # flagged a moment ago: kept

@@ -72,6 +72,7 @@ def place_pill(
     dpi: int = 96,
     offset_x: int = 0,
     prefer_below: bool = False,
+    prefer_above: bool = False,
 ) -> PillPlacement:
     """
     Choose a spot for the pill that is fully on the caret's monitor (`work`) and does not cover
@@ -106,7 +107,9 @@ def place_pill(
         return clamp_x(cx + offset_x), cy - pill_h - gap
 
     candidates: list[tuple[str, tuple[int, int] | None]]
-    if prefer_below:
+    if prefer_above:  # a flagged word: the app's own context menu opens underneath it
+        candidates = [("above", above()), ("below", below()), ("right", right()), ("left-of-field", left_of_field())]
+    elif prefer_below:
         candidates = [("below", below()), ("above", above()), ("right", right()), ("left-of-field", left_of_field())]
     else:
         candidates = [("right", right()), ("left-of-field", left_of_field()), ("below", below()), ("above", above())]
