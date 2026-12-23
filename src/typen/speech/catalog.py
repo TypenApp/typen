@@ -66,16 +66,27 @@ class VoiceFile:
         return f"{VOICES_BASE_URL}/{self.voice_id}.bin"
 
 
-# The top-graded voices in Kokoro's own ratings: one female and one male per accent. They are
-# downloaded together with the model; every other English voice is an optional download.
+# One female and one male voice per accent: Sarah and Puck (American), Isabella and Daniel
+# (British). They are downloaded together with the model; every other English voice is an
+# optional download.
 STARTER_VOICES: Final[tuple[VoiceFile, ...]] = (
-    VoiceFile("af_heart", "d583ccff3cdca2f7fae535cb998ac07e9fcb90f09737b9a41fa2734ec44a8f0b"),
-    VoiceFile("am_michael", "1d1f21dd8da39c30705cd4c75d039d265e9bc4a2a93ed09bc9e1b1225eb95ba1"),
-    VoiceFile("bf_emma", "669fe0647f9dd04fcab92f1439a40eeb4c8b4ab1f82e4996fe3d918ce4a63b73"),
-    VoiceFile("bm_george", "c4b235a4c1f2cd3b939fed08b899ce9385638b763f7b73a59616c4fc9bd6c9bc"),
+    VoiceFile("af_sarah", "4409fbc125afabacc615d94db5398d847006a737b0247d6892b7a9a0007a2f0a"),
+    VoiceFile("am_puck", "fcf73c989033e9233e0b98713eca600c8c74dcc1614b37009d5450ff4a2274a0"),
+    VoiceFile("bf_isabella", "3754352c4aaa46d17f27654ab7518d65b62ad6163a0f55a5f4330c2da2c4e94f"),
+    VoiceFile("bm_daniel", "6b3194bbceffb746733cbc22c8f593dd44e401a71d53895a2dca891bc595a1e8"),
 )
 STARTER_IDS: Final[frozenset[str]] = frozenset(v.voice_id for v in STARTER_VOICES)
 STARTER_BY_ID: Final[dict[str, VoiceFile]] = {v.voice_id: v for v in STARTER_VOICES}
+
+# The voices shown next to Auto until the user picks their own favourites.
+DEFAULT_FAVOURITES: Final[tuple[str, ...]] = tuple(v.voice_id for v in STARTER_VOICES)
+MAX_FAVOURITES: Final[int] = 12
+
+
+def parse_favourites(raw: str | None) -> tuple[str, ...]:
+    """'af_sarah, bm_daniel' -> ('af_sarah', 'bm_daniel'): English voice ids only, no repeats."""
+    ids = [part.strip().lower() for part in (raw or "").split(",")]
+    return tuple(dict.fromkeys(v for v in ids if is_english_voice_id(v)))[:MAX_FAVOURITES]
 
 # English regions that use British spelling and pronunciation for voice selection.
 BRITISH_REGIONS: Final[frozenset[str]] = frozenset({"GB", "UK", "AU", "NZ", "IE", "ZA", "NG", "IN"})
@@ -95,7 +106,7 @@ def lang_for_region(region: str | None) -> str:
 
 
 def default_voice_for(lang: str) -> str:
-    return "bf_emma" if lang == "en-gb" else "af_heart"
+    return "bf_isabella" if lang == "en-gb" else "af_sarah"
 
 
 def voice_lang(voice_id: str) -> str:

@@ -153,13 +153,13 @@ def test_legacy_voices_file_is_migrated_and_removed(tmp_path: Path) -> None:
     model_dir = tmp_path / "model"
     model_dir.mkdir()
     legacy = model_dir / LEGACY_VOICES_FILE
-    names = ["af_heart", "am_michael", "bf_emma", "bm_george", "af_bella", "bm_daniel"]
+    names = ["af_sarah", "am_puck", "bf_isabella", "bm_daniel", "af_bella", "bm_george"]
     with open(legacy, "wb") as handle:
         np.savez(handle, **{n: np.full(VOICE_SHAPE, float(i), dtype="float32") for i, n in enumerate(names)})
     store = VoiceStore(tmp_path / "voices")
     assert store.migrate_legacy(model_dir, also=["af_bella", "not a voice"])
-    assert store.installed_ids() == ["af_bella", "af_heart", "am_michael", "bf_emma", "bm_george"]
-    assert store.load("bm_george").flat[0] == 3.0
+    assert store.installed_ids() == ["af_bella", "af_sarah", "am_puck", "bf_isabella", "bm_daniel"]
+    assert store.load("bm_daniel").flat[0] == 3.0
     assert not legacy.exists()
     assert not store.migrate_legacy(model_dir)  # nothing left to do
 
@@ -188,7 +188,7 @@ class _NoEngine:
 def test_starter_voice_cannot_be_removed(tmp_path: Path) -> None:
     manager = SpeechManager(tmp_path, settings=lambda: SpeechSettings(), system=_NoEngine())
     with pytest.raises(VoiceError):
-        manager.remove_extra_voice("af_heart")
+        manager.remove_extra_voice("af_sarah")
 
 
 def test_removing_the_selected_voice_falls_back_to_the_region(tmp_path: Path) -> None:
@@ -251,6 +251,23 @@ def test_playback_opens_one_stream_with_a_lead_in(monkeypatch: pytest.MonkeyPatc
     assert [k for k, _ in log][-2:] == ["stop", "close"]
 
 
+def test_stream_is_kept_awake_while_the_first_sentence_synthesises(monkeypatch: pytest.MonkeyPatch) -> None:
+    log = _fake_sounddevice(monkeypatch)
+    player = SoundDevicePlayer()
+    player.begin(24_000)
+    assert [k for k, _ in log][:2] == ["open", "start"]  # opened before any audio exists
+    for _ in range(4):
+        player.idle(0.1)
+    player.play(np.ones(500, dtype="float32"), 24_000, threading.Event())
+    player.idle(0.1)  # once speech has started, no more padding
+    player.close()
+
+    writes = [v for k, v in log if k == "write"]
+    silence = [w for w in writes if not w.any()]
+    assert sum(len(w) for w in silence) == int(24_000 * SoundDevicePlayer.LEAD_IN_S)
+    assert writes[-1].any() and sum(len(w) for w in writes if w.any()) == 500
+
+
 def test_stop_aborts_the_stream(monkeypatch: pytest.MonkeyPatch) -> None:
     log = _fake_sounddevice(monkeypatch)
     player = SoundDevicePlayer()
@@ -260,3 +277,46 @@ def test_stop_aborts_the_stream(monkeypatch: pytest.MonkeyPatch) -> None:
     player.play(np.ones(100_000, dtype="float32"), 24_000, stop)
     assert "abort" in [k for k, _ in log] and "close" in [k for k, _ in log]
     assert player._stream is None
+
+
+def test_favourites_parse_to_english_voice_ids_without_repeats() -> None:
+    from typen.speech.catalog import DEFAULT_FAVOURITES, parse_favourites
+
+    assert DEFAULT_FAVOURITES == ("af_sarah", "am_puck", "bf_isabella", "bm_daniel")
+    assert parse_favourites(" af_nova, BM_Lewis,af_nova,../x,jf_alpha,") == ("af_nova", "bm_lewis")
+    assert parse_favourites("") == ()
+
+
+def test_status_lists_favourites_first_and_flags_them(tmp_path: Path) -> None:
+    settings = SpeechSettings(favourites=("bm_lewis", "af_sarah"))
+    manager = SpeechManager(tmp_path, settings=lambda: settings, system=_NoEngine())
+    status = manager.status()
+    assert status["favourites"] == ["bm_lewis", "af_sarah"]
+    rows = status["voices"]
+    assert [r["id"] for r in rows[:2]] == ["bm_lewis", "af_sarah"]
+    assert [r["id"] for r in rows if r["favourite"]] == ["bm_lewis", "af_sarah"]
+    # The starters are still listed (and still starters) when they are not favourites.
+    assert {r["id"] for r in rows if r["starter"]} == {v.voice_id for v in STARTER_VOICES}
+
+
+def test_auto_uses_sarah_and_isabella() -> None:
+    from typen.speech.catalog import default_voice_for
+
+    assert default_voice_for("en-us") == "af_sarah"
+    assert default_voice_for("en-gb") == "bf_isabella"
+
+
+def test_existing_install_fetches_the_new_starters(tmp_path: Path) -> None:
+    started: list[str] = []
+
+    class _Store:
+        def state(self, _model_id: str) -> Any:
+            return types.SimpleNamespace(state="installed", progress=1.0, error="")
+
+        def model_dir(self, _model_id: str) -> Path:
+            return tmp_path / "model"
+
+    voices = VoiceStore(tmp_path / "voices")
+    voices.install_async = lambda v: started.append(v.voice_id)  # type: ignore[method-assign]
+    SpeechManager(tmp_path, settings=lambda: SpeechSettings(), store=_Store(), voices=voices, system=_NoEngine())  # type: ignore[arg-type]
+    assert started == [v.voice_id for v in STARTER_VOICES]

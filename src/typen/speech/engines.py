@@ -37,6 +37,9 @@ from typen.speech.voices import VoiceStore
 
 log = logging.getLogger(__name__)
 
+# Kokoro-82M always synthesises at 24 kHz.
+KOKORO_SAMPLE_RATE = 24_000
+
 
 class SpeechUnavailable(RuntimeError):
     """The engine cannot run on this machine (missing runtime, model or voice)."""
@@ -69,19 +72,22 @@ class SoundDevicePlayer:
 
     One output stream stays open for a whole speaking session and every sentence is written
     into it. Opening a fresh stream per sentence made output devices swallow the first
-    100-500 ms of speech, and a short lead-in of silence lets the device wake up before the
-    first word is played. `close()` ends the session.
+    100-500 ms of speech. `begin()` opens the stream as soon as a session starts and `idle()`
+    keeps it fed with silence while the first sentence is still being synthesised, so a
+    sleeping device (Bluetooth and USB headsets especially) is awake before the first word;
+    at least `LEAD_IN_S` of silence always precedes it. `close()` ends the session.
     """
 
-    LEAD_IN_S = 0.25
+    LEAD_IN_S = 0.6
     BLOCK_FRAMES = 2048
 
     def __init__(self) -> None:
         self._stream: Any = None
         self._rate = 0
+        self._silence_s = 0.0
+        self._spoken = False
 
     def _open(self, sample_rate: int) -> Any:
-        import numpy as np  # type: ignore[import-not-found]
         import sounddevice as sd  # type: ignore[import-not-found]
 
         if self._stream is not None and self._rate != sample_rate:
@@ -89,15 +95,36 @@ class SoundDevicePlayer:
         if self._stream is None:
             stream = sd.OutputStream(samplerate=sample_rate, channels=1, dtype="float32", latency="high")
             stream.start()
-            stream.write(np.zeros((int(sample_rate * self.LEAD_IN_S), 1), dtype="float32"))
             self._stream = stream
             self._rate = sample_rate
+            self._silence_s = 0.0
+            self._spoken = False
         return self._stream
+
+    def _write_silence(self, seconds: float) -> None:
+        import numpy as np
+
+        frames = int(round(self._rate * seconds))
+        if self._stream is not None and frames > 0:
+            self._stream.write(np.zeros((frames, 1), dtype="float32"))
+            self._silence_s += seconds
+
+    def begin(self, sample_rate: int) -> None:
+        """Open the stream at the start of a session, before any audio is ready."""
+        self._open(int(sample_rate))
+
+    def idle(self, seconds: float) -> None:
+        """Feed silence while waiting for the first sentence so the device stays awake."""
+        if self._stream is not None and not self._spoken:
+            self._write_silence(seconds)
 
     def play(self, samples: Any, sample_rate: int, stop: threading.Event) -> None:
         import numpy as np
 
         stream = self._open(int(sample_rate))
+        if not self._spoken:
+            self._write_silence(max(0.0, self.LEAD_IN_S - self._silence_s))
+            self._spoken = True
         data = np.asarray(samples, dtype="float32").reshape(-1, 1)
         for start in range(0, len(data), self.BLOCK_FRAMES):
             if stop.is_set():
@@ -222,12 +249,22 @@ class KokoroEngine:
             pending.put(None)
 
         producer = threading.Thread(target=produce, name="typen-tts-synth", daemon=True)
+        begin = getattr(self._player, "begin", None)
+        idle = getattr(self._player, "idle", None)
+        if callable(begin):
+            try:
+                begin(KOKORO_SAMPLE_RATE)
+            except Exception:
+                log.debug("could not open the audio stream early", exc_info=True)
+                idle = None
         producer.start()
         try:
             while not stop.is_set():
                 try:
-                    item = pending.get(timeout=0.1)
+                    item = pending.get(timeout=0.05)
                 except queue.Empty:
+                    if callable(idle):
+                        idle(0.05)
                     if not producer.is_alive() and pending.empty():
                         break
                     continue

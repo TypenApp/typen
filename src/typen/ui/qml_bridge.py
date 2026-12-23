@@ -334,11 +334,16 @@ def bridge_class() -> type:
             except Exception:
                 return
             if versions and versions != self._versions:
-                first = not self._versions
+                before = self._versions
                 self._versions = versions
-                if not first:
+                data = {k: v for k, v in versions.items() if k != "paused"}
+                if before and data != {k: v for k, v in before.items() if k != "paused"}:
                     self._invalidate()
+                elif before and before.get("paused") != versions.get("paused"):
+                    self.refreshOverview()
             elif not versions:
+                if self._versions:
+                    self.refreshOverview()
                 self._versions = {}
 
         @Slot()  # type: ignore[misc,arg-type]

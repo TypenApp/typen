@@ -14,6 +14,27 @@ Each release is tagged `vMAJOR.MINOR.PATCH` and published on
 Releases up to 2.1.0 were published as `-beta` pre-releases; from 3.0.0 on, every release is a plain
 `MAJOR.MINOR.PATCH` version.
 
+## [3.2.0] - 2026-12-23
+
+**Favourite voices, a pill that dodges the app's menu, and fixes.**
+
+- **Favourite voices.** Under General -> Read aloud -> All voices, star any English voice to add it to the
+  Voice row; unstar it to remove it. The defaults are Sarah and Puck (American) and Isabella and Daniel
+  (British), and they are now the starter voices downloaded with Kokoro. Auto reads in Sarah, or Isabella for
+  British English. Existing installs fetch the new starter voices in the background.
+- **The suggestion pill avoids the app's right-click menu.** When you right-click an underlined word, Typen
+  looks at where the app's own menu opened: if it opened downward the pill sits above the word, if it opened
+  upward the pill sits below it, and it moves if the menu appears late. The menu itself is left untouched.
+- **The Pause / Resume button in the Settings sidebar stays current** on every page, including after pausing
+  from the tray, the hotkey or by holding Esc.
+- **"Right -> only" is gone** from Corrections -> Accept suggestion with. If you had chosen it, Typen now uses
+  "Tab or Right ->", so the Right arrow keeps working.
+- **The suggestion pill shows again.** In 3.1.0 the new underline overlay redeclared a Windows drawing call
+  that the suggestion overlay shares, so the pill and ghost text were silently never drawn.
+- **Read aloud no longer clips the first word on headsets.** The audio device is opened the moment you press
+  the shortcut and kept fed with silence while the first sentence is prepared, with at least 0.6 s of silence
+  before speech, so Bluetooth and USB headsets are awake before the first word.
+
 ## [3.1.0] - 2026-12-23
 
 **Typing overlay, accepting suggestions, underlines and read-aloud fixes.**

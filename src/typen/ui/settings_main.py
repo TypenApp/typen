@@ -470,7 +470,8 @@ class SettingsController:
     def get_state_versions(self) -> dict[str, int]:
         """
         Cheap change counters from the running Typen (empty when it is not running). The Settings
-        window polls these so words Typen learns in the background show up without a restart.
+        window polls these so words Typen learns in the background show up without a restart, and
+        so the sidebar's Pause button follows a pause from the tray, hotkey or hold-Esc.
         """
         res = self._call_ipc_if_online("state.versions")
         if res is None:
@@ -950,6 +951,7 @@ class SettingsController:
     )
 
     def _offline_speech_status(self) -> dict[str, Any]:
+        from typen.speech.catalog import parse_favourites
         from typen.speech.manager import SpeechManager, SpeechSettings
 
         prefs = self._prefs
@@ -967,6 +969,7 @@ class SettingsController:
                 engine=str(prefs.get_typed("tts_engine")),
                 voice=str(prefs.get_typed("tts_voice")),
                 speed=float(prefs.get_typed("tts_speed")),
+                favourites=parse_favourites(str(prefs.get_typed("tts_favourite_voices"))),
                 region=region,
             )
 

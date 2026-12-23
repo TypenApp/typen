@@ -14,6 +14,7 @@ Wires together:
 
 from __future__ import annotations
 
+import functools
 import json
 import logging
 import sys
@@ -29,8 +30,11 @@ from typen.adapters import create_platform_focus_inspector, create_platform_inje
 from typen.adapters.linux.session_type import LinuxSessionType, detect_linux_session
 from typen.adapters.linux.x11_hook import X11HookError, X11KeyboardMouseHook
 from typen.adapters.macos.quartz_tap import QuartzEventTapManager, QuartzTapError
+from typen.adapters.overlay_layout import side_away_from_menu
 from typen.adapters.underline_render import hit_test, pill_anchor_above
 from typen.adapters.windows.caret_probe import create_caret_probe
+from typen.adapters.windows.context_menu import find_context_menu
+from typen.adapters.windows.context_menu import warm_up as warm_up_context_menus
 from typen.adapters.windows.inline_ghost_overlay import create_inline_ghost_overlay
 from typen.adapters.windows.issue_underline import create_issue_underline_overlay
 from typen.adapters.windows.win32_hook import Win32HookError, Win32KeyboardMouseHook
@@ -66,6 +70,7 @@ from typen.productivity.app_profiles import ApplicationProfileManager
 from typen.productivity.local_insights import LocalInsightsStore
 from typen.productivity.snippet_engine import SnippetEngine
 from typen.speech.capture import capture_text_for_speech, clipboard_text
+from typen.speech.catalog import parse_favourites
 from typen.speech.copy_capture import make_copy_capture
 from typen.speech.manager import SpeechManager, SpeechSettings
 from typen.updates.application_updater import ApplicationUpdater
@@ -77,6 +82,12 @@ from typen.wrapped.recorder import WrappedRecorder
 from typen.wrapped.service import WrappedService, make_lookup
 
 log = logging.getLogger(__name__)
+
+# After a right-click on a flagged word: how long to wait for the app's own context menu before
+# showing the pill, how long to keep watching for a late one, and how often to look.
+ISSUE_MENU_WAIT_S = 0.3
+ISSUE_MENU_WATCH_S = 1.0
+ISSUE_MENU_POLL_S = 0.03
 
 SAFE_MODE_FILENAME: Final[str] = "safe_mode"
 PREF_FIRST_CORRECTION_SEEN: Final[str] = "first_correction_seen"
@@ -281,6 +292,7 @@ class TypenDaemon:
                 self.issue_overlay,
                 enabled_fn=self._issue_underlines_enabled,
             )
+            threading.Thread(target=warm_up_context_menus, name="typen-menu-warmup", daemon=True).start()
         # The word whose suggestion pill is showing (set on the worker, read by the hook thread).
         self._issue_pill: FlaggedIssue | None = None
 
@@ -1184,6 +1196,7 @@ class TypenDaemon:
             engine=str(prefs.get_typed("tts_engine")),
             voice=str(prefs.get_typed("tts_voice")),
             speed=float(prefs.get_typed("tts_speed")),
+            favourites=parse_favourites(str(prefs.get_typed("tts_favourite_voices"))),
             region=region,
         )
 
@@ -1561,14 +1574,45 @@ class TypenDaemon:
             if issue is None:
                 return
             rects = located[issue_id]
-            self.dispatcher.post_call(lambda: self._show_issue_pill(issue, rects))
+            word = pill_anchor_above(rects)
+            if word is None:
+                return
+            # The app's own menu opens a moment after the click, downward or upward: wait briefly
+            # for it, put the pill on the other side, and move the pill if the menu shows up late.
+            side: str = self._wait_for_context_menu_side(x, y, word, ISSUE_MENU_WAIT_S, None) or "above"
+            while True:
+                self.dispatcher.post_call(functools.partial(self._show_issue_pill, issue, rects, side))
+                later = self._wait_for_context_menu_side(x, y, word, ISSUE_MENU_WATCH_S, side)
+                if later is None or later == side or self._issue_pill is not issue:
+                    return
+                side = later
         except Exception:
             log.debug("right-click on a flagged word failed", exc_info=True)
 
-    def _show_issue_pill(self, issue: FlaggedIssue, rects: Any) -> None:
-        """Worker: show the suggestion ABOVE the word, so the app's context menu never covers it."""
+    @staticmethod
+    def _wait_for_context_menu_side(
+        x: int, y: int, word: tuple[int, int, int, int], seconds: float, current: str | None
+    ) -> str | None:
+        """
+        Poll for the app's context menu for up to `seconds`. Returns the side the pill belongs on
+        once a menu is seen ('above' / 'below'); when none appears, 'above' on the first wait
+        (`current` None) and None on later watches.
+        """
+        deadline = time.monotonic() + seconds
+        while True:
+            menu = find_context_menu(x, y)
+            if menu is not None:
+                side = side_away_from_menu(menu, word)
+                if current is None or side != current:
+                    return side
+            if time.monotonic() >= deadline:
+                return "above" if current is None else None
+            time.sleep(ISSUE_MENU_POLL_S)
+
+    def _show_issue_pill(self, issue: FlaggedIssue, rects: Any, side: str = "above") -> None:
+        """Worker: show the suggestion on the side of the word the app's context menu is not on."""
         overlay = self.ghost_overlay
-        anchor = pill_anchor_above(rects)
+        anchor = pill_anchor_above(rects) if side == "above" else max(rects, key=lambda r: (r[1], r[0]), default=None)
         if overlay is None or anchor is None or self.session.is_paused:
             return
         self.session.drop_prediction()
@@ -1583,7 +1627,8 @@ class TypenDaemon:
             font_scale=f.predictive_font_scale,
             ui_theme=str(self.preference_store.get_typed("ui_theme")),
             opacity_pct=max(f.predictive_opacity, 90),
-            prefer_above=True,
+            prefer_above=side == "above",
+            prefer_below=side == "below",
         )
 
     def _resolve_issue_pill(self, event: KeyEvent, *, fix: bool) -> None:

@@ -157,9 +157,9 @@ def test_pill_shows_the_accept_key_hint() -> None:
 
     with_hint = render_pill_bgra("pow", "ershell", "tab", dpi=96, is_dark_bg=True)
     without = render_pill_bgra("pow", "ershell", "tab", dpi=96, is_dark_bg=True, show_key_hint=False)
-    arrow = render_pill_bgra("pow", "ershell", "right", dpi=96, is_dark_bg=True)
+    spaces = render_pill_bgra("pow", "ershell", "tab_space", dpi=96, is_dark_bg=True)
     assert with_hint[1] > without[1]  # wider: the hint is drawn
-    assert arrow[1] != with_hint[1]
+    assert spaces[1] != with_hint[1]
     assert len(with_hint[0]) == with_hint[1] * with_hint[2] * 4
 
 

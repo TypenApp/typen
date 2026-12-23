@@ -132,7 +132,7 @@ Page {
                     if (
                         page.tryGhostText !== ""
                         && tryField.cursorPosition >= tryField.text.length
-                        && (choice === "both" || choice === "right")
+                        && choice === "both"
                     ) {
                         event.accepted = true
                         page.tryApplying = true

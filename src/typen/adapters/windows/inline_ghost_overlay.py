@@ -394,7 +394,7 @@ def render_pill_bgra(
     hint = ""
     if show_key_hint:
         key_choice = accept_key.strip().lower()
-        hint = {"right": "\u2192", "tab_space": "Tab / \u2423\u2423", "issue": "Tab \u00b7 Del"}.get(key_choice, "Tab")
+        hint = {"tab_space": "Tab / \u2423\u2423", "issue": "Tab \u00b7 Del"}.get(key_choice, "Tab")
     hint_px = max(9, int(round(font_px * 0.68)))
     font_hint = _load_ui_font(hint_px, semibold=False, symbols="\u2423" in hint)
     hint_w = int(round(dd.textlength(hint, font=font_hint))) if hint else 0
@@ -509,6 +509,7 @@ class _Request:
     ai_tag: bool
     opacity_pct: int
     prefer_above: bool = False
+    prefer_below: bool = False
 
 
 class InlineGhostOverlay:
@@ -531,6 +532,7 @@ class InlineGhostOverlay:
         self._req_ui_theme: str = "system"
         self._req_ai_tag: bool = False
         self._req_prefer_above: bool = False
+        self._req_prefer_below: bool = False
         self._req_opacity: int = 100
         self._frame_alpha: int = 255
         self._req_explicit_rect: tuple[int, int, int, int] | None = None
@@ -641,6 +643,7 @@ class InlineGhostOverlay:
             self._req_opacity = max(40, min(100, int(opacity_pct)))
             self._req_explicit_rect = None
             self._req_prefer_above = False
+            self._req_prefer_below = False
             self._req_ts = time.monotonic()
             self._want_visible = True
             self._text = completion_text
@@ -661,8 +664,9 @@ class InlineGhostOverlay:
         ai_tag: bool = False,
         opacity_pct: int = 100,
         prefer_above: bool = False,
+        prefer_below: bool = False,
     ) -> None:
-        """Display `text` anchored at an explicit `caret_rect` (`prefer_above`: sit over it)."""
+        """Display `text` anchored at an explicit `caret_rect` (`prefer_above` / `prefer_below`: sit over / under it)."""
         if not text or caret_rect is None:
             self.hide()
             return
@@ -679,6 +683,7 @@ class InlineGhostOverlay:
             self._req_opacity = max(40, min(100, int(opacity_pct)))
             self._req_explicit_rect = caret_rect
             self._req_prefer_above = prefer_above
+            self._req_prefer_below = prefer_below and not prefer_above
             self._req_ts = time.monotonic()
             self._req_dpi = max(72, dpi)
             self._want_visible = True
@@ -757,7 +762,7 @@ class InlineGhostOverlay:
                 field=field,
                 dpi=dpi,
                 offset_x=scaled_offset_x,
-                prefer_below=in_word,
+                prefer_below=in_word or req.prefer_below,
                 prefer_above=req.prefer_above,
             )
             return bgra, pw, ph, placed.x, placed.y, False
@@ -813,6 +818,7 @@ class InlineGhostOverlay:
                         ai_tag=self._req_ai_tag,
                         opacity_pct=self._req_opacity,
                         prefer_above=self._req_prefer_above,
+                        prefer_below=self._req_prefer_below,
                     )
                     explicit_rect = self._req_explicit_rect
                     dpi = self._req_dpi
@@ -874,6 +880,9 @@ class InlineGhostOverlay:
 
             gdi32 = ctypes.WinDLL("gdi32", use_last_error=True)
             user32 = w32.user32
+            # A private handle: argtypes on the shared user32 functions are global, and each overlay
+            # declares UpdateLayeredWindow with its own SIZE / BLENDFUNCTION classes.
+            layered = ctypes.WinDLL("user32", use_last_error=True)
             kernel32 = w32.kernel32
             self._gui_thread_id = int(kernel32.GetCurrentThreadId())
             h_inst = kernel32.GetModuleHandleW(None)
@@ -923,11 +932,11 @@ class InlineGhostOverlay:
             gdi32.DeleteObject.argtypes = [wt.HANDLE]
             gdi32.DeleteObject.restype = wt.BOOL
 
-            user32.GetDC.argtypes = [wt.HWND]
-            user32.GetDC.restype = wt.HANDLE
-            user32.ReleaseDC.argtypes = [wt.HWND, wt.HANDLE]
-            user32.ReleaseDC.restype = ctypes.c_int
-            user32.UpdateLayeredWindow.argtypes = [
+            layered.GetDC.argtypes = [wt.HWND]
+            layered.GetDC.restype = wt.HANDLE
+            layered.ReleaseDC.argtypes = [wt.HWND, wt.HANDLE]
+            layered.ReleaseDC.restype = ctypes.c_int
+            layered.UpdateLayeredWindow.argtypes = [
                 wt.HWND,
                 wt.HANDLE,
                 ctypes.POINTER(wt.POINT),
@@ -938,7 +947,7 @@ class InlineGhostOverlay:
                 ctypes.POINTER(BLENDFUNCTION),
                 wt.DWORD,
             ]
-            user32.UpdateLayeredWindow.restype = wt.BOOL
+            layered.UpdateLayeredWindow.restype = wt.BOOL
 
             def _apply_layered_frame(hwnd: int) -> None:
                 with self._lock:
@@ -951,7 +960,7 @@ class InlineGhostOverlay:
                     user32.ShowWindow(hwnd, SW_HIDE)
                     return
 
-                screen_dc = user32.GetDC(None)
+                screen_dc = layered.GetDC(None)
                 mem_dc = gdi32.CreateCompatibleDC(screen_dc)
                 bmi = BITMAPINFOHEADER()
                 bmi.biSize = ctypes.sizeof(BITMAPINFOHEADER)
@@ -973,7 +982,7 @@ class InlineGhostOverlay:
                     pt_src = wt.POINT(0, 0)
                     sz = SIZE(pw, ph)
                     blend = BLENDFUNCTION(AC_SRC_OVER, 0, alpha, AC_SRC_ALPHA)
-                    user32.UpdateLayeredWindow(
+                    layered.UpdateLayeredWindow(
                         hwnd,
                         screen_dc,
                         ctypes.byref(pt_dst),
@@ -1000,7 +1009,7 @@ class InlineGhostOverlay:
                 if mem_dc:
                     gdi32.DeleteDC(mem_dc)
                 if screen_dc:
-                    user32.ReleaseDC(None, screen_dc)
+                    layered.ReleaseDC(None, screen_dc)
 
             def _wnd_proc(hwnd: int, msg: int, w_param: int, l_param: int) -> int:
                 try:
