@@ -36,14 +36,14 @@ from typen.ai.model_catalog import (
     recommended_llm_id,
 )
 from typen.ai.model_store import ModelStore
-from typen.core.confusion_sets import evaluate_retroactive_two_word_confusion
-from typen.core.grammar import (
-    COUNTABLE_PLURAL_TO_SINGULAR,
-    COUNTABLE_SINGULAR_TO_PLURAL,
-    IRREGULAR_PLURAL_NOUNS,
-    requires_indefinite_a,
-    requires_indefinite_an,
+from typen.core.clause_rules import (
+    SINGULAR_DISTRIBUTIVE_HEADS,
+    fix_clause,
+    is_unambiguously_plural_noun,
+    is_unambiguously_singular_noun,
 )
+from typen.core.confusion_sets import evaluate_retroactive_two_word_confusion
+from typen.core.grammar import requires_indefinite_a, requires_indefinite_an
 from typen.intelligence.neural_context import QuantizedNeuralContextModel
 
 if TYPE_CHECKING:
@@ -54,105 +54,7 @@ log = logging.getLogger(__name__)
 PAUSE_PILL_MIN_IDLE_MS: Final[float] = 400.0
 MODEL_IDLE_UNLOAD_SECONDS: Final[float] = 300.0
 
-# Words where intentional immediate repetition is grammatically valid ("had had", "that that")
-ALLOW_INTENTIONAL_DUPLICATES: Final[frozenset[str]] = frozenset(
-    {"had", "that", "do", "is", "in", "out", "so", "no", "bye", "ha", "heh", "blah", "very"}
-)
-
-SINGULAR_DISTRIBUTIVE_HEADS: Final[frozenset[str]] = frozenset(
-    {"one", "each", "either", "neither", "every", "everyone", "everybody", "someone", "anyone", "nobody"}
-)
-
-# High-precision local sentence-level grammar rules evaluated in < 1ms alongside neural models
-SENTENCE_GRAMMAR_PATTERNS: Final[list[tuple[re.Pattern[str], str, str]]] = [
-    (
-        re.compile(
-            r"\b(should|could|would|must|might|shouldn't|couldn't|wouldn't|mustn't)\s+of\b(?!\s+(?:course|all|the|a|an|this|that|my|your|our|their|his|her|its|them|us|whom|which)\b)",
-            re.IGNORECASE,
-        ),
-        r"\1 have",
-        "Modal auxiliary verb requires 'have' instead of 'of'",
-    ),
-    (
-        re.compile(r"\b(I|we|they|you)\s+was\b", re.IGNORECASE),
-        r"\1 were",
-        "Subject-verb agreement ('was' -> 'were')",
-    ),
-    (
-        re.compile(r"\b(he|she|it)\s+were\b", re.IGNORECASE),
-        r"\1 was",
-        "Subject-verb agreement ('were' -> 'was')",
-    ),
-    (
-        re.compile(r"\b(there)\s+is\s+(many|several|few|multiple|numerous|two|three|four|five)\b", re.IGNORECASE),
-        r"\1 are \2",
-        "Plural existential agreement ('there is' -> 'there are')",
-    ),
-    (
-        re.compile(r"\b(I|we|they|you)\s+has\b", re.IGNORECASE),
-        r"\1 have",
-        "Subject-verb agreement ('has' -> 'have')",
-    ),
-    (
-        re.compile(r"\b(he|she|it)\s+have\b", re.IGNORECASE),
-        r"\1 has",
-        "Subject-verb agreement ('have' -> 'has')",
-    ),
-    (
-        re.compile(r"\b(am|is|are|was|were|be|been|i'm|you're|we're|they're|he's|she's|it's)\s+suppose\s+to\b", re.IGNORECASE),
-        r"\1 supposed to",
-        "Participial construction ('suppose to' -> 'supposed to')",
-    ),
-    (
-        re.compile(
-            r"\b((?:one|each|either|neither)\s+of\s+(?:the|these|those|my|your|our|their|his|her|its)\s+[A-Za-z'\-]+)\s+are\b",
-            re.IGNORECASE,
-        ),
-        r"\1 is",
-        "Long-range singular subject-verb agreement ('are' -> 'is')",
-    ),
-]
-
-_LONG_RANGE_NP_VERB_RE: Final[re.Pattern[str]] = re.compile(
-    r"\b(the|this|that|these|those|my|your|our|their)\s+([A-Za-z]{3,})\s+(?:of|in|on|for|from|with)\s+(?:the\s+|my\s+|your\s+|our\s+|their\s+)?([A-Za-z]{3,})\s+(is|are|was|were|has|have)\b",
-    re.IGNORECASE,
-)
 _ARTICLE_PAIR_RE: Final[re.Pattern[str]] = re.compile(r"\b(a|an|A|An)\s+([A-Za-z][A-Za-z'\-]{1,})\b")
-_DUPLICATE_WORD_RE: Final[re.Pattern[str]] = re.compile(r"\b([A-Za-z]{2,})\s+\1\b", re.IGNORECASE)
-
-
-def _is_unambiguously_plural_noun(word_low: str) -> bool:
-    return word_low in COUNTABLE_PLURAL_TO_SINGULAR or word_low in IRREGULAR_PLURAL_NOUNS
-
-
-def _is_unambiguously_singular_noun(word_low: str) -> bool:
-    return word_low in COUNTABLE_SINGULAR_TO_PLURAL or word_low in (
-        "list",
-        "set",
-        "group",
-        "number",
-        "amount",
-        "quality",
-        "state",
-        "status",
-        "cost",
-        "price",
-        "size",
-        "color",
-        "colour",
-        "purpose",
-        "goal",
-        "cause",
-        "effect",
-        "result",
-        "impact",
-        "summary",
-        "collection",
-        "combination",
-        "lack",
-        "presence",
-        "absence",
-    )
 
 
 def _module_available(name: str) -> bool:
@@ -591,9 +493,9 @@ class LocalModelManager:
                 head = cleaned[i + 1]
                 prep = cleaned[i + 2]
                 if prep in ("of", "in", "on", "for", "from", "with"):
-                    if _is_unambiguously_singular_noun(head):
+                    if is_unambiguously_singular_noun(head):
                         return 1.4 if cand_low in ("is", "was", "has") else -1.4
-                    if _is_unambiguously_plural_noun(head):
+                    if is_unambiguously_plural_noun(head):
                         return 1.4 if cand_low in ("are", "were", "have") else -1.4
         return 0.0
 
@@ -693,36 +595,8 @@ class LocalModelManager:
 
         self._ensure_engine()
 
-        updated = sentence
-        explanations: list[str] = []
-
-        # 1. High-precision structural regex patterns
-        for pattern, replacement, reason in SENTENCE_GRAMMAR_PATTERNS:
-            new_val, count = pattern.subn(replacement, updated)
-            if count > 0 and new_val != updated:
-                updated = new_val
-                explanations.append(reason)
-
-        # 1b. Long-range NP + prepositional modifier subject-verb agreement
-        # ('The list of items are' -> 'The list of items is', 'The results of the test was' -> 'were')
-        def _fix_long_range_np(match: re.Match[str]) -> str:
-            head = match.group(2).lower()
-            verb_raw = match.group(4)
-            v_low = verb_raw.lower()
-            repl_v: str | None = None
-            if _is_unambiguously_singular_noun(head):
-                repl_v = {"are": "is", "were": "was", "have": "has"}.get(v_low)
-            elif _is_unambiguously_plural_noun(head):
-                repl_v = {"is": "are", "was": "were", "has": "have"}.get(v_low)
-            if repl_v is None:
-                return match.group(0)
-            if verb_raw[0].isupper():
-                repl_v = repl_v[0].upper() + repl_v[1:]
-            explanations.append(f"Long-range subject-verb agreement ('{verb_raw}' -> '{repl_v}')")
-            full = match.group(0)
-            return full[: len(full) - len(verb_raw)] + repl_v
-
-        updated = _LONG_RANGE_NP_VERB_RE.sub(_fix_long_range_np, updated)
+        # 1. High-precision clause rules (agreement, 'should of', 'suppose to', repeated words)
+        updated, explanations = fix_clause(sentence)
 
         # 2. Phonetics-aware indefinite article agreement ('a' <-> 'an') via grammar.py
         def _fix_article(match: re.Match[str]) -> str:
@@ -738,17 +612,7 @@ class LocalModelManager:
 
         updated = _ARTICLE_PAIR_RE.sub(_fix_article, updated)
 
-        # 3. Safe duplicate word removal (preserves valid "had had", "that that")
-        def _fix_duplicate(match: re.Match[str]) -> str:
-            w = match.group(1)
-            if w.lower() in ALLOW_INTENTIONAL_DUPLICATES:
-                return match.group(0)
-            explanations.append("Duplicate repeated word removal")
-            return w
-
-        updated = _DUPLICATE_WORD_RE.sub(_fix_duplicate, updated)
-
-        # 4. Token-level sliding contextual confusion & agreement pass ('your welcome' -> "you're welcome",
+        # 3. Token-level sliding contextual confusion & agreement pass ('your welcome' -> "you're welcome",
         # 'seeing it's effect' -> 'seeing its effect', 'message form GitHub' -> 'message from GitHub')
         tokens = updated.split(" ")
         if len(tokens) >= 2:

@@ -33,6 +33,8 @@ PHRASE_TOTAL_MIN_SCORE: Final[float] = -2.6
 MAX_PHRASE_WORDS: Final[int] = 3
 # A completion for a finished word must score within this of the word itself (log-probability).
 COMPLETE_WORD_MARGIN: Final[float] = 1.0
+# A habit of the user's counts for a little more than the same share of a general corpus.
+PERSONAL_NEXT_BONUS: Final[float] = 0.3
 _PROPER_CASING: Final[CasingFlag] = CasingFlag.TITLE_ONLY | CasingFlag.PROPER_NOUN
 
 # Curated high-confidence next-word transitions that work out of the box on a fresh install
@@ -391,29 +393,38 @@ class AdaptivePersonalLM:
         active_region: RegionFlag | None,
         variants: Mapping[str, str] | None,
         custom_words: Mapping[str, str] | None,
+        personal_only: bool = False,
     ) -> list[tuple[str, str, float]]:
         """
         Next-word candidates `(word_lower, display, log_score)`, best first, blending the corpus
         forward index, curated seeds, the user's own history and custom/domain vocabulary on one
-        natural-log scale.
+        natural-log scale. `personal_only` leaves out everything but the user's own history.
         """
-        corpus = self._corpus_next(bundle, p1, p2, active_region)
-        for w_low, s_val in SEED_NEXT_WORD_BIGRAMS.get(p1, ()):
+        corpus = {} if personal_only else self._corpus_next(bundle, p1, p2, active_region)
+        for w_low, s_val in () if personal_only else SEED_NEXT_WORD_BIGRAMS.get(p1, ()):
             corpus[w_low] = max(corpus.get(w_low, -99.0), s_val - 5.0)
-        if p2:
+        if p2 and not personal_only:
             for w_low, s_val in SEED_NEXT_WORD_TRIGRAMS.get((p2, p1), ()):
                 corpus[w_low] = max(corpus.get(w_low, -99.0), s_val - 5.0)
 
         personal: dict[str, float] = {}
         displays: dict[str, str] = {}
         with self._lock:
+            # What the user writes after these words, as a share of everything they wrote there:
+            # 'thanks mate' typed every time beats the corpus's 'thanks for'.
             if p2:
-                for w_low, cnt in self._trigrams.get((p2, p1), {}).items():
+                tri = self._trigrams.get((p2, p1), {})
+                tri_total = sum(tri.values())
+                for w_low, cnt in tri.items():
                     if cnt >= 2:
-                        personal[w_low] = max(personal.get(w_low, -99.0), -2.4 + 0.75 * math.log1p(cnt))
-            for w_low, cnt in self._bigrams.get(p1, {}).items():
+                        share = math.log(cnt / (tri_total + 1.0)) + PERSONAL_NEXT_BONUS
+                        personal[w_low] = max(personal.get(w_low, -99.0), share)
+            bi = self._bigrams.get(p1, {})
+            bi_total = sum(bi.values())
+            for w_low, cnt in bi.items():
                 if cnt >= 2:
-                    personal[w_low] = max(personal.get(w_low, -99.0), -2.9 + 0.65 * math.log1p(cnt))
+                    share = math.log(cnt / (bi_total + 1.0)) + PERSONAL_NEXT_BONUS
+                    personal[w_low] = max(personal.get(w_low, -99.0), share)
             for w_low in personal:
                 uni = self._unigrams.get(w_low)
                 if uni is not None:
@@ -648,6 +659,9 @@ class AdaptivePersonalLM:
         words = [first[0][1]]
         lows = [first[0][0]]
         total = first[0][2]
+        # A phrase that starts with the user's own habit continues only the way they write it.
+        with self._lock:
+            own_phrase = self._bigrams.get(p1, {}).get(lows[0], 0) >= 2
         while len(words) < max_words:
             nxt = self._next_candidates(
                 bundle,
@@ -656,6 +670,7 @@ class AdaptivePersonalLM:
                 active_region=active_region,
                 variants=variants,
                 custom_words=custom_words,
+                personal_only=own_phrase,
             )
             if not nxt:
                 break

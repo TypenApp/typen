@@ -30,7 +30,13 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Final
 
-from typen.adapters.overlay_layout import Rect, fit_text, pill_max_width_px, place_pill, resolve_reanchor
+from typen.adapters.overlay_layout import (
+    Rect,
+    fit_suggestion,
+    pill_max_width_px,
+    place_pill,
+    resolve_reanchor,
+)
 from typen.adapters.windows import win32_api as w32
 from typen.adapters.windows.caret_probe import WORD_ANCHOR_SOURCES
 
@@ -404,14 +410,17 @@ def render_pill_bgra(
     cap_h = min(pill_h - 2 * max(2, int(round(3 * scale))), hint_px + max(4, int(round(4 * scale)))) if hint else 0
     hint_extra = (cap_gap + cap_w) if hint else 0
 
-    # Never wider than 2.25 inches: a long suggestion is cut with an ellipsis instead.
+    # Never wider than 2.25 inches: what was typed gives way to an ellipsis before the suggestion does.
     text_budget = max(24, pill_max_width_px(dpi) - margin * 2 - pad_x * 2 - hint_extra)
     if pref_w + comp_w > text_budget:
-        completion_text = fit_text(
+        prefix_text, completion_text = fit_suggestion(
+            prefix_text,
             completion_text,
-            max(12, text_budget - pref_w),
+            text_budget,
+            lambda s: dd.textlength(s, font=font_pref),
             lambda s: dd.textlength(s, font=font_comp),
         )
+        pref_w = int(round(dd.textlength(prefix_text, font=font_pref))) if prefix_text else 0
         comp_w = int(round(dd.textlength(completion_text, font=font_comp)))
 
     pill_w = max(int(round(28 * scale)), pad_x * 2 + pref_w + comp_w + hint_extra)

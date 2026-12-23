@@ -14,6 +14,17 @@ Each release is tagged `vMAJOR.MINOR.PATCH` and published on
 Releases up to 2.1.0 were published as `-beta` pre-releases; from 3.0.0 on, every release is a plain
 `MAJOR.MINOR.PATCH` version.
 
+## [3.3.0] - 2026-12-23
+
+### Changed
+- **More fixes happen on their own.** Clause mistakes are now corrected as you type, like a spelling correction, instead of waiting for a pause suggestion: 'we was' -> 'we were', "it's suppose to" -> "it's supposed to", 'The list of items are' -> 'The list of items is', and a small word typed twice ('to to') loses the repeat. A double Backspace undoes them as usual.
+- **Predictions follow your habits.** A word you usually write after another ('thanks mate', 'talk soon') is offered ahead of the general choice after a couple of uses, and a phrase that starts with your own habit is no longer stretched with corpus words ('talk soon as possible').
+- **The pill shortens what you typed, not the suggestion.** When a suggestion does not fit, the typed part gives way to a leading ellipsis ('…items are -> is'); the suggestion is only cut when it cannot fit on its own.
+
+### Fixed
+- **No more capital letters mid-sentence after a pause.** In browsers and Electron apps a slow accessibility read (common after the app has been idle) was taken for a move to another field, which reset the sentence; a failed read now keeps the field. A document that starts with blank lines is no longer taken for an empty one, and when nothing can be read before the caret in a document that has text, Typen no longer guesses that a sentence is starting.
+- **Sentence suggestions no longer "correct" valid English**: 'I was' (to 'I were'), 'does he have' (to 'has') and 'if it were' (to 'was') are left alone.
+
 ## [3.2.1] - 2026-12-23
 
 **The right-click pill is found again, fewer wrong underlines, and the website matches the app.**
