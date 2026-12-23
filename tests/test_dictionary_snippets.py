@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from tests.test_core_standard import _type_string
@@ -167,5 +168,31 @@ def test_ipc_state_exposes_version_and_recent(tmp_path: Path) -> None:
         assert "Adaeze" in state["words"]
         assert [r["word"] for r in state["recent"]] == ["Adaeze"]
         assert state["version"] == after["dictionary"]
+        assert after["paused"] == 0
+        daemon.set_paused(True)
+        assert client.call("state.versions", {})["paused"] == 1
     finally:
         daemon.stop()
+
+
+def test_pausing_elsewhere_refreshes_only_the_overview() -> None:
+    pytest.importorskip("PySide6")
+    from typen.ui.qml_bridge import bridge_class
+
+    versions = [{"dictionary": 1, "snippets": 1, "paused": 0}]
+    ctrl = SimpleNamespace(get_state_versions=lambda: versions[0])
+    bridge = bridge_class()(ctrl, "Inter")
+    seen: list[str] = []
+    bridge.overviewChanged.connect(lambda: seen.append("overview"))
+    bridge.stateChanged.connect(lambda: seen.append("state"))
+    bridge.pollVersions()
+    assert seen == []
+    versions[0] = {"dictionary": 1, "snippets": 1, "paused": 1}
+    bridge.pollVersions()
+    assert seen == ["overview"]
+    versions[0] = {"dictionary": 2, "snippets": 1, "paused": 1}
+    bridge.pollVersions()
+    assert seen == ["overview", "state", "overview"]
+    versions[0] = {}
+    bridge.pollVersions()
+    assert seen[-1] == "overview"

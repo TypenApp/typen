@@ -45,7 +45,7 @@ def resource_manager() -> ResourceManager:
 
 def test_v2_version_and_full_lexicon_scale(resource_manager: ResourceManager) -> None:
     """Verify Typen V2.1 version numbers and >400,000 word lexicon scale."""
-    assert APP_VERSION == "3.1.1"
+    assert APP_VERSION == "3.2.0"
     assert BINARY_SCHEMA_VERSION == 2
     bundle = resource_manager.active_bundle
     assert bundle.version == "2.1.0"
@@ -680,5 +680,10 @@ def test_local_domain_vocabulary_pack_editing_over_ipc_and_offline(tmp_path: Pat
         daemon.stop()
 
 
+def test_the_retired_right_only_accept_key_keeps_right_arrow_working() -> None:
+    from typen.preferences import settings_schema
 
-
+    spec = settings_schema.SCHEMA_BY_KEY["predictive_accept_key"]
+    assert "right" not in spec.choices
+    assert settings_schema.coerce("predictive_accept_key", "right") == "both"
+    assert settings_schema.coerce("predictive_accept_key", "tab") == "tab"

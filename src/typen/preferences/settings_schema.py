@@ -123,6 +123,13 @@ SETTINGS_SCHEMA: Final[tuple[SettingSpec, ...]] = (
         ("auto", "kokoro", "system"),
     ),
     _s("tts_voice", "auto", "general", "Voice", "A Kokoro voice id, or auto to match your English variant."),
+    _s(
+        "tts_favourite_voices",
+        "af_sarah,am_puck,bf_isabella,bm_daniel",
+        "general",
+        "Favourite voices",
+        "Comma-separated Kokoro voice ids shown next to Auto.",
+    ),
     _f("tts_speed", 1.0, "general", "Reading speed", "1.0 is natural speed.", 0.5, 2.0),
     _b("panic_hotkey_enabled", True, "general", "Hold Esc to pause or resume"),
     _f("panic_hold_seconds", 10.0, "general", "Esc hold time", "Seconds Esc must be held.", 5.0, 60.0),
@@ -198,9 +205,9 @@ SETTINGS_SCHEMA: Final[tuple[SettingSpec, ...]] = (
         "correction",
         "Accept prediction key",
         "Which key accepts the inline suggestion: Tab or a quick double Space (default), "
-        "Tab only, Right Arrow, or either Tab or Right Arrow. "
+        "Tab only, or either Tab or Right Arrow. "
         "Ctrl+Right always accepts a multi-word suggestion one word at a time.",
-        ("tab_space", "tab", "both", "right"),
+        ("tab_space", "tab", "both"),
         po=True,
     ),
     _f(
@@ -348,6 +355,8 @@ PROFILE_OVERRIDABLE_KEYS: Final[tuple[str, ...]] = tuple(
 
 _TRUE = {"1", "true", "yes", "on"}
 _FALSE = {"0", "false", "no", "off", ""}
+# Retired enum values and what a stored one now means.
+_ENUM_RENAMES: dict[tuple[str, str], str] = {("predictive_accept_key", "right"): "both"}
 # Process names are matched case-insensitively everywhere; store them lowercase.
 _LOWERCASE_LIST_KEYS = frozenset({"excluded_processes", "code_processes", "enabled_domain_packs"})
 
@@ -380,6 +389,7 @@ def coerce(key: str, raw: Any) -> Any:
             return float(_clamp(float(raw), spec))
         if t == "enum":
             s = str(raw).strip()
+            s = _ENUM_RENAMES.get((key, s.lower()), s)
             if s in spec.choices:
                 return s
             s_up, s_low = s.upper(), s.lower()

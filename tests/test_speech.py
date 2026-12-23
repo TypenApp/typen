@@ -72,7 +72,7 @@ def test_speech_catalogue_is_pinned_and_separate_from_ai_models() -> None:
     for f in spec.files:
         assert f.url.startswith("https://") and len(f.sha256) == 64 and f.size > 1_000_000
     # Voices are separate, individually pinned downloads.
-    assert [v.voice_id for v in STARTER_VOICES] == ["af_heart", "am_michael", "bf_emma", "bm_george"]
+    assert [v.voice_id for v in STARTER_VOICES] == ["af_sarah", "am_puck", "bf_isabella", "bm_daniel"]
     for v in STARTER_VOICES:
         assert v.url.startswith("https://") and len(v.sha256) == 64 and v.size == VOICE_FILE_BYTES
 
@@ -294,7 +294,7 @@ def test_auto_prefers_kokoro_then_falls_back_to_system(tmp_path: Path) -> None:
     assert m.choose_engine() is k
     assert m.toggle() == "speaking"
     _wait_idle(m)
-    assert k.spoken == [("Read me.", "bf_emma", 1.0, "en-gb")]
+    assert k.spoken == [("Read me.", "bf_isabella", 1.0, "en-gb")]
 
     k2 = _FakeKokoroEngine(available=False)
     m2 = _manager(tmp_path, kokoro=k2, system=s)

@@ -64,7 +64,7 @@ Select text in any app and press **Ctrl+Alt+S** (change it under General → Sho
 
 The Kokoro model is released from memory after five idle minutes. Password fields are never read. Two voices are available, both entirely on this computer, and playback starts without clipping the first word:
 
-- **Kokoro** (recommended): the open-weight Kokoro-82M neural voice, about 115 MB, downloaded from General → Read aloud and verified against pinned SHA-256 hashes. Auto picks a British voice for British, Australian and similar English variants and an American voice otherwise; the download includes four starter voices (American and British, female and male) and any other English voice can be added one at a time. Needs the optional speech runtime (`pip install typen[speech]`; bundled in the desktop builds).
+- **Kokoro** (recommended): the open-weight Kokoro-82M neural voice, about 115 MB, downloaded from General → Read aloud and verified against pinned SHA-256 hashes. Auto picks a British voice for British, Australian and similar English variants and an American voice otherwise; the download includes four starter voices (Sarah and Puck, American; Isabella and Daniel, British), and any other English voice can be added one at a time. Star voices under All voices to put them in the Voice row; Auto uses Sarah, or Isabella for British English. Needs the optional speech runtime (`pip install typen[speech]`; bundled in the desktop builds).
 - **System voice**: Windows SAPI, macOS `say` or Linux `spd-say` / `espeak-ng`. Works with no download and is the automatic fallback.
 
 <a id="app-profiles"></a>

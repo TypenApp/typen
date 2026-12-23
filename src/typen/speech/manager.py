@@ -16,6 +16,7 @@ from typing import Any, Final
 
 from typen.ai.model_store import ModelStore
 from typen.speech.catalog import (
+    DEFAULT_FAVOURITES,
     KOKORO_MODEL_ID,
     KOKORO_VOICES_DIR_ID,
     SPEECH_CATALOG,
@@ -43,6 +44,7 @@ class SpeechSettings:
     voice: str = "auto"
     speed: float = 1.0
     region: str = "EN_US"
+    favourites: tuple[str, ...] = DEFAULT_FAVOURITES
 
 
 class SpeechManager:
@@ -74,6 +76,18 @@ class SpeechManager:
         self._installing = False
         self._install_error = ""
         self._migrate_legacy_voices()
+        self._ensure_starter_voices()
+
+    def _ensure_starter_voices(self) -> None:
+        """An install from before the starter set changed fetches the new starters in the background."""
+        try:
+            if self._store.state(KOKORO_MODEL_ID).state != "installed":
+                return
+            missing = [v for v in STARTER_VOICES if not self._voices.is_installed(v.voice_id)]
+        except Exception:
+            return
+        for voice in missing:
+            self._voices.install_async(voice)
 
     def _migrate_legacy_voices(self) -> None:
         """Earlier versions kept every voice in one 28 MB file; keep the ones in use, drop the rest."""
@@ -153,17 +167,19 @@ class SpeechManager:
             },
             "voice": voice,
             "lang": lang,
-            "voices": self._voice_rows(),
+            "voices": self._voice_rows(s.favourites),
+            "favourites": list(s.favourites),
             "more_voices": {"state": remote_state, "error": remote_error},
             "settings": {"engine": s.engine, "voice": s.voice, "speed": s.speed},
         }
 
-    def _voice_rows(self) -> list[dict[str, Any]]:
-        """Starter voices first, then installed extras, then the rest of the English list."""
+    def _voice_rows(self, favourites: tuple[str, ...] = DEFAULT_FAVOURITES) -> list[dict[str, Any]]:
+        """Favourites first, then the starters, installed extras and the rest of the English list."""
         rows: list[dict[str, Any]] = []
         seen: set[str] = set()
         installed = set(self._voices.installed_ids())
-        ordered = [v.voice_id for v in STARTER_VOICES]
+        ordered = list(favourites)
+        ordered += [v.voice_id for v in STARTER_VOICES]
         ordered += sorted(installed - STARTER_IDS)
         ordered += [v.voice_id for v in self._voices.remote_voices() if v.voice_id not in installed]
         for vid in ordered:
@@ -179,6 +195,7 @@ class SpeechManager:
                     "lang": voice_lang(vid),
                     "gender": voice_gender(vid),
                     "starter": vid in STARTER_IDS,
+                    "favourite": vid in favourites,
                     "state": state,
                     "installed": state == "installed",
                     "error": error,

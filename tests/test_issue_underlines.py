@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from typen.adapters.overlay_layout import place_pill
+from typen.adapters.overlay_layout import pick_context_menu, place_pill, side_away_from_menu
 from typen.adapters.underline_render import (
     bounding_box,
     hit_test,
@@ -298,3 +298,71 @@ def test_right_click_without_issues_does_nothing() -> None:
     )
     TypenDaemon._on_right_click(stub, 10, 10)
     assert started == []
+
+
+# ------------------------------------------------------------------ the app's own context menu
+
+
+def test_the_menu_opened_at_the_pointer_is_picked() -> None:
+    down = (500, 312, 220, 300)  # opened downward from (510, 310)
+    elsewhere = (1500, 100, 300, 400)
+    tiny = (505, 305, 10, 10)
+    assert pick_context_menu([elsewhere, tiny, down], 510, 310) == down
+    up = (500, 10, 220, 298)  # opened upward, ending at the pointer
+    assert pick_context_menu([up], 510, 310) == up
+    assert pick_context_menu([elsewhere], 510, 310) is None
+    assert pick_context_menu([(500, 600, 220, 300)], 510, 310) is None  # nowhere near the pointer
+
+
+def test_the_pill_goes_to_the_side_the_menu_is_not_on() -> None:
+    word = (480, 300, 80, 20)
+    assert side_away_from_menu((500, 312, 220, 300), word) == "above"
+    assert side_away_from_menu((500, 10, 220, 298), word) == "below"
+    assert side_away_from_menu(None, word) == "above"
+
+
+def test_a_menu_that_opens_upward_puts_the_pill_below(monkeypatch: pytest.MonkeyPatch) -> None:
+    import typen.daemon.app as app_mod
+
+    monkeypatch.setattr(app_mod, "find_context_menu", lambda x, y: (500, 10, 220, 298))
+    assert TypenDaemon._wait_for_context_menu_side(510, 310, (480, 300, 80, 20), 0.2, None) == "below"
+    # Already below: nothing new to report once the watch runs out.
+    assert TypenDaemon._wait_for_context_menu_side(510, 310, (480, 300, 80, 20), 0.05, "below") is None
+    monkeypatch.setattr(app_mod, "find_context_menu", lambda x, y: None)
+    assert TypenDaemon._wait_for_context_menu_side(510, 310, (480, 300, 80, 20), 0.05, None) == "above"
+
+
+def test_a_late_menu_moves_the_pill(monkeypatch: pytest.MonkeyPatch) -> None:
+    import typen.daemon.app as app_mod
+
+    monkeypatch.setattr(app_mod, "ISSUE_MENU_WAIT_S", 0.0)
+    issue = SimpleNamespace(issue_id=1)
+    sides: list[str] = []
+    answers = iter(["above", "below", None])
+    word = (480, 300, 80, 20)
+    stub = SimpleNamespace(_issue_pill=issue)
+    stub._wait_for_context_menu_side = lambda *a: next(answers)
+    stub.dispatcher = SimpleNamespace(post_call=lambda fn: sides.append(fn.args[2]))
+    stub._show_issue_pill = lambda *a: None
+    stub.session = SimpleNamespace(issues=SimpleNamespace(get=lambda i: issue))
+    controller = SimpleNamespace(refresh_now=lambda: {1: [word]})
+    TypenDaemon._resolve_right_click(stub, controller, 510, 310)
+    assert sides == ["above", "below"]
+
+
+def test_the_pill_below_anchors_on_the_last_line(monkeypatch: pytest.MonkeyPatch) -> None:
+    shown: list[dict[str, Any]] = []
+    overlay = SimpleNamespace(show_at=lambda text, anchor, *a, **kw: shown.append({"anchor": anchor, **kw}))
+    features = SimpleNamespace(predictive_font_scale=1.0, predictive_opacity=80)
+    stub = SimpleNamespace(
+        ghost_overlay=overlay,
+        _issue_pill=None,
+        session=SimpleNamespace(is_paused=False, drop_prediction=lambda: None, features=features),
+        preference_store=SimpleNamespace(get_typed=lambda k: "dark"),
+    )
+    issue = SimpleNamespace(suggestion="their")
+    rects = [(200, 100, 40, 18), (10, 130, 30, 18)]
+    TypenDaemon._show_issue_pill(stub, issue, rects, "below")
+    TypenDaemon._show_issue_pill(stub, issue, rects, "above")
+    assert shown[0]["anchor"] == (10, 130, 30, 18) and shown[0]["prefer_below"] and not shown[0]["prefer_above"]
+    assert shown[1]["anchor"] == (200, 100, 40, 18) and shown[1]["prefer_above"] and not shown[1]["prefer_below"]

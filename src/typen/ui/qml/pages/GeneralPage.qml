@@ -33,6 +33,23 @@ Page {
         readonly property var kokoro: sp.kokoro || ({})
         readonly property bool online: sp.daemon_online === true
         readonly property string kState: String(kokoro.state || "not_installed")
+        readonly property var favourites: String(bridge.settings.tts_favourite_voices === undefined ? "af_sarah,am_puck,bf_isabella,bm_daniel" : bridge.settings.tts_favourite_voices).split(",").map(function (s) { return s.trim() }).filter(function (s) { return s.length > 0 })
+        function voiceRow(id) {
+            var rows = speechCard.sp.voices || []
+            for (var i = 0; i < rows.length; i++) if (rows[i].id === id) return rows[i]
+            return null
+        }
+        function toggleFavourite(row) {
+            var favs = speechCard.favourites.slice()
+            var at = favs.indexOf(row.id)
+            if (at >= 0) favs.splice(at, 1)
+            else {
+                favs.push(row.id)
+                if (row.installed !== true && row.state !== "downloading")
+                    bridge.call("install_speech_voice_file", JSON.stringify({ voice_id: row.id }))
+            }
+            bridge.setSetting("tts_favourite_voices", favs.join(","))
+        }
         readonly property bool anyVoiceBusy: (sp.voices || []).some(function (v) { return v.state === "downloading" }) || (sp.more_voices && sp.more_voices.state === "loading")
 
         Timer {
@@ -138,18 +155,24 @@ Page {
         SettingRow {
             label: "Voice"
             description: speechCard.kState === "installed"
-                ? "Auto matches your English variant (British or American). Preview plays a sample."
+                ? "Auto matches your English variant (British or American). Your favourite voices are shown here; star voices under All voices to change them."
                 : "Download the natural voice to choose between these."
             Flow {
                 spacing: 6
                 width: 440
                 Repeater {
-                    model: [{ id: "auto", label: "Auto", name: "Auto" }].concat((speechCard.sp.voices || []).filter(function (v) { return v.starter }))
+                    model: [{ id: "auto", label: "Auto", name: "Auto", installed: true }].concat(
+                        speechCard.favourites.map(function (id) { return speechCard.voiceRow(id) }).filter(function (v) { return v !== null }))
                     SecondaryButton {
                         text: String(modelData.name || modelData.label) + (modelData.lang ? (modelData.lang === "en-gb" ? " · UK" : " · US") + (modelData.gender === "male" ? " · M" : " · F") : "")
+                            + (modelData.state === "downloading" ? " …" : "")
                         active: String(bridge.settings.tts_voice || "auto") === String(modelData.id)
-                        enabled: modelData.id === "auto" || modelData.installed === true
-                        onClicked: bridge.setSetting("tts_voice", modelData.id)
+                        enabled: modelData.id === "auto" || modelData.installed === true || (speechCard.online && modelData.state !== "downloading")
+                        onClicked: {
+                            if (modelData.id !== "auto" && modelData.installed !== true)
+                                bridge.call("install_speech_voice_file", JSON.stringify({ voice_id: modelData.id }))
+                            bridge.setSetting("tts_voice", modelData.id)
+                        }
                     }
                 }
             }
@@ -160,7 +183,7 @@ Page {
             Layout.fillWidth: true
             spacing: 6
             property bool open: false
-            readonly property var extras: (speechCard.sp.voices || []).filter(function (v) { return !v.starter })
+            readonly property var extras: speechCard.sp.voices || []
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 8
@@ -168,14 +191,14 @@ Page {
                     Layout.fillWidth: true
                     spacing: 2
                     Text {
-                        text: "More voices"
+                        text: "All voices"
                         color: Theme.ink
                         font.family: Theme.display
                         font.pixelSize: Theme.fsBody
                         font.weight: Font.DemiBold
                     }
                     Body {
-                        text: "Every other British and American voice Kokoro offers. Each is a small download (about half a megabyte)."
+                        text: "Every British and American voice Kokoro offers. Star one to show it next to Auto; each is a small download (about half a megabyte)."
                         font.pixelSize: Theme.fsSmall
                         wrapMode: Text.WordWrap
                         Layout.fillWidth: true
@@ -227,6 +250,11 @@ Page {
                         font.pixelSize: Theme.fsSmall
                     }
                     GhostButton {
+                        text: speechCard.favourites.indexOf(modelData.id) >= 0 ? "\u2605" : "\u2606"
+                        enabled: speechCard.favourites.indexOf(modelData.id) >= 0 || speechCard.online || modelData.installed === true
+                        onClicked: speechCard.toggleFavourite(modelData)
+                    }
+                    GhostButton {
                         visible: modelData.installed === true
                         enabled: speechCard.online
                         text: speechCard.sp.speaking ? "Stop" : "Preview"
@@ -239,7 +267,7 @@ Page {
                         onClicked: bridge.setSetting("tts_voice", modelData.id)
                     }
                     GhostButton {
-                        visible: modelData.installed === true
+                        visible: modelData.installed === true && modelData.starter !== true
                         text: "Remove"
                         onClicked: bridge.call("remove_speech_voice_file", JSON.stringify({ voice_id: modelData.id }))
                     }

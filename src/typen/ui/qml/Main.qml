@@ -384,9 +384,9 @@ ApplicationWindow {
     onActiveChanged: if (active) bridge.refresh()
     onCurrentIndexChanged: bridge.refresh()
     Timer {
-        interval: 2500
+        interval: 1000
         repeat: true
-        running: win.active
+        running: win.visible
         onTriggered: bridge.pollVersions()
     }
 }

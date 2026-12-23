@@ -155,3 +155,42 @@ def resolve_reanchor(
     if rects_agree(second, third):
         return "move", second
     return "pill", second
+
+
+# How far from the pointer an app's context menu can start and still count as "its" menu.
+MENU_REACH_PX: Final[int] = 48
+
+
+def pick_context_menu(candidates: list[Rect], x: int, y: int, reach: int = MENU_REACH_PX) -> Rect | None:
+    """
+    The popup among `candidates` that is the context menu just opened at (x, y): it spans the
+    pointer's column and one of its horizontal edges is at the pointer's height (menus open
+    downward from the pointer, or upward ending at it). The nearest such popup wins.
+    """
+    best: tuple[int, Rect] | None = None
+    for rect in candidates:
+        rx, ry, rw, rh = rect
+        if rw < 40 or rh < 24:
+            continue
+        if not (rx - reach <= x <= rx + rw + reach):
+            continue
+        distance = min(abs(ry - y), abs(ry + rh - y))
+        if ry <= y <= ry + rh:
+            distance = min(distance, reach)  # the pointer sits inside it (menus nudged on screen)
+        if distance > reach:
+            continue
+        if best is None or distance < best[0]:
+            best = (distance, rect)
+    return best[1] if best is not None else None
+
+
+def side_away_from_menu(menu: Rect | None, word: Rect) -> str:
+    """
+    Where the suggestion pill goes so the app's context menu does not cover it: "above" the
+    word when the menu opened downward (or none was seen), "below" when it opened upward.
+    """
+    if menu is None:
+        return "above"
+    menu_mid = menu[1] + menu[3] / 2.0
+    word_mid = word[1] + word[3] / 2.0
+    return "below" if menu_mid < word_mid else "above"

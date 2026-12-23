@@ -35,8 +35,7 @@ Page {
             options: [
                 { value: "tab_space", label: "Tab or double space" },
                 { value: "tab", label: "Tab only" },
-                { value: "both", label: "Tab or Right →" },
-                { value: "right", label: "Right → only" }
+                { value: "both", label: "Tab or Right →" }
             ]
         }
         SliderRow {

@@ -488,6 +488,7 @@ class LocalIPCServer:
             return {
                 "dictionary": prefs.data_version,
                 "snippets": d.snippet_engine.version,
+                "paused": int(d.session.is_paused),
             }
 
         if method == "dictionary.update_settings":

@@ -317,7 +317,7 @@ class InputSessionManager:
     def is_prediction_accept_key(self, event: KeyEvent) -> bool:
         """
         Return True if `event` is the user's configured prediction-acceptance key
-        (`Tab`, `Right` arrow, or either when `predictive_accept_key == 'both'`)
+        (`Tab`, a quick double Space with 'tab_space', or Tab / `Right` arrow with 'both')
         with no modifier keys held and an active inline prediction ready.
         """
         if (
@@ -331,8 +331,6 @@ class InputSessionManager:
         choice = self._features.predictive_accept_key
         if choice == "tab":
             return event.key_name == "Tab"
-        if choice == "right":
-            return event.key_name == "Right"
         if choice == "tab_space":
             return event.key_name == "Tab" or self._is_space_next_word_accept(event)
         return event.key_name in ("Tab", "Right")
