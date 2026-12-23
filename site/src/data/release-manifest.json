@@ -1,10 +1,10 @@
 {
   "product": "Typen",
-  "version": "3.0.3",
+  "version": "3.1.0",
   "channel": "stable",
-  "full_version": "3.0.3",
-  "release_tag": "v3.0.3",
-  "built_at": "2026-12-22T23:43:05Z",
+  "full_version": "3.1.0",
+  "release_tag": "v3.1.0",
+  "built_at": "2026-12-23T02:21:43Z",
   "resources": {
     "bundle_version": "2.1.0",
     "schema_version": 2,
@@ -36,8 +36,8 @@
       "id": "african-names",
       "version": "3.0.0",
       "file": "african-names.pack.json",
-      "size_bytes": 71191,
-      "sha256": "f4583326bcb9ea6d79649779ad52f245ce5e685cbe52ed1acd295d8653666edb",
+      "size_bytes": 71194,
+      "sha256": "e1beeadab8bab31f41ad2189f15c70135fc7fdb3397832eb4ea4ec74232e5827",
       "word_count": 680,
       "direct_typo_count": 22
     },
@@ -72,8 +72,8 @@
       "id": "engineering",
       "version": "3.0.0",
       "file": "engineering.pack.json",
-      "size_bytes": 55198,
-      "sha256": "80c79f021bd3d22777dbce8b778dcbc80f021a9be3429549b4833b2f7ea3aaa4",
+      "size_bytes": 55201,
+      "sha256": "852ad9f92a1e16e849cc94c3fffb0f85f6deb05aa80d7a9eac52167d4d988a78",
       "word_count": 515,
       "direct_typo_count": 18
     },
@@ -144,166 +144,166 @@
       "id": "uk-public",
       "version": "3.0.0",
       "file": "uk-public.pack.json",
-      "size_bytes": 43507,
-      "sha256": "7b10bd1a042e5d0dae048453ffe1b77d762174c8c18124d719cd6946bdf0519a",
+      "size_bytes": 43510,
+      "sha256": "a81739db6e06065a1a3d2976b93dedb960f201e537bfeb15911e677581033828",
       "word_count": 398,
       "direct_typo_count": 24
     }
   ],
   "platforms": {
     "win64": {
-      "built_at": "2026-12-22T23:43:05Z",
-      "full_version": "3.0.3",
+      "built_at": "2026-12-23T02:21:43Z",
+      "full_version": "3.1.0",
       "channel": "stable",
       "code_signed": false,
       "artifacts": [
         {
           "kind": "portable",
-          "file": "Typen-3.0.3-win64-portable.zip",
-          "size_bytes": 134299355,
-          "sha256": "f05728a9b867404a10f2cfd700757b07c505712fc50ec493c717b26e77267304"
+          "file": "Typen-3.1.0-win64-portable.zip",
+          "size_bytes": 134387527,
+          "sha256": "97fdeeabb729206695a047fb4e9c914d069c57e4845f8441fd38033c7af1e174"
         },
         {
           "kind": "installer",
-          "file": "Typen-3.0.3-win64-setup.exe",
-          "size_bytes": 85116834,
-          "sha256": "0f608805c0d061abf9529c17978b535ef6a30c6c4ad38b1f76ccd4742551f2c9"
+          "file": "Typen-3.1.0-win64-setup.exe",
+          "size_bytes": 85206309,
+          "sha256": "a7e726f887ddaf412cad11454e347023d5057690af80763a25b409e4879d3b99"
         }
       ],
       "app_updates": {
         "portable": {
           "descriptor": {
-            "version": "3.0.3",
+            "version": "3.1.0",
             "platform_sku_suffix": "WIN",
-            "released_at": "2026-12-22T23:43:05Z",
-            "installer_sha256": "f05728a9b867404a10f2cfd700757b07c505712fc50ec493c717b26e77267304",
-            "installer_size": 134299355,
-            "download_url": "https://github.com/TypenApp/typen/releases/download/v3.0.3/Typen-3.0.3-win64-portable.zip",
+            "released_at": "2026-12-23T02:21:43Z",
+            "installer_sha256": "97fdeeabb729206695a047fb4e9c914d069c57e4845f8441fd38033c7af1e174",
+            "installer_size": 134387527,
+            "download_url": "https://github.com/TypenApp/typen/releases/download/v3.1.0/Typen-3.1.0-win64-portable.zip",
             "is_security_patch": false,
-            "target_branch_prefix": "3.0.",
+            "target_branch_prefix": "3.1.",
             "artifact_kind": "portable",
-            "artifact_file": "Typen-3.0.3-win64-portable.zip"
+            "artifact_file": "Typen-3.1.0-win64-portable.zip"
           },
-          "signature_b64": "W+/XVypW7UOvlPj8Xwj5MVtBG+AIKgzNag1+Kaf4smalZSx8jnVvuuZ6MMosMHYniLQTxisZbtmN3EJm/0oCDw=="
+          "signature_b64": "UE73OUSjjHrTz1ybAIdbYssU1Q+JipgJa5iMbNgylra9r+BJ6huZrEocRYlc6skMpdoLK+myX1R6BnRDwoVQBg=="
         },
         "installer": {
           "descriptor": {
-            "version": "3.0.3",
+            "version": "3.1.0",
             "platform_sku_suffix": "WIN",
-            "released_at": "2026-12-22T23:43:05Z",
-            "installer_sha256": "0f608805c0d061abf9529c17978b535ef6a30c6c4ad38b1f76ccd4742551f2c9",
-            "installer_size": 85116834,
-            "download_url": "https://github.com/TypenApp/typen/releases/download/v3.0.3/Typen-3.0.3-win64-setup.exe",
+            "released_at": "2026-12-23T02:21:43Z",
+            "installer_sha256": "a7e726f887ddaf412cad11454e347023d5057690af80763a25b409e4879d3b99",
+            "installer_size": 85206309,
+            "download_url": "https://github.com/TypenApp/typen/releases/download/v3.1.0/Typen-3.1.0-win64-setup.exe",
             "is_security_patch": false,
-            "target_branch_prefix": "3.0.",
+            "target_branch_prefix": "3.1.",
             "artifact_kind": "installer",
-            "artifact_file": "Typen-3.0.3-win64-setup.exe"
+            "artifact_file": "Typen-3.1.0-win64-setup.exe"
           },
-          "signature_b64": "5zIXUoDEaa3EFbE5QEOYdBLzze677oYgZE/Lr1ilVCmyWs42YOphDXO2a8OAe5uGezVUJSiQpsizM/g4a6CvCA=="
+          "signature_b64": "kKOo4B5DG8wsddacdFCeqca1RuVpQlKog1b3NiOUMGn6wJOuGi2JX/1XbwC3A83fDWcyoj4MCkHzfDJF2wbDAQ=="
         }
       },
       "app_update": {
         "descriptor": {
-          "version": "3.0.3",
+          "version": "3.1.0",
           "platform_sku_suffix": "WIN",
-          "released_at": "2026-12-22T23:43:05Z",
-          "installer_sha256": "0f608805c0d061abf9529c17978b535ef6a30c6c4ad38b1f76ccd4742551f2c9",
-          "installer_size": 85116834,
-          "download_url": "https://github.com/TypenApp/typen/releases/download/v3.0.3/Typen-3.0.3-win64-setup.exe",
+          "released_at": "2026-12-23T02:21:43Z",
+          "installer_sha256": "a7e726f887ddaf412cad11454e347023d5057690af80763a25b409e4879d3b99",
+          "installer_size": 85206309,
+          "download_url": "https://github.com/TypenApp/typen/releases/download/v3.1.0/Typen-3.1.0-win64-setup.exe",
           "is_security_patch": false,
-          "target_branch_prefix": "3.0.",
+          "target_branch_prefix": "3.1.",
           "artifact_kind": "installer",
-          "artifact_file": "Typen-3.0.3-win64-setup.exe"
+          "artifact_file": "Typen-3.1.0-win64-setup.exe"
         },
-        "signature_b64": "5zIXUoDEaa3EFbE5QEOYdBLzze677oYgZE/Lr1ilVCmyWs42YOphDXO2a8OAe5uGezVUJSiQpsizM/g4a6CvCA=="
+        "signature_b64": "kKOo4B5DG8wsddacdFCeqca1RuVpQlKog1b3NiOUMGn6wJOuGi2JX/1XbwC3A83fDWcyoj4MCkHzfDJF2wbDAQ=="
       }
     },
     "linux-x86_64": {
-      "built_at": "2026-12-22T23:41:31Z",
-      "full_version": "3.0.3-beta",
+      "built_at": "2026-12-23T02:19:57Z",
+      "full_version": "3.1.0-beta",
       "channel": "beta",
       "code_signed": false,
       "artifacts": [
         {
           "kind": "portable",
-          "file": "Typen-3.0.3-beta-linux-x86_64-portable.tar.gz",
-          "size_bytes": 183575430,
-          "sha256": "3138781568bb606f3c70a52de91dbd418247246c0e0aa3130b7108de119812cf"
+          "file": "Typen-3.1.0-beta-linux-x86_64-portable.tar.gz",
+          "size_bytes": 183685595,
+          "sha256": "76ff66f23b294fa69bca9d87eb69a7b058157e851b614212edad22f35670a32a"
         },
         {
           "kind": "appimage",
-          "file": "Typen-3.0.3-beta-linux-x86_64.AppImage",
-          "size_bytes": 167246328,
-          "sha256": "d218a7c823602fe7e53ca2b27781c7bd05904a91c342aa3f38d84a3bf2f2b396"
+          "file": "Typen-3.1.0-beta-linux-x86_64.AppImage",
+          "size_bytes": 167336440,
+          "sha256": "39dc7ecc3f11be78a5e26b089e63cc4e9fd23d57143413b94f5bc1e7bb50585e"
         },
         {
           "kind": "deb",
-          "file": "typen-desktop_3.0.3-beta_amd64.deb",
-          "size_bytes": 142643988,
-          "sha256": "6bebd76d9953edfab1f895c3548c376e6e8409287e0708819a2ba24ecff51b00"
+          "file": "typen-desktop_3.1.0-beta_amd64.deb",
+          "size_bytes": 142730212,
+          "sha256": "b01d9d4653ce49b8fc7276eea8fd4e4458e50eb6481da83943e5d650dbd83611"
         }
       ],
       "app_updates": {
         "portable": {
           "descriptor": {
-            "version": "3.0.3-beta",
+            "version": "3.1.0-beta",
             "platform_sku_suffix": "LINUX",
-            "released_at": "2026-12-22T23:41:31Z",
-            "installer_sha256": "3138781568bb606f3c70a52de91dbd418247246c0e0aa3130b7108de119812cf",
-            "installer_size": 183575430,
-            "download_url": "https://github.com/TypenApp/typen/releases/download/v3.0.3/Typen-3.0.3-beta-linux-x86_64-portable.tar.gz",
+            "released_at": "2026-12-23T02:19:57Z",
+            "installer_sha256": "76ff66f23b294fa69bca9d87eb69a7b058157e851b614212edad22f35670a32a",
+            "installer_size": 183685595,
+            "download_url": "https://github.com/TypenApp/typen/releases/download/v3.1.0/Typen-3.1.0-beta-linux-x86_64-portable.tar.gz",
             "is_security_patch": false,
-            "target_branch_prefix": "3.0.",
+            "target_branch_prefix": "3.1.",
             "artifact_kind": "portable",
-            "artifact_file": "Typen-3.0.3-beta-linux-x86_64-portable.tar.gz"
+            "artifact_file": "Typen-3.1.0-beta-linux-x86_64-portable.tar.gz"
           },
-          "signature_b64": "Z7N7xivIPRDvaD7D1nWJT2BSFKnAW9Bb5pjQJ6GX1TNOXef48lRDX62QYSVCfV1FJPMZR5X+rVh+HtM6ErruAg=="
+          "signature_b64": "D2T+sqHO5/E6TyJRaCEac1DRKYQhKcIxQIEE8RDfWWvBtSL24De0f12Ov27G3XBwMRb9Yihy2bmlmS3LjOqhCw=="
         },
         "appimage": {
           "descriptor": {
-            "version": "3.0.3-beta",
+            "version": "3.1.0-beta",
             "platform_sku_suffix": "LINUX",
-            "released_at": "2026-12-22T23:41:31Z",
-            "installer_sha256": "d218a7c823602fe7e53ca2b27781c7bd05904a91c342aa3f38d84a3bf2f2b396",
-            "installer_size": 167246328,
-            "download_url": "https://github.com/TypenApp/typen/releases/download/v3.0.3/Typen-3.0.3-beta-linux-x86_64.AppImage",
+            "released_at": "2026-12-23T02:19:57Z",
+            "installer_sha256": "39dc7ecc3f11be78a5e26b089e63cc4e9fd23d57143413b94f5bc1e7bb50585e",
+            "installer_size": 167336440,
+            "download_url": "https://github.com/TypenApp/typen/releases/download/v3.1.0/Typen-3.1.0-beta-linux-x86_64.AppImage",
             "is_security_patch": false,
-            "target_branch_prefix": "3.0.",
+            "target_branch_prefix": "3.1.",
             "artifact_kind": "appimage",
-            "artifact_file": "Typen-3.0.3-beta-linux-x86_64.AppImage"
+            "artifact_file": "Typen-3.1.0-beta-linux-x86_64.AppImage"
           },
-          "signature_b64": "J3dy19JykRahqU2Ll8kYwG3YkJxaDmlWZ9o/RR16D0QKBAT9yRO6f1fs7r1g+kwjBzj/K4JxaI22v+QgcOTqBA=="
+          "signature_b64": "76/zIto8gYo0SU2MwPgKMF+cTlJyzjJs4/lnhmPOlhY14rG+Q8Z8PvQeise5CLyKzE2H9TnVqzb2Tf7QFrD3AA=="
         },
         "deb": {
           "descriptor": {
-            "version": "3.0.3-beta",
+            "version": "3.1.0-beta",
             "platform_sku_suffix": "LINUX",
-            "released_at": "2026-12-22T23:41:31Z",
-            "installer_sha256": "6bebd76d9953edfab1f895c3548c376e6e8409287e0708819a2ba24ecff51b00",
-            "installer_size": 142643988,
-            "download_url": "https://github.com/TypenApp/typen/releases/download/v3.0.3/typen-desktop_3.0.3-beta_amd64.deb",
+            "released_at": "2026-12-23T02:19:57Z",
+            "installer_sha256": "b01d9d4653ce49b8fc7276eea8fd4e4458e50eb6481da83943e5d650dbd83611",
+            "installer_size": 142730212,
+            "download_url": "https://github.com/TypenApp/typen/releases/download/v3.1.0/typen-desktop_3.1.0-beta_amd64.deb",
             "is_security_patch": false,
-            "target_branch_prefix": "3.0.",
+            "target_branch_prefix": "3.1.",
             "artifact_kind": "deb",
-            "artifact_file": "typen-desktop_3.0.3-beta_amd64.deb"
+            "artifact_file": "typen-desktop_3.1.0-beta_amd64.deb"
           },
-          "signature_b64": "DE9udaD391ybaT8QvmOLPB7b2QeyTuCXHjQabQa1zc2qL4Pd8LA8Gnytjb9kk2P0NFHViJZ82EJJ5smVUeWhBg=="
+          "signature_b64": "hQeG/ivgenMmcY/qcKW+knCmpQkz37sSRrgPErqAt56oq5mmi1DFcfNBgdooTj7QYSJI4MLUT1mUpx2uiRYgBw=="
         }
       },
       "app_update": {
         "descriptor": {
-          "version": "3.0.3-beta",
+          "version": "3.1.0-beta",
           "platform_sku_suffix": "LINUX",
-          "released_at": "2026-12-22T23:41:31Z",
-          "installer_sha256": "d218a7c823602fe7e53ca2b27781c7bd05904a91c342aa3f38d84a3bf2f2b396",
-          "installer_size": 167246328,
-          "download_url": "https://github.com/TypenApp/typen/releases/download/v3.0.3/Typen-3.0.3-beta-linux-x86_64.AppImage",
+          "released_at": "2026-12-23T02:19:57Z",
+          "installer_sha256": "39dc7ecc3f11be78a5e26b089e63cc4e9fd23d57143413b94f5bc1e7bb50585e",
+          "installer_size": 167336440,
+          "download_url": "https://github.com/TypenApp/typen/releases/download/v3.1.0/Typen-3.1.0-beta-linux-x86_64.AppImage",
           "is_security_patch": false,
-          "target_branch_prefix": "3.0.",
+          "target_branch_prefix": "3.1.",
           "artifact_kind": "appimage",
-          "artifact_file": "Typen-3.0.3-beta-linux-x86_64.AppImage"
+          "artifact_file": "Typen-3.1.0-beta-linux-x86_64.AppImage"
         },
-        "signature_b64": "J3dy19JykRahqU2Ll8kYwG3YkJxaDmlWZ9o/RR16D0QKBAT9yRO6f1fs7r1g+kwjBzj/K4JxaI22v+QgcOTqBA=="
+        "signature_b64": "76/zIto8gYo0SU2MwPgKMF+cTlJyzjJs4/lnhmPOlhY14rG+Q8Z8PvQeise5CLyKzE2H9TnVqzb2Tf7QFrD3AA=="
       }
     }
   },
@@ -313,15 +313,15 @@
   "artifacts": [
     {
       "kind": "portable",
-      "file": "Typen-3.0.3-win64-portable.zip",
-      "size_bytes": 134299355,
-      "sha256": "f05728a9b867404a10f2cfd700757b07c505712fc50ec493c717b26e77267304"
+      "file": "Typen-3.1.0-win64-portable.zip",
+      "size_bytes": 134387527,
+      "sha256": "97fdeeabb729206695a047fb4e9c914d069c57e4845f8441fd38033c7af1e174"
     },
     {
       "kind": "installer",
-      "file": "Typen-3.0.3-win64-setup.exe",
-      "size_bytes": 85116834,
-      "sha256": "0f608805c0d061abf9529c17978b535ef6a30c6c4ad38b1f76ccd4742551f2c9"
+      "file": "Typen-3.1.0-win64-setup.exe",
+      "size_bytes": 85206309,
+      "sha256": "a7e726f887ddaf412cad11454e347023d5057690af80763a25b409e4879d3b99"
     }
   ]
 }
