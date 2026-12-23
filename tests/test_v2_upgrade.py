@@ -45,7 +45,7 @@ def resource_manager() -> ResourceManager:
 
 def test_v2_version_and_full_lexicon_scale(resource_manager: ResourceManager) -> None:
     """Verify Typen V2.1 version numbers and >400,000 word lexicon scale."""
-    assert APP_VERSION == "3.2.1"
+    assert APP_VERSION == "3.3.0"
     assert BINARY_SCHEMA_VERSION == 2
     bundle = resource_manager.active_bundle
     assert bundle.version == "2.1.0"
@@ -547,7 +547,12 @@ def test_v2_database_typo_unmasking_context_and_quantized_neural_ai(
     session.reset_all_state()
     assert _type_string(session, "i should of course go ") == "I should of course go "
 
-    # Layer-2 long-range clause pause-pill arming & Tab acceptance
+    # Long-range agreement is fixed as you type; with that off, the pause pill offers it on Tab.
+    session.reset_all_state()
+    assert _type_string(session, "The list of items are ") == "The list of items is "
+    import dataclasses
+
+    session.configure_features(dataclasses.replace(session.features, enable_grammar=False))
     session.reset_all_state()
     field = list(_type_string(session, "The list of items are "))
     clause = session.active_clause_for_ai()

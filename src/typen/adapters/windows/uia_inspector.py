@@ -94,6 +94,17 @@ MENU_LOOKUP_LEVELS: Final[int] = 4
 GUI_INMENUMODE: Final[int] = 0x00000004
 
 
+def sticky_runtime_id(last: tuple[str, str], window_id: str, runtime_id: str) -> str:
+    """
+    The field's RuntimeId, or the one last read in the same window when this read failed (UIA
+    times out in a busy or idle browser). A failed read is not a move to another field: treating
+    it as one would reset the sentence and capitalise the next word mid-sentence.
+    """
+    if runtime_id or last[0] != window_id:
+        return runtime_id
+    return last[1]
+
+
 class _RuntimeIdReader:
     """
     The UI Automation RuntimeId of the focused element: stable while that field has focus and
@@ -179,6 +190,8 @@ class Win32FocusInspector:
         self._user_excluded: set[str] = {p.lower() for p in (extra_excluded_processes or set())}
         self._user_code: set[str] = set()
         self._runtime_ids = _RuntimeIdReader()
+        # (window id, runtime id) of the last field read in a shared-HWND window.
+        self._last_runtime: tuple[str, str] = ("", "")
 
     def add_excluded_process(self, process_name: str) -> None:
         self._user_excluded.add(process_name.lower())
@@ -305,6 +318,8 @@ class Win32FocusInspector:
                 # them apart, so moving from one input to another counts as a focus change.
                 runtime_id, menu_focus = self._runtime_ids.read_state()
                 in_menu = in_menu or menu_focus
+                runtime_id = sticky_runtime_id(self._last_runtime, control_id, runtime_id)
+                self._last_runtime = (control_id, runtime_id)
                 if runtime_id:
                     control_id += f":{runtime_id}"
 

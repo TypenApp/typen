@@ -230,6 +230,25 @@ class CaretContext:
         )
 
 
+# How much of the document is read to decide that it is empty. A few characters are not enough:
+# a letter or an email often starts with a blank line or two.
+EMPTY_CHECK_CHARS: Final[int] = 256
+
+
+def classify_caret_read(before: str, head: str | None) -> tuple[bool, bool]:
+    """
+    `(is_empty_field, caret_known)` for a caret read that found `before` ahead of the caret in a
+    document starting with `head` (None when it could not be read). Nothing before the caret in a
+    document that has text is far more often a failed read than a caret at the very start, so it
+    counts as unknown: guessing a sentence start there capitalises a word mid-sentence.
+    """
+    if before.strip():
+        return False, True
+    if head is not None and not head.strip():
+        return True, True
+    return False, False
+
+
 class WindowsCaretProbe:
     """
     Best-effort "what is before the caret?" for the focused control.
@@ -928,19 +947,19 @@ class WindowsCaretProbe:
                     if caret_rect is None:
                         caret_rect = self._extract_uia_range_rect(caret)
                     # Also check whether the whole document is empty (so the first word is a sentence start).
-                    is_empty = False
+                    head: str | None = None
                     try:
-                        doc = text2.DocumentRange
-                        whole = str(doc.GetText(2) or "")
-                        is_empty = whole.strip() == ""
+                        head = str(text2.DocumentRange.GetText(EMPTY_CHECK_CHARS) or "")
                     except Exception:
-                        is_empty = before.strip() == ""
+                        head = None
+                    is_empty, caret_known = classify_caret_read(before, head)
                     return CaretContext(
                         normalise_document_text(before),
                         is_empty_field=is_empty,
                         source="uia",
                         caret_rect=caret_rect,
                         dpi=dpi,
+                        caret_known=caret_known,
                     )
             except Exception:
                 pass
@@ -954,8 +973,7 @@ class WindowsCaretProbe:
                 is_empty = False
                 if doc is not None:
                     try:
-                        head = str(doc.GetText(4) or "")
-                        is_empty = head.strip() == ""
+                        is_empty = str(doc.GetText(EMPTY_CHECK_CHARS) or "").strip() == ""
                     except Exception:
                         is_empty = False
                 # Prefer selection range so >256-char fields read text right before the caret!
@@ -969,6 +987,7 @@ class WindowsCaretProbe:
                             TextPatternRangeEndpoint_Start, TextUnit_Character, -self._n
                         )
                         before_sel = normalise_document_text(str(walk.GetText(self._n) or ""))
+                        is_empty, sel_known = classify_caret_read(before_sel, "" if is_empty else "x")
                         if c_rect is None:
                             c_rect = self._extract_uia_range_rect(walk) or self._estimate_element_caret_rect(
                                 element, before_sel, dpi
@@ -979,6 +998,7 @@ class WindowsCaretProbe:
                             source="uia-text1-sel",
                             caret_rect=c_rect,
                             dpi=dpi,
+                            caret_known=sel_known,
                         )
                 # No selection range means the caret is unknown: the start of the document is not
                 # "the text before the caret", so it is not read at all.

@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from typing import Final, Protocol
 
 from typen.core.capitalisation import SentenceBoundaryState, SentenceCapitaliser
+from typen.core.clause_rules import AUTO_DUPLICATE_WORDS, fix_clause
 from typen.core.confusion_sets import (
     evaluate_retroactive_three_word_its,
     evaluate_retroactive_two_word_confusion,
@@ -202,6 +203,8 @@ class SessionEventOutcome:
 
 
 _SENTENCE_END = ".!?\u2026"
+# How many earlier words of the clause the as-you-type clause rules look at.
+CLAUSE_RULE_WINDOW: Final[int] = 7
 
 
 def keep_sentence_open(original: str, suggested: str) -> str:
@@ -1959,6 +1962,66 @@ class InputSessionManager:
         tokens[-2] = formatted
         return plan
 
+    def _plan_clause_rules(
+        self,
+        *,
+        token: str,
+        final_word: str,
+        delimiter: str,
+        suppress_delimiter: bool,
+        timestamp_ms: float,
+    ) -> tuple[ReplacementPlan, str | None] | None:
+        """
+        Clause rules applied as the user types, like any other correction: 'we was' -> 'we were',
+        'is suppose to' -> 'is supposed to', 'the list of items are' -> 'is', 'to to' -> 'to'.
+        Only the word just typed and the one before it may change. Returns the plan and the
+        word that now stands for the one just typed (None when it was a repeat and is removed).
+        """
+        tokens = self._current_sentence_tokens
+        last = self._last_completed_word
+        if (
+            not self._features.enable_grammar
+            or not tokens
+            or tokens[-1] != last
+            or self._last_boundary_delimiter != " "
+            or " " in final_word
+        ):
+            return None
+        window = [*tokens[-CLAUSE_RULE_WINDOW:], final_word]
+        fixed, _reasons = fix_clause(" ".join(window), duplicates=AUTO_DUPLICATE_WORDS)
+        fixed_words = fixed.split(" ")
+        new_word: str | None
+        if len(fixed_words) == len(window) and fixed_words[:-2] == window[:-2]:
+            new_prev, new_word = fixed_words[-2], fixed_words[-1]
+            target = f"{new_prev} {new_word}{delimiter}"
+        elif fixed_words == window[:-1] and delimiter == " ":
+            new_prev, new_word = last, None
+            target = f"{last}{delimiter}"
+        else:
+            return None
+        if new_prev == last and new_word == final_word:
+            return None
+        corrected = f"{new_prev} {new_word}" if new_word is not None else new_prev
+        if self._tx_ledger.is_suppressed_in_session(f"{last} {token}", corrected):
+            return None
+        plan = SuffixDiffPlanner.plan(
+            original_full=f"{last} {token}{delimiter}",
+            target_full=target,
+            delimiter_was_suppressed=suppress_delimiter,
+        )
+        self._tx_ledger.record_correction(
+            original_token=f"{last} {token}",
+            corrected_token=corrected,
+            delimiter=delimiter,
+            reason=CorrectionReason.CONTEXTUAL_CONFUSION,
+            timestamp_ms=timestamp_ms,
+        )
+        if new_prev != last:
+            self._context_ring.replace_last(self._engine.resolve_word_id(new_prev), new_prev.lower())
+            tokens[-1] = new_prev
+            self._last_completed_word = new_prev
+        return plan, new_word
+
     def _evaluate_boundary(
         self,
         delimiter: str,
@@ -2115,6 +2178,30 @@ class InputSessionManager:
                     suppress_delimiter=suppress_delimiter,
                     timestamp_ms=timestamp_ms,
                 )
+            if retro_prev is None and retro_plan is None:
+                clause_fix = self._plan_clause_rules(
+                    token=token,
+                    final_word=final_word,
+                    delimiter=delimiter,
+                    suppress_delimiter=suppress_delimiter,
+                    timestamp_ms=timestamp_ms,
+                )
+                if clause_fix is not None:
+                    retro_plan, fixed_word = clause_fix
+                    if fixed_word is None:
+                        # A word typed twice ('to to'): the second one is gone, nothing else moves.
+                        self._capitaliser.on_word_completed(self._last_completed_word, delimiter)
+                        self._last_boundary_delimiter = delimiter
+                        if self._injector is not None:
+                            self._injector.execute_replacement(
+                                retro_plan.backspaces_to_send, retro_plan.text_to_inject
+                            )
+                        return SessionEventOutcome(
+                            action=(KeyAction.SUPPRESS_AND_INJECT if suppress_delimiter else KeyAction.PASS_THROUGH),
+                            replacement_plan=retro_plan,
+                            decision=decision,
+                        )
+                    final_word = fixed_word
             if retro_prev is not None:
                 # Preserve original casing of the previous word
                 from typen.core.casing import apply_casing_transfer

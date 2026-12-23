@@ -41,6 +41,57 @@ def fit_text(text: str, max_px: int, measure: Callable[[str], float]) -> str:
     return text[:lo].rstrip() + ELLIPSIS
 
 
+def fit_text_start(text: str, max_px: int, measure: Callable[[str], float]) -> str:
+    """`text` with its start cut to an ellipsis ('…is going') so that it is at most `max_px` wide."""
+    if max_px <= 0:
+        return ""
+    if measure(text) <= max_px:
+        return text
+    if measure(ELLIPSIS) > max_px:
+        return ""
+    lo, hi = 0, len(text)
+    while lo < hi:  # longest suffix whose "…suffix" still fits
+        mid = (lo + hi + 1) // 2
+        if measure(ELLIPSIS + text[len(text) - mid :].lstrip()) <= max_px:
+            lo = mid
+        else:
+            hi = mid - 1
+    return ELLIPSIS + text[len(text) - lo :].lstrip()
+
+
+REWRITE_ARROW: Final[str] = " \u2192 "
+
+
+def fit_suggestion(
+    typed: str,
+    suggestion: str,
+    max_px: int,
+    measure_typed: Callable[[str], float],
+    measure_suggestion: Callable[[str], float],
+) -> tuple[str, str]:
+    """
+    Fit a pill's typed part and suggestion into `max_px`. The suggestion is what matters, so the
+    typed part is shortened first, from its start; the suggestion is only cut when it cannot fit
+    on its own. A rewrite ('they is going → they are going') carries both halves in `suggestion`.
+    """
+    if REWRITE_ARROW in suggestion and not typed:
+        before, after = suggestion.split(REWRITE_ARROW, 1)
+        tail = REWRITE_ARROW + after
+        if measure_suggestion(suggestion) <= max_px:
+            return "", suggestion
+        room = max_px - measure_suggestion(ELLIPSIS + tail)
+        if room >= 0:
+            return "", fit_text_start(before, int(room + measure_suggestion(ELLIPSIS)), measure_suggestion) + tail
+        return "", fit_text(ELLIPSIS + tail.lstrip(), max_px, measure_suggestion)
+    if measure_typed(typed) + measure_suggestion(suggestion) <= max_px:
+        return typed, suggestion
+    room = max_px - measure_suggestion(suggestion)
+    if typed and room >= measure_typed(ELLIPSIS):
+        return fit_text_start(typed, int(room), measure_typed), suggestion
+    short_typed = ELLIPSIS if typed else ""
+    return short_typed, fit_text(suggestion, max_px - int(measure_typed(short_typed)), measure_suggestion)
+
+
 @dataclass(frozen=True)
 class PillPlacement:
     x: int

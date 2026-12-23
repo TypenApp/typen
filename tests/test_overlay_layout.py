@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from typen.adapters.overlay_layout import (
     ELLIPSIS,
+    fit_suggestion,
     fit_text,
+    fit_text_start,
     pill_max_width_px,
     place_pill,
     rects_agree,
@@ -117,3 +119,33 @@ def test_space_width_is_measured_not_guessed() -> None:
     narrow, wide = space_advance_px(16, 96), space_advance_px(40, 96)
     # A larger caret never gets a narrower space. (Runners without a scalable UI font measure the same.)
     assert 2 <= narrow <= wide
+
+
+
+def _width(s: str) -> float:
+    return 10.0 * len(s)
+
+
+def test_fit_text_start_cuts_the_beginning() -> None:
+    assert fit_text_start("short", 100, _width) == "short"
+    cut = fit_text_start("they is going home", 100, _width)
+    assert cut.startswith(ELLIPSIS) and cut.endswith("home") and _width(cut) <= 100
+
+
+def test_the_typed_part_gives_way_before_the_suggestion() -> None:
+    typed, sugg = fit_suggestion("extraordinar", "ily", 100, _width, _width)
+    assert sugg == "ily"
+    assert typed.startswith(ELLIPSIS) and typed.endswith("nar")
+    assert _width(typed + sugg) <= 100
+
+
+def test_a_rewrite_keeps_its_suggestion_and_shortens_what_was_typed() -> None:
+    _, text = fit_suggestion("", "the list of items are \u2192 is", 160, _width, _width)
+    assert text.endswith("are \u2192 is") and text.startswith(ELLIPSIS)
+    assert _width(text) <= 160
+
+
+def test_a_suggestion_too_long_on_its_own_is_cut_last() -> None:
+    typed, sugg = fit_suggestion("ab", "abcdefghijklmnop", 100, _width, _width)
+    assert typed == ELLIPSIS and sugg.endswith(ELLIPSIS)
+    assert _width(typed + sugg) <= 100

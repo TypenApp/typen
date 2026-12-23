@@ -277,3 +277,23 @@ def test_a_rewrite_that_only_adds_a_full_stop_is_not_offered(rm: ResourceManager
     pred = session.active_prediction
     assert pred is not None and pred.mode == "AI_REWRITE"
     assert not pred.full_word.rstrip().endswith(".")
+
+
+
+# ------------------------------------------------------------- the user's own phrases
+
+
+def test_next_word_follows_the_users_habit(bundle: ResourceBundle) -> None:
+    lm = AdaptivePersonalLM()
+    for _ in range(3):
+        lm.record_word_sequence("mate", prev1_lower="thanks")
+    pred = lm.predict_next_word("thanks", bundle=bundle)
+    assert pred is not None and pred.display_text == "mate"
+
+
+def test_a_habit_is_not_stretched_with_general_words(bundle: ResourceBundle) -> None:
+    lm = AdaptivePersonalLM()
+    for _ in range(3):
+        lm.record_word_sequence("soon", prev1_lower="talk")
+    pred = lm.predict_next_word("talk", bundle=bundle)
+    assert pred is not None and pred.display_text == "soon"
