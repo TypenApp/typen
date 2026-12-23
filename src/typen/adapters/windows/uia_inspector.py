@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import ctypes
 import sys
+import threading
+import time
 from pathlib import Path
-from typing import Final
+from typing import Any, Final
 
 from typen.adapters.windows import win32_api as w32
 from typen.input.ports import FocusContext
@@ -49,9 +51,97 @@ DEFAULT_TERMINAL_PROCESSES: Final[frozenset[str]] = frozenset(
     }
 )
 
+def _class_name(hwnd: int) -> str:
+    if sys.platform != "win32" or not hwnd:
+        return ""
+    try:
+        buf = ctypes.create_unicode_buffer(128)
+        length = w32.user32.GetClassNameW(hwnd, buf, 128)
+        return buf.value if length > 0 else ""
+    except Exception:
+        return ""
+
+
 ES_PASSWORD: Final[int] = w32.ES_PASSWORD
 GWL_STYLE: Final[int] = w32.GWL_STYLE
 PROCESS_QUERY_LIMITED_INFORMATION: Final[int] = w32.PROCESS_QUERY_LIMITED_INFORMATION
+
+
+# Window classes whose one HWND holds many fields (browsers, Electron, XAML/WebView2 hosts): the
+# window handle alone cannot tell a Tab from one input to the next, so the UIA element is asked too.
+_SHARED_HWND_CLASS_PREFIXES: Final[tuple[str, ...]] = (
+    "chrome_",
+    "mozillawindowclass",
+    "windows.ui.",
+    "applicationframe",
+    "intermediate d3d",
+    "internet explorer_server",
+    "webview",
+    "cef",
+)
+
+
+def needs_runtime_id(window_class: str) -> bool:
+    """True for windows where several text fields share one HWND (see `_SHARED_HWND_CLASS_PREFIXES`)."""
+    low = window_class.strip().lower()
+    return bool(low) and low.startswith(_SHARED_HWND_CLASS_PREFIXES)
+
+
+class _RuntimeIdReader:
+    """
+    The UI Automation RuntimeId of the focused element: stable while that field has focus and
+    different for the next field, even inside one browser window. Disabled for good if UIA is
+    unavailable or keeps being slow, so it can never stall the focus poll.
+    """
+
+    SLOW_S = 0.04
+    MAX_SLOW_READS = 5
+
+    def __init__(self) -> None:
+        self._tls = threading.local()
+        self._failed = False
+        self._slow = 0
+
+    def read(self) -> str:
+        if self._failed or sys.platform != "win32":
+            return ""
+        started = time.perf_counter()
+        try:
+            uia = self._instance()
+            element = uia.GetFocusedElement()
+            runtime_id = element.GetRuntimeId() if element is not None else None
+            result = ".".join(str(int(part)) for part in runtime_id) if runtime_id else ""
+        except Exception:
+            return ""
+        if time.perf_counter() - started > self.SLOW_S:
+            self._slow += 1
+            if self._slow >= self.MAX_SLOW_READS:
+                self._failed = True
+        else:
+            self._slow = 0
+        return result
+
+    def _instance(self) -> Any:
+        inst = getattr(self._tls, "uia", None)
+        if inst is not None:
+            return inst
+        try:
+            import comtypes  # type: ignore[import-not-found]
+            import comtypes.client  # type: ignore[import-not-found]
+
+            try:
+                comtypes.CoInitializeEx(comtypes.COINIT_MULTITHREADED)
+            except Exception:
+                pass
+            comtypes.client.GetModule("UIAutomationCore.dll")
+            from comtypes.gen import UIAutomationClient as uia  # type: ignore[import-not-found]
+
+            inst = comtypes.client.CreateObject(uia.CUIAutomation, interface=uia.IUIAutomation)
+        except Exception:
+            self._failed = True
+            raise
+        self._tls.uia = inst
+        return inst
 
 
 class Win32FocusInspector:
@@ -63,6 +153,7 @@ class Win32FocusInspector:
     def __init__(self, extra_excluded_processes: set[str] | None = None) -> None:
         self._user_excluded: set[str] = {p.lower() for p in (extra_excluded_processes or set())}
         self._user_code: set[str] = set()
+        self._runtime_ids = _RuntimeIdReader()
 
     def add_excluded_process(self, process_name: str) -> None:
         self._user_excluded.add(process_name.lower())
@@ -181,6 +272,12 @@ class Win32FocusInspector:
             # Identity of the focused control. Chromium/Electron apps keep one HWND
             # for the whole document, so the id is stable while the title changes.
             control_id = f"{pid.value}:{focus_hwnd or int(hwnd)}"
+            if needs_runtime_id(_class_name(focus_hwnd or int(hwnd))):
+                # One browser/Electron window holds many fields: the focused UIA element tells
+                # them apart, so moving from one input to another counts as a focus change.
+                runtime_id = self._runtime_ids.read()
+                if runtime_id:
+                    control_id += f":{runtime_id}"
 
             return self.classify_window_metadata(
                 process_name=proc_name,

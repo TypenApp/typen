@@ -36,6 +36,8 @@ log = logging.getLogger(__name__)
 
 DEFAULT_CONTEXT_CHARS: Final[int] = 256
 PROBE_BUDGET_S: Final[float] = 0.25
+# How long a UIA read waits for another UIA read in flight before giving up on this attempt.
+UIA_GATE_WAIT_S: Final[float] = 0.3
 
 UIA_TextPattern2Id: Final[int] = 10024
 UIA_TextPatternId: Final[int] = 10014
@@ -181,7 +183,7 @@ def validate_word_caret_rect(
 class CaretContext:
     """Text before the caret, plus what we know about the field and caret screen geometry."""
 
-    __slots__ = ("text_before", "is_empty_field", "is_password", "source", "caret_rect", "dpi")
+    __slots__ = ("text_before", "is_empty_field", "is_password", "source", "caret_rect", "dpi", "caret_known")
 
     def __init__(
         self,
@@ -192,7 +194,11 @@ class CaretContext:
         source: str = "",
         caret_rect: tuple[int, int, int, int] | None = None,
         dpi: int = 96,
+        caret_known: bool = True,
     ):
+        # False when the control only exposes its value, not where the caret is in it: the text
+        # is then not "what is before the caret" and must never be used as typing context.
+        self.caret_known = caret_known
         self.text_before = text_before
         self.is_empty_field = is_empty_field
         self.is_password = is_password
@@ -223,6 +229,10 @@ class WindowsCaretProbe:
         self._tls = threading.local()
         self._com_threads: set[int] = set()
         self._lock = threading.Lock()
+        # UI Automation calls cross into the target app and can be slow; only one runs at a time
+        # (the context read, the overlay anchor and the field rect all take this gate), so a stuck
+        # app cannot pile up threads, and the loser simply skips that read.
+        self._uia_gate = threading.RLock()
 
     # ------------------------------------------------------------- public
 
@@ -232,8 +242,14 @@ class WindowsCaretProbe:
 
     def read(self) -> CaretContext | None:
         """Return the caret context for the focused control, or None if unknown."""
-        if sys.platform != "win32":
+        if sys.platform != "win32" or not self._uia_gate.acquire(timeout=UIA_GATE_WAIT_S):
             return None
+        try:
+            return self._read_locked()
+        finally:
+            self._uia_gate.release()
+
+    def _read_locked(self) -> CaretContext | None:
         started = time.perf_counter()
         try:
             ctx = self._read_uia()
@@ -317,6 +333,16 @@ class WindowsCaretProbe:
     def read_overlay_anchor(
         self, typed_prefix: str = ""
     ) -> tuple[tuple[int, int, int, int] | None, int, str]:
+        if sys.platform != "win32" or not self._uia_gate.acquire(timeout=UIA_GATE_WAIT_S):
+            return None, 96, "busy"
+        try:
+            return self._read_overlay_anchor_locked(typed_prefix)
+        finally:
+            self._uia_gate.release()
+
+    def _read_overlay_anchor_locked(
+        self, typed_prefix: str = ""
+    ) -> tuple[tuple[int, int, int, int] | None, int, str]:
         """
         Resolve `(anchor_rect, dpi, source)` for the floating predictive pill.
         Must ONLY be called from the background overlay worker thread (never on
@@ -361,7 +387,7 @@ class WindowsCaretProbe:
         `(x, y, w, h)` of the focused text field on screen, or None. Background thread only.
         The word pill uses it to sit to the left of the field when the right edge is too close.
         """
-        if sys.platform != "win32":
+        if sys.platform != "win32" or not self._uia_gate.acquire(timeout=UIA_GATE_WAIT_S):
             return None
         try:
             uia = self._ensure_uia()
@@ -378,6 +404,8 @@ class WindowsCaretProbe:
                         return (int(rc.left), int(rc.top), w, h)
         except Exception:
             pass
+        finally:
+            self._uia_gate.release()
         return None
 
     def _read_uia_anchor_with_fallbacks(
@@ -770,15 +798,14 @@ class WindowsCaretProbe:
                             caret_rect=c_rect,
                             dpi=dpi,
                         )
-                if doc is not None:
-                    whole = normalise_document_text(str(doc.GetText(self._n) or ""))
-                    is_empty = whole.strip() == ""
-                    rect = win_rect or self._estimate_element_caret_rect(element, whole, dpi)
+                # No selection range means the caret is unknown: the start of the document is not
+                # "the text before the caret", so it is not read at all.
+                if is_empty:
                     return CaretContext(
-                        "" if is_empty else whole,
-                        is_empty_field=is_empty,
+                        "",
+                        is_empty_field=True,
                         source="uia-text1",
-                        caret_rect=rect,
+                        caret_rect=win_rect or self._estimate_element_caret_rect(element, "", dpi),
                         dpi=dpi,
                     )
         except Exception:
@@ -799,6 +826,7 @@ class WindowsCaretProbe:
                     source="uia-value",
                     caret_rect=rect,
                     dpi=dpi,
+                    caret_known=is_empty,  # a value has no caret: only an empty one is certain
                 )
         except Exception:
             pass
@@ -829,6 +857,7 @@ class WindowsCaretProbe:
                         source="uia-legacy",
                         caret_rect=rect,
                         dpi=dpi,
+                        caret_known=is_empty,
                     )
         except Exception:
             pass

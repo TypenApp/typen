@@ -79,6 +79,8 @@ PREF_FIRST_CORRECTION_SEEN: Final[str] = "first_correction_seen"
 # How often the system locale is re-read when the language setting is "Follow system".
 AUTO_REGION_RECHECK_S: Final[float] = 60.0
 CLICK_SETTLE_S: Final[float] = 0.03
+# After a focus change the context is read at ~15 ms (first request) and again at these delays.
+FOCUS_REREAD_DELAYS_S: Final[tuple[float, ...]] = (0.12, 0.35)
 # Word applies its own AutoCorrect on the same keystroke; give it a moment before re-reading.
 WORD_AUTOCORRECT_SETTLE_S: Final[float] = 0.03
 HOTKEY_ID_PAUSE: Final[int] = 1
@@ -310,6 +312,8 @@ class TypenDaemon:
         # 11b. Read aloud (Kokoro neural voice, or the OS voice as a fallback).
         self._copy_capture: Callable[[int], str | None] | None = None
         self._passive_hook = False  # True once a hook that cannot suppress keys (X11) is in use
+        self._focus_generation = 0  # bumped on every focus change; late reads of old fields are dropped
+        self._keys_since_focus = 0
         self.speech = SpeechManager(
             self._data_dir / "models",
             settings=self._speech_settings,
@@ -714,7 +718,9 @@ class TypenDaemon:
                 except Exception:
                     log.debug("async caret probe raised", exc_info=True)
                     ctx = None
-                if ctx is None or ctx.is_password:
+                if ctx is None or ctx.is_password or not ctx.caret_known:
+                    # Unknown caret: nothing before it can be trusted, so nothing is primed and
+                    # no suggestion is made until the user has typed words of their own.
                     continue
                 text_before = "" if ctx.is_empty_field else ctx.text_before
                 with self._caret_req_lock:
@@ -914,6 +920,8 @@ class TypenDaemon:
         if self.ghost_overlay is not None:
             self.ghost_overlay.hide()
         self._flush_adaptive_lm()
+        self._focus_generation += 1
+        self._keys_since_focus = 0
         # Transient empty focus notifications during window transitions (Win+R, Alt+Tab)
         # must never overwrite the previous valid focus or reset session state.
         if not focus.process_name and not self._dry_run_hooks:
@@ -946,6 +954,25 @@ class TypenDaemon:
         self._apply_effective_domain_packs(focus)
         if probe_attempted:
             self._request_async_caret_resync(settle_s=0.015)
+            self._schedule_context_rereads(self._focus_generation)
+
+    def _schedule_context_rereads(self, generation: int) -> None:
+        """
+        Apps often report the caret and text a moment after they take focus. Read the context
+        again after 120 ms and 350 ms, but only while this is still the same focus and the user
+        has not typed: a late read must never overwrite what was typed in the meantime.
+        """
+        for delay_s in FOCUS_REREAD_DELAYS_S:
+            timer = threading.Timer(delay_s, self._reread_context, args=(generation,))
+            timer.daemon = True
+            timer.start()
+
+    def _reread_context(self, generation: int) -> None:
+        if generation != self._focus_generation or self._keys_since_focus > 0:
+            return
+        if self.session.is_paused or self.session.word_buffer.current_word:
+            return
+        self._request_async_caret_resync()
 
     def _on_mouse_click_on_worker(self) -> None:
         """
@@ -1084,7 +1111,7 @@ class TypenDaemon:
         if not sentence and self.caret_probe is not None and not self._dry_run_hooks:
             try:
                 ctx = self.caret_probe.read()
-                if ctx is not None and not ctx.is_password and not ctx.is_empty_field:
+                if ctx is not None and not ctx.is_password and not ctx.is_empty_field and ctx.caret_known:
                     raw = ctx.text_before
                     trailing_space = raw.endswith(" ")
                     stripped = raw.strip()
@@ -1429,7 +1456,7 @@ class TypenDaemon:
             ctx = probe.read()
         except Exception:
             return None
-        if ctx is None or ctx.is_password:
+        if ctx is None or ctx.is_password or not ctx.caret_known:
             return None
         return str(ctx.text_before)
 
@@ -1544,6 +1571,7 @@ class TypenDaemon:
         if event.key_name == "Escape" and not event.is_injected and self.speech.is_speaking:
             threading.Thread(target=self.speech.stop, name="typen-read-aloud-stop", daemon=True).start()
         self._cancel_pause_pill_timer()
+        self._keys_since_focus += 1
         if not self._passive_hook and (
             self.session.is_space_completion_key(event)
             or self.session.is_prediction_accept_key(event)
@@ -1738,7 +1766,7 @@ class TypenDaemon:
             ctx = probe.read()
         except Exception:
             return False
-        if ctx is None or ctx.is_password or ctx.is_empty_field:
+        if ctx is None or ctx.is_password or ctx.is_empty_field or not ctx.caret_known:
             return False
         straight = str.maketrans({"\u2019": "'", "\u2018": "'", "\u201c": '"', "\u201d": '"', "\u00a0": " "})
         return not ctx.text_before.translate(straight).endswith(plan.original_full.translate(straight))

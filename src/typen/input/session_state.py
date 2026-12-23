@@ -7,6 +7,7 @@ sentence capitalisation, snippet expansion, and atomic suffix-diff replacement.
 
 from __future__ import annotations
 
+import re
 import threading
 from dataclasses import dataclass
 from typing import Final, Protocol
@@ -105,6 +106,14 @@ NAVIGATION_KEYS: Final[frozenset[str]] = frozenset(
 
 
 _STRAIGHT_QUOTES = str.maketrans({"\u2019": "'", "\u2018": "'", "\u201c": '"', "\u201d": '"', "\u00a0": " "})
+
+
+# One whitespace-delimited chunk of text before the caret, and the whitespace after it.
+_PRIME_CHUNK: Final = re.compile(r"(\S+)(\s*)")
+# Chunk -> (the word itself, trailing punctuation/closing marks); leading marks are dropped.
+_PRIME_WORD: Final = re.compile(r"^[^\w]*(.*?)([.!?,;:)\]}\"\x27\u201d\u2019\u2026]*)$", re.S)
+# After a focus change a next-word suggestion must clear this score (about 30 % likely).
+FRESH_FOCUS_MIN_SCORE: Final[float] = -1.2
 
 
 def screen_ends_with(screen_before: str, tail: str) -> bool:
@@ -216,6 +225,7 @@ class InputSessionManager:
         self._last_boundary_delimiter: str = ""
         self._last_space_timestamp_ms: float = 0.0
         self._space_completion: SpaceCompletion | None = None
+        self._fresh_focus: bool = False
         self._preceded_by_space: bool = False
         # True only when the immediately preceding boundary was a word completed
         # by a Space (or a space re-typed right after deleting a trailing space).
@@ -515,7 +525,7 @@ class InputSessionManager:
         and tainted-free so the next word is evaluated normally.
         """
         tail = text_before[-256:]
-        self.prime_from_text(tail)
+        self.prime_context_direct(tail)
         if not tail.strip():
             self._word_buffer.clear_clean()
             self._capitaliser.reset_to_sentence_start()
@@ -648,6 +658,7 @@ class InputSessionManager:
         """Flush all ephemeral buffers on window switch and update security/app profile flags."""
         self._focus_context = focus
         self.reset_all_state()
+        self._fresh_focus = True
         if caret_text_before is not None:
             self.resync_from_caret(caret_text_before)
         elif caret_probe_attempted:
@@ -867,6 +878,68 @@ class InputSessionManager:
             )
         else:
             self._active_prediction = None
+        pred = self._active_prediction
+        if (
+            pred is not None
+            and pred.mode == "NEXT_WORD"
+            and self._fresh_focus
+            and len(self._current_sentence_tokens) < 3
+            and (not self._current_sentence_tokens or pred.confidence < FRESH_FOCUS_MIN_SCORE)
+        ):
+            # Just arrived in this field: do not offer generic words until the sentence has
+            # at least one real word and the suggestion is a confident one.
+            self._active_prediction = None
+
+    def prime_context_direct(self, tail: str) -> None:
+        """
+        Rebuild the typing context from the text before the caret without replaying keystrokes:
+        the words go straight into the context ring, the sentence tokens and the capitaliser,
+        exactly as a priming replay would leave them. A final word that is still being typed
+        (no space or terminator after it) is left out; the caller marks the buffer tainted.
+        """
+        self.reset_all_state()
+        if not tail.strip():
+            return
+        for match in _PRIME_CHUNK.finditer(tail):
+            chunk, ws = match.group(1), match.group(2)
+            parts = _PRIME_WORD.match(chunk)
+            word = parts.group(1) if parts else ""
+            if not word:
+                continue
+            trail = parts.group(2) if parts else ""
+            punct = next((c for c in trail if c in ".!?,;:"), "")
+            if match.end() == len(tail) and not ws and punct not in (".", "!", "?"):
+                break  # the word under the caret is not finished
+            delimiter = punct or ("\n" if "\n" in ws else " ")
+            self._prime_word(word, delimiter)
+            if punct and ws:
+                # The whitespace after the punctuation mark is a boundary of its own.
+                self._capitaliser.on_word_completed(word, " ")
+                self._last_boundary_delimiter = " "
+                if "\n" in ws:
+                    self._prime_newline()
+            elif delimiter == "\n":
+                self._prime_newline()
+        self._preceded_by_space = tail[-1] in " \t"
+        self._double_space_eligible = False
+
+    def _prime_word(self, word: str, delimiter: str) -> None:
+        self._context_ring.push(self._engine.resolve_word_id(word), word.lower())
+        if delimiter in CLAUSE_BOUNDARY_DELIMITERS:
+            self._context_ring.clear()
+        self._capitaliser.on_word_completed(word, delimiter)
+        self._last_completed_word = word
+        self._last_boundary_delimiter = delimiter
+        self._current_sentence_tokens.append(word + delimiter if delimiter in (",", ";", ":") else word)
+        if delimiter in (".", "!", "?", "\n"):
+            self._current_sentence_tokens.clear()
+
+    def _prime_newline(self) -> None:
+        self._current_sentence_tokens.clear()
+        if self._features.cap_after_newline:
+            self._capitaliser.reset_to_sentence_start()
+        else:
+            self._capitaliser.mark_mid_sentence()
 
     def prime_from_text(self, text: str, typed_at_ms: float | None = None) -> None:
         """
@@ -2002,6 +2075,8 @@ class InputSessionManager:
         )
 
         sentence_completed: str | None = None
+        if delimiter in (".", "!", "?", "\n"):
+            self._fresh_focus = False
         if delimiter in (".", "!", "?", "\n") and self._current_sentence_tokens:
             sentence_completed = " ".join(self._current_sentence_tokens) + (
                 delimiter if delimiter != "\n" else ""
