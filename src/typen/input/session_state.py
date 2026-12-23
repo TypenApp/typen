@@ -41,7 +41,12 @@ from typen.input.diff_planner import ReplacementPlan, SuffixDiffPlanner
 from typen.input.issues import IssueBook, diff_clause_issues, issue_from_decision, match_case
 from typen.input.ports import FocusContext, KeyAction, KeyEvent, TextInjectorPort
 from typen.input.transaction_ledger import TransactionLedger
-from typen.input.word_buffer import ActiveWordBuffer, ContextRingBuffer
+from typen.input.word_buffer import (
+    CONTEXT_RING_CAPACITY,
+    CONTEXT_WINDOW_WORDS,
+    ActiveWordBuffer,
+    ContextRingBuffer,
+)
 from typen.intelligence.adaptive_lm import AdaptivePersonalLM, PredictionCandidate
 from typen.intelligence.schema import CasingFlag, RegionFlag
 
@@ -244,6 +249,7 @@ class InputSessionManager:
         self._select_all_armed: bool = False
         self._empty_backspace_streak: int = 0
         self._pending_revert_pair: tuple[str, str] | None = None
+        self._pending_revert_context: str = ""
         self._current_sentence_tokens: list[str] = []
         # While True, `prime_from_text` is replaying text that is already in the
         # field: the state machine advances (context ring, sentence state, last
@@ -685,7 +691,8 @@ class InputSessionManager:
         suggestion = match_case(word, found[0])
         prefs = self._engine.preferences
         if prefs is not None and (
-            prefs.is_custom_word(word.lower()) or prefs.is_rejected_pair(word.lower(), suggestion.lower())
+            prefs.is_custom_word(word.lower())
+            or prefs.is_rejected_pair(word.lower(), suggestion.lower(), prev_word)
         ):
             return
         self._issues.add(word, suggestion, "spelling", before_word=prev_word, confidence=found[1])
@@ -698,7 +705,8 @@ class InputSessionManager:
         added = 0
         for word, suggestion, kind, before in diff_clause_issues(original_clause, suggested_clause):
             if prefs is not None and (
-                prefs.is_custom_word(word.lower()) or prefs.is_rejected_pair(word.lower(), suggestion.lower())
+                prefs.is_custom_word(word.lower())
+                or prefs.is_rejected_pair(word.lower(), suggestion.lower(), before)
             ):
                 continue
             if self._issues.add(word, suggestion, kind, before_word=before, confidence=9.5) is not None:
@@ -1203,7 +1211,9 @@ class InputSessionManager:
                 reversal = self._tx_ledger.consume_for_reversal(backspace_was_suppressed=False)
                 if reversal is not None:
                     tx, plan = reversal
-                    self._remember_undo(tx.original_token, tx.corrected_token)
+                    self._pending_revert_context = self._remember_undo(
+                        tx.original_token, tx.corrected_token
+                    )
                     # Restore only the final word of the reverted token into the
                     # active buffer (two-word retroactive transactions contain a
                     # space; the earlier word is no longer being edited).
@@ -1574,7 +1584,16 @@ class InputSessionManager:
 
         return SessionEventOutcome(action=KeyAction.PASS_THROUGH)
 
-    def _remember_undo(self, original: str, corrected: str) -> None:
+    def _context_before(self, word: str) -> str:
+        """The known word typed right before the latest `word` in the context ring ('' if none)."""
+        target = word.strip().lower()
+        words = self._context_ring.recent_words(CONTEXT_RING_CAPACITY)
+        for idx in range(len(words) - 1, 0, -1):
+            if words[idx].lower() == target:
+                return words[idx - 1]
+        return ""
+
+    def _remember_undo(self, original: str, corrected: str) -> str:
         """
         What an undo means for the future, per `undo_remembers`:
         never   - nothing is kept (the one-shot suppression still applies);
@@ -1583,14 +1602,27 @@ class InputSessionManager:
         """
         mode = self._features.undo_remembers
         if mode == "never":
-            return
+            return ""
         prefs = self._engine.preferences
         if prefs is None:
-            return
+            return ""
         if hasattr(prefs, "note_reverted_word"):
             prefs.note_reverted_word(original, corrected)
+        # An undone real-word swap ('then' -> 'than') is also learned for exactly this
+        # surrounding word, so it stays off here while it keeps working everywhere else.
+        # Misspellings are not: those follow the dictionary-suggestion path above.
+        context = ""
+        if (
+            " " not in original
+            and " " not in corrected
+            and self._engine.resolve_word_id(original.lower()) > 0
+        ):
+            context = self._context_before(corrected)
+            if context and hasattr(prefs, "add_rejected_context"):
+                prefs.add_rejected_context(original, corrected, context)
         if mode == "always" and " " not in original and hasattr(prefs, "add_rejected_correction"):
             prefs.add_rejected_correction(original, corrected)
+        return context
 
     def _cancel_reverted_edit(self, original: str, corrected: str) -> None:
         """
@@ -1605,6 +1637,9 @@ class InputSessionManager:
             return
         if hasattr(prefs, "decrement_reverted_word"):
             prefs.decrement_reverted_word(original)
+        if self._pending_revert_context and hasattr(prefs, "remove_rejected_context"):
+            prefs.remove_rejected_context(original, corrected, self._pending_revert_context)
+            self._pending_revert_context = ""
         if (
             self._features.undo_remembers == "always"
             and " " not in original
@@ -1995,6 +2030,7 @@ class InputSessionManager:
             prev2_word=p2.normalized_in_vocab_word if p2 else None,
             prev1_word_id=p1.word_id if p1 else None,
             prev2_word_id=p2.word_id if p2 else None,
+            before_words=self._context_ring.recent_words(CONTEXT_WINDOW_WORDS),
             clause_tokens=tuple(self._current_sentence_tokens),
             is_sentence_start=self._capitaliser.is_sentence_start,
             leading_prefix=leading_prefix,
@@ -2040,6 +2076,7 @@ class InputSessionManager:
                 final_word,
                 prev2_word=p2.normalized_in_vocab_word if p2 else None,
                 trailing_delimiter=delimiter,
+                before_words=self._context_ring.recent_words(CONTEXT_WINDOW_WORDS + 1)[:-1],
             )
             if retro_prev is None:
                 retro_plan = self._plan_three_word_its(

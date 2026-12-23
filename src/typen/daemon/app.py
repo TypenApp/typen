@@ -1624,7 +1624,12 @@ class TypenDaemon:
         """Remember that the user does not want this word flagged again."""
         self.session.issues.dismiss(issue.issue_id)
         try:
-            self.preference_store.add_rejected_correction(issue.word, issue.suggestion)
+            adder = getattr(self.preference_store, "add_rejected_context", None)
+            if issue.kind != "spelling" and issue.before_word and callable(adder):
+                # A grammar / real-word call is only declined in this surrounding.
+                adder(issue.word, issue.suggestion, issue.before_word)
+            else:
+                self.preference_store.add_rejected_correction(issue.word, issue.suggestion)
         except Exception:
             log.debug("could not remember the ignored word", exc_info=True)
         if self._issue_underlines is not None:

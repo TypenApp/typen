@@ -123,6 +123,13 @@ class SQLitePreferenceStore:
                     created_at REAL NOT NULL,
                     PRIMARY KEY (original_lower, candidate_lower)
                 );
+                CREATE TABLE IF NOT EXISTS rejected_contexts (
+                    original_lower TEXT NOT NULL,
+                    candidate_lower TEXT NOT NULL,
+                    context_lower TEXT NOT NULL,
+                    created_at REAL NOT NULL,
+                    PRIMARY KEY (original_lower, candidate_lower, context_lower)
+                );
                 CREATE TABLE IF NOT EXISTS preferred_variants (
                     source_lower TEXT PRIMARY KEY,
                     preferred_lower TEXT NOT NULL,
@@ -212,6 +219,11 @@ class SQLitePreferenceStore:
                 "SELECT original_lower, candidate_lower FROM rejected_corrections"
             ):
                 self._overlay.add_rejected_pair(orig_low, cand_low)
+
+            for orig_low, cand_low, ctx_low in conn.execute(
+                "SELECT original_lower, candidate_lower, context_lower FROM rejected_contexts"
+            ):
+                self._overlay.add_rejected_context(orig_low, cand_low, ctx_low)
 
             for src_low, pref_low in conn.execute(
                 "SELECT source_lower, preferred_lower FROM preferred_variants"
@@ -359,6 +371,36 @@ class SQLitePreferenceStore:
             )
         self._overlay.add_rejected_pair(orig_l, cand_l)
 
+    def add_rejected_context(self, original: str, candidate: str, context: str) -> None:
+        """Remember that `original -> candidate` was undone right after the word `context`."""
+        orig_l = original.strip().lower()
+        cand_l = candidate.strip().lower()
+        ctx_l = context.strip().lower()
+        if not (orig_l and cand_l and ctx_l):
+            return
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT OR REPLACE INTO rejected_contexts
+                (original_lower, candidate_lower, context_lower, created_at)
+                VALUES (?, ?, ?, ?)
+                """,
+                (orig_l, cand_l, ctx_l, time.time()),
+            )
+        self._overlay.add_rejected_context(orig_l, cand_l, ctx_l)
+
+    def remove_rejected_context(self, original: str, candidate: str, context: str) -> None:
+        orig_l = original.strip().lower()
+        cand_l = candidate.strip().lower()
+        ctx_l = context.strip().lower()
+        with self._connect() as conn:
+            conn.execute(
+                "DELETE FROM rejected_contexts WHERE original_lower = ? AND candidate_lower = ? "
+                "AND context_lower = ?",
+                (orig_l, cand_l, ctx_l),
+            )
+        self._overlay.remove_rejected_context(orig_l, cand_l, ctx_l)
+
     def remove_rejected_correction(self, original: str, candidate: str) -> None:
         orig_l = original.strip().lower()
         cand_l = candidate.strip().lower()
@@ -488,6 +530,7 @@ class SQLitePreferenceStore:
                 """
                 DELETE FROM custom_words;
                 DELETE FROM rejected_corrections;
+                DELETE FROM rejected_contexts;
                 DELETE FROM preferred_variants;
                 DELETE FROM user_settings;
                 DELETE FROM suggested_dictionary_words;

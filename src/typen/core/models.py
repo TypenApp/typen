@@ -168,6 +168,8 @@ class EvaluationContext:
     prev2_word: str | None = None
     prev1_word_id: int | None = None
     prev2_word_id: int | None = None
+    # Up to four words before the one being evaluated, nearest last ('' = unknown word).
+    before_words: tuple[str, ...] = ()
     clause_tokens: tuple[str, ...] = ()
     is_sentence_start: bool = False
     leading_prefix: str = ""  # e.g. '--', '/', '@', '#', opening quote

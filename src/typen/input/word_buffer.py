@@ -17,6 +17,8 @@ from typen.core.text_norm import normalize_apostrophes
 MAX_WORD_BUFFER_LEN: Final[int] = 64
 IDLE_BUFFER_TIMEOUT_MS: Final[float] = 15000.0
 CONTEXT_RING_CAPACITY: Final[int] = 5
+# Words before the one under review that the real-word / confusion checks look at.
+CONTEXT_WINDOW_WORDS: Final[int] = 4
 
 
 class BufferState(str, Enum):
@@ -134,6 +136,12 @@ class ContextRingBuffer:
 
     def prev2(self) -> ContextTokenEntry | None:
         return self._ring[-2] if len(self._ring) >= 2 else None
+
+    def recent_words(self, count: int) -> tuple[str, ...]:
+        """The last `count` known words, oldest first (unknown words are skipped over as '')."""
+        if count <= 0:
+            return ()
+        return tuple(e.normalized_in_vocab_word for e in list(self._ring)[-count:])
 
     def prev3(self) -> ContextTokenEntry | None:
         return self._ring[-3] if len(self._ring) >= 3 else None

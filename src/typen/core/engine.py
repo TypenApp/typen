@@ -125,7 +125,7 @@ class TypenEngine:
 
         # 0. Standalone lowercase 'i' -> 'I' in prose contexts
         if token == "i" and caps_pronoun and not ctx.is_code_or_terminal_app and not ctx.leading_prefix:
-            if self._preferences and self._preferences.is_rejected_pair("i", "I"):
+            if self._preferences and self._preferences.is_rejected_pair("i", "I", ctx.prev1_word):
                 return self._no_change(token, ctx, CorrectionReason.USER_REJECTED)
             return CorrectionDecision(
                 original_token=token,
@@ -151,7 +151,7 @@ class TypenEngine:
             and not ctx.leading_prefix
         ):
             capitalised = token.upper()
-            if not (self._preferences and self._preferences.is_rejected_pair(token, capitalised)):
+            if not (self._preferences and self._preferences.is_rejected_pair(token, capitalised, ctx.prev1_word)):
                 return CorrectionDecision(
                     original_token=token,
                     replacement_token=capitalised,
@@ -204,7 +204,7 @@ class TypenEngine:
         if self._preferences is not None:
             pref_variant = self._preferences.get_preferred_variant(token_lower)
             if pref_variant is not None and pref_variant != token_lower:
-                if not self._preferences.is_rejected_pair(token_lower, pref_variant):
+                if not self._preferences.is_rejected_pair(token_lower, pref_variant, ctx.prev1_word):
                     formatted = apply_casing_transfer(
                         original=token,
                         target_lower=pref_variant,
@@ -240,7 +240,7 @@ class TypenEngine:
                 target_contraction = gram_contraction or contraction
                 if not (
                     self._preferences
-                    and self._preferences.is_rejected_pair(token_lower, target_contraction.lower())
+                    and self._preferences.is_rejected_pair(token_lower, target_contraction.lower(), ctx.prev1_word)
                 ):
                     c_flag = CasingFlag.TITLE_ONLY if target_contraction[0].isupper() else CasingFlag.LOWER
                     formatted = apply_casing_transfer(
@@ -273,7 +273,7 @@ class TypenEngine:
             and token_lower in MISSING_SPACE_CORRECTIONS
         ):
             phrase = MISSING_SPACE_CORRECTIONS[token_lower]
-            if not (self._preferences and self._preferences.is_rejected_pair(token_lower, phrase)):
+            if not (self._preferences and self._preferences.is_rejected_pair(token_lower, phrase, ctx.prev1_word)):
                 first, _, rest = phrase.partition(" ")
                 formatted_first = apply_casing_transfer(
                     original=token,
@@ -331,7 +331,7 @@ class TypenEngine:
             grammar_target = evaluate_contextual_grammar(token_lower, bundle.lexicon, ctx)
             if grammar_target is not None and grammar_target != token_lower:
                 if not (
-                    self._preferences and self._preferences.is_rejected_pair(token_lower, grammar_target)
+                    self._preferences and self._preferences.is_rejected_pair(token_lower, grammar_target, ctx.prev1_word)
                 ):
                     formatted_gram = apply_casing_transfer(
                         original=token,
@@ -633,7 +633,7 @@ class TypenEngine:
                 force_sentence_start=True,
             )
             if fixed != token and not (
-                self._preferences and self._preferences.is_rejected_pair(token, fixed)
+                self._preferences and self._preferences.is_rejected_pair(token, fixed, ctx.prev1_word)
             ):
                 return CorrectionDecision(
                     original_token=token,
@@ -653,7 +653,7 @@ class TypenEngine:
             and exact_mixed
             and token.islower()
         ):
-            if not (self._preferences and self._preferences.is_rejected_pair(token, exact_mixed)):
+            if not (self._preferences and self._preferences.is_rejected_pair(token, exact_mixed, ctx.prev1_word)):
                 return CorrectionDecision(
                     original_token=token,
                     replacement_token=exact_mixed,
@@ -685,7 +685,7 @@ class TypenEngine:
             if is_named:
                 named = apply_casing_transfer(original=token, target_lower=target_lower, casing_flag=shape)
                 if named != token and not (
-                    self._preferences and self._preferences.is_rejected_pair(token, named)
+                    self._preferences and self._preferences.is_rejected_pair(token, named, ctx.prev1_word)
                 ):
                     return CorrectionDecision(
                         original_token=token,
@@ -707,7 +707,7 @@ class TypenEngine:
                 force_sentence_start=True,
             )
             if cap_word != token and not (
-                self._preferences and self._preferences.is_rejected_pair(token, cap_word)
+                self._preferences and self._preferences.is_rejected_pair(token, cap_word, ctx.prev1_word)
             ):
                 return CorrectionDecision(
                     original_token=token,
@@ -759,7 +759,7 @@ class TypenEngine:
         """Spelling is off: leave the word alone except for a sentence-start capital."""
         if force_cap and token[0].islower():
             cap_word = token[0].upper() + token[1:]
-            if not (self._preferences and self._preferences.is_rejected_pair(token, cap_word)):
+            if not (self._preferences and self._preferences.is_rejected_pair(token, cap_word, ctx.prev1_word)):
                 return CorrectionDecision(
                     original_token=token,
                     replacement_token=cap_word,
