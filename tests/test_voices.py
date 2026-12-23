@@ -11,7 +11,6 @@ import types
 from pathlib import Path
 from typing import Any
 
-import numpy as np
 import pytest
 
 from typen.speech.catalog import (
@@ -28,6 +27,8 @@ from typen.speech.catalog import (
 from typen.speech.engines import SoundDevicePlayer
 from typen.speech.manager import SpeechManager, SpeechSettings
 from typen.speech.voices import VoiceError, VoiceStore, parse_remote_listing
+
+np = pytest.importorskip("numpy", reason="numpy (speech extra) not installed")
 
 
 class _Resp(io.BytesIO):

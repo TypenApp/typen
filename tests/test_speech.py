@@ -127,7 +127,7 @@ class _RecordingPlayer:
 
 
 def _write_voice(directory: Path, voice_id: str, value: float) -> None:
-    import numpy as np
+    np = pytest.importorskip("numpy")
 
     directory.mkdir(parents=True, exist_ok=True)
     np.full(VOICE_SHAPE, value, dtype="float32").tofile(directory / f"{voice_id}.bin")
