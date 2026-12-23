@@ -443,6 +443,16 @@ class CandidateGenerator:
                 continue
             if left_freq < -8.2 or right_freq < -8.2:
                 continue
+            # A part that is neither a function word nor a contraction must be a whole everyday
+            # word: 'bruh' is not 'br uh' and 'llms' is not 'll ms'. The word beside a function
+            # word must be common too ('innit' is not 'inn it').
+            if any(
+                len(part) < 3 and part not in SPLIT_LEFT_FUNCTION_WORDS and "'" not in part
+                for part in (left_word, right_word)
+            ):
+                continue
+            if has_function_or_contraction and min(left_freq, right_freq) < -7.2:
+                continue
 
             phrase_lower = f"{left_word} {right_word}"
             if preferences is not None and preferences.is_rejected_pair(word_lower, phrase_lower, context.prev1_word):

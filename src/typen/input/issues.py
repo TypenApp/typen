@@ -204,7 +204,25 @@ def issue_from_decision(decision: CorrectionDecision) -> tuple[str, float] | Non
     best = decision.candidates[0]
     if best.edit_distance > MAX_FLAG_EDIT_DISTANCE or best.word.lower() == token.lower():
         return None
+    if not _plausible_typo(token, best.word, best.edit_distance):
+        return None
     return best.word, best.composite_score
+
+
+def _plausible_typo(token: str, suggestion: str, edit_distance: int) -> bool:
+    """
+    A word is underlined only when it looks like a slip of the keys, not an unfamiliar word:
+    a short word must be one edit from the suggestion, the first letter is kept (or the first two
+    swapped), and a suggestion that splits the word needs two real words on either side.
+    """
+    low, sug = token.lower(), suggestion.lower()
+    if len(low) <= 5 and edit_distance > 1:
+        return False
+    if low[:1] != sug[:1] and low[:2][::-1] != sug[:2]:
+        return False
+    if " " in sug:
+        return all(len(part) >= 3 for part in sug.split())
+    return True
 
 
 def match_case(original: str, suggestion: str) -> str:
@@ -214,6 +232,31 @@ def match_case(original: str, suggestion: str) -> str:
     if original[:1].isupper():
         return suggestion[:1].upper() + suggestion[1:]
     return suggestion
+
+
+# Closed-class words: a grammar slip swaps one of these for another ('is' / 'are', 'their' /
+# 'there', 'a' / 'an') or leaves one out. A rewrite that swaps ordinary words is style, not a
+# mistake, and is never underlined.
+_FUNCTION_WORDS: Final[frozenset[str]] = frozenset(
+    """a an the this that these those my your his her its our their me him us them i you he she it we they
+    is are was were be been being am do does did done have has had having will would shall should can
+    could may might must to too two of off on in at by for from with without than then there theirs
+    they're their you're your it's its who whom whose which what when where why how not no and or but
+    if so as up out into onto over under about any some each every more most much many few less
+    don't doesn't didn't isn't aren't wasn't weren't haven't hasn't hadn't won't wouldn't can't couldn't
+    i'm i've i'll i'd we're we've we'll they've they'll he's she's that's there's let's""".split()
+)
+_SIMILAR_RATIO: Final[float] = 0.6
+
+
+def _is_grammar_swap(word: str, replacement: str) -> bool:
+    """A swap that fixes a slip: both closed-class words, or the same word in another form."""
+    a, b = _strip_edge(word).lower(), _strip_edge(replacement).lower()
+    if not a or not b or a == b:
+        return False
+    if a in _FUNCTION_WORDS and b in _FUNCTION_WORDS:
+        return True
+    return difflib.SequenceMatcher(a=a, b=b).ratio() >= _SIMILAR_RATIO
 
 
 def diff_clause_issues(original: str, suggested: str) -> list[tuple[str, str, IssueKind, str]]:
@@ -238,12 +281,17 @@ def diff_clause_issues(original: str, suggested: str) -> list[tuple[str, str, Is
         if tag == "replace" and (i2 - i1) == (j2 - j1):
             for k in range(i2 - i1):
                 word = a[i1 + k]
+                if not _is_grammar_swap(word, b[j1 + k]):
+                    continue
                 prev = _strip_edge(a[i1 + k - 1]).lower() if i1 + k > 0 else ""
                 out.append((word, match_case(word, _strip_edge(b[j1 + k])), "grammar", prev))
         elif tag == "replace" and (i2 - i1) == 1:
-            out.append((a[i1], " ".join(b[j1:j2]), "grammar", before))
+            if all(_strip_edge(w).lower() in _FUNCTION_WORDS for w in b[j1:j2]):
+                out.append((a[i1], " ".join(b[j1:j2]), "grammar", before))
         elif tag == "insert":
             inserted = " ".join(b[j1:j2])
+            if not all(_strip_edge(w).lower() in _FUNCTION_WORDS for w in b[j1:j2]):
+                continue
             if i1 < len(a):
                 word = a[i1]
                 out.append((word, f"{inserted} {_strip_edge(word)}", "omission", before))

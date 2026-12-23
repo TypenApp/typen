@@ -33,7 +33,7 @@ from typen.adapters.macos.quartz_tap import QuartzEventTapManager, QuartzTapErro
 from typen.adapters.overlay_layout import side_away_from_menu
 from typen.adapters.underline_render import hit_test, pill_anchor_above
 from typen.adapters.windows.caret_probe import create_caret_probe
-from typen.adapters.windows.context_menu import find_context_menu
+from typen.adapters.windows.context_menu import find_context_menu, menu_is_open
 from typen.adapters.windows.context_menu import warm_up as warm_up_context_menus
 from typen.adapters.windows.inline_ghost_overlay import create_inline_ghost_overlay
 from typen.adapters.windows.issue_underline import create_issue_underline_overlay
@@ -88,6 +88,7 @@ log = logging.getLogger(__name__)
 ISSUE_MENU_WAIT_S = 0.3
 ISSUE_MENU_WATCH_S = 1.0
 ISSUE_MENU_POLL_S = 0.03
+ISSUE_MENU_CLOSE_WAIT_S = 0.5
 
 SAFE_MODE_FILENAME: Final[str] = "safe_mode"
 PREF_FIRST_CORRECTION_SEEN: Final[str] = "first_correction_seen"
@@ -291,6 +292,7 @@ class TypenDaemon:
                 self.caret_probe,
                 self.issue_overlay,
                 enabled_fn=self._issue_underlines_enabled,
+                suspended_fn=menu_is_open,
             )
             threading.Thread(target=warm_up_context_menus, name="typen-menu-warmup", daemon=True).start()
         # The word whose suggestion pill is showing (set on the worker, read by the hook thread).
@@ -1566,8 +1568,13 @@ class TypenDaemon:
 
     def _resolve_right_click(self, controller: IssueUnderlineController, x: int, y: int) -> None:
         try:
-            located = controller.refresh_now()
+            # The words were located a moment ago; trust that before reading again, because the
+            # right-click may already have moved the caret or opened the app's menu.
+            located = controller.located()
             issue_id = hit_test(located, x, y)
+            if issue_id is None:
+                located = controller.refresh_now()
+                issue_id = hit_test(located, x, y)
             if issue_id is None:
                 return
             issue = self.session.issues.get(issue_id)
@@ -1640,6 +1647,7 @@ class TypenDaemon:
         if issue is None:
             self._pass_key_through(event)
             return
+        self._close_app_menu()
         if not fix:
             self._ignore_issue(issue)
             return
@@ -1664,6 +1672,20 @@ class TypenDaemon:
         self._request_async_caret_resync()
         if self._issue_underlines is not None:
             self._issue_underlines.nudge()
+
+    def _close_app_menu(self) -> None:
+        """
+        The suggestion was chosen while the app's right-click menu is still open: keys would go
+        to that menu, so close it (Esc) and wait for focus to return to the text field.
+        """
+        sender = getattr(self.injector, "send_key", None)
+        if not callable(sender) or not menu_is_open():
+            return
+        sender("Escape")
+        deadline = time.monotonic() + ISSUE_MENU_CLOSE_WAIT_S
+        while time.monotonic() < deadline and menu_is_open():
+            time.sleep(ISSUE_MENU_POLL_S)
+        time.sleep(0.05)
 
     def _ignore_issue(self, issue: FlaggedIssue) -> None:
         """Remember that the user does not want this word flagged again."""

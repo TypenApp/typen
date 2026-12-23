@@ -71,6 +71,29 @@ def _focused_menu_rect() -> Rect | None:  # pragma: no cover - Win32 COM
     return None
 
 
+def menu_is_open() -> bool:
+    """True while the app's context menu holds keyboard focus (so keys go to it, not the field)."""
+    if sys.platform != "win32":
+        return False
+    try:  # pragma: no cover - Win32 COM
+        if _focused_menu_rect() is not None:
+            return True
+        import ctypes.wintypes as wt
+
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        user32.GetForegroundWindow.restype = wt.HWND
+        user32.GetWindowThreadProcessId.argtypes = [wt.HWND, ctypes.POINTER(wt.DWORD)]
+        user32.GetGUIThreadInfo.argtypes = [wt.DWORD, ctypes.c_void_p]
+        from typen.adapters.windows.win32_api import GUITHREADINFO
+
+        info = GUITHREADINFO()
+        info.cbSize = ctypes.sizeof(GUITHREADINFO)
+        thread = user32.GetWindowThreadProcessId(user32.GetForegroundWindow(), None)
+        return bool(user32.GetGUIThreadInfo(thread, ctypes.byref(info)) and info.flags & 0x4)
+    except Exception:
+        return False
+
+
 def warm_up() -> None:
     """Load the UI Automation client ahead of the first right-click (it takes a few hundred ms)."""
     if sys.platform != "win32":

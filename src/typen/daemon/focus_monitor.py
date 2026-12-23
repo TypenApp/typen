@@ -49,6 +49,9 @@ class FocusMonitor:
             focus = self._inspector.get_current_focus()
         except Exception:
             return None
+        if focus.is_transient_popup and self._last is not None:
+            # A context menu over the field: the typing session, the underlines and the pill stay.
+            return None
         if self._last is None or not focus.same_target(self._last):
             self._last = focus
             try:

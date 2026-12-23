@@ -227,3 +227,22 @@ def test_overlay_debounce_is_about_sixty_milliseconds() -> None:
     from typen.adapters.windows import inline_ghost_overlay as overlay
 
     assert 0.04 <= overlay.GHOST_DEBOUNCE_S <= 0.08
+
+
+# ------------------------------------------------------------- finished words are not prefixes
+
+
+@pytest.mark.parametrize("typed", ["was", "and", "hey", "what", "the", "tuesday", "london"])
+def test_a_finished_word_is_not_extended_into_a_rarer_or_proper_word(
+    lm: AdaptivePersonalLM, bundle: ResourceBundle, typed: str
+) -> None:
+    pred = lm.predict_suffix(typed, bundle)
+    assert pred is None or pred.full_word[:1].islower() or typed in ("tuesday", "london")
+    assert pred is None or pred.full_word.lower() not in {
+        "washington", "andrew", "heyday", "what's", "tuesdays", "londonderry",
+    }
+
+
+def test_a_partial_proper_noun_is_still_completed(lm: AdaptivePersonalLM, bundle: ResourceBundle) -> None:
+    pred = lm.predict_suffix("lond", bundle)
+    assert pred is not None and pred.full_word == "London"

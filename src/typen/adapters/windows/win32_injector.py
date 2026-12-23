@@ -20,7 +20,7 @@ INPUT_KEYBOARD: Final[int] = w32.INPUT_KEYBOARD
 KEYEVENTF_KEYUP: Final[int] = w32.KEYEVENTF_KEYUP
 KEYEVENTF_UNICODE: Final[int] = w32.KEYEVENTF_UNICODE
 # Keys Typen may swallow (to accept a suggestion) and must hand back when it turns out not to apply.
-_NAV_VK: Final[dict[str, int]] = {"Tab": 0x09, "Right": 0x27, "Left": 0x25, "Up": 0x26, "Down": 0x28, "Delete": 0x2E}
+_NAV_VK: Final[dict[str, int]] = {"Tab": 0x09, "Right": 0x27, "Left": 0x25, "Up": 0x26, "Down": 0x28, "Delete": 0x2E, "Escape": 0x1B}
 _EXTENDED_VK: Final[frozenset[int]] = frozenset({0x25, 0x26, 0x27, 0x28, 0x2E})
 
 if w32.IS_WINDOWS:

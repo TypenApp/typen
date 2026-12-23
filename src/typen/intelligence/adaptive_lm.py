@@ -31,6 +31,9 @@ NEXT_WORD_MIN_SCORE: Final[float] = -2.3  # >= ~10% likely in context
 PHRASE_EXTEND_MIN_SCORE: Final[float] = -0.9  # a further word must be >= ~40% likely
 PHRASE_TOTAL_MIN_SCORE: Final[float] = -2.6
 MAX_PHRASE_WORDS: Final[int] = 3
+# A completion for a finished word must score within this of the word itself (log-probability).
+COMPLETE_WORD_MARGIN: Final[float] = 1.0
+_PROPER_CASING: Final[CasingFlag] = CasingFlag.TITLE_ONLY | CasingFlag.PROPER_NOUN
 
 # Curated high-confidence next-word transitions that work out of the box on a fresh install
 SEED_NEXT_WORD_BIGRAMS: Final[dict[str, tuple[tuple[str, float], ...]]] = {
@@ -512,6 +515,19 @@ class AdaptivePersonalLM:
         ):
             raw_candidates.append((w_str, w_exact or w_str, w_freq, lex_wid, CasingFlag.LOWER))
 
+        # A finished word is not a prefix: when what was typed is already a word, only offer a
+        # longer one that is nearly as common, and never a proper noun ('was' -> 'Washington').
+        typed_freq: float | None = None
+        typed_proper = False
+        typed_wid = bundle.lexicon.find_word_id(low_pref)
+        if typed_wid is not None:
+            try:
+                typed_meta = bundle.lexicon.get_meta(typed_wid)
+                typed_freq = typed_meta.log_freq
+                typed_proper = bool(typed_meta.casing_flags & _PROPER_CASING)
+            except IndexError:
+                typed_freq = None
+
         id1, id2 = self._context_ids(bundle, p1, p2)
         fwd: dict[int, float] = {}
         if id1:
@@ -555,6 +571,15 @@ class AdaptivePersonalLM:
                     if seed_w == target_low:
                         ctx_boost += b_score * 0.5
             score = base_score + ctx_boost
+            if typed_freq is not None and not (custom_words and target_low in custom_words):
+                needs_capital = cand_disp != target_low and cand_disp[:1].isupper()
+                if wid is not None:
+                    try:
+                        needs_capital = needs_capital or bool(bundle.lexicon.get_meta(wid).casing_flags & _PROPER_CASING)
+                    except IndexError:
+                        pass
+                if score < typed_freq - COMPLETE_WORD_MARGIN or (needs_capital and not typed_proper):
+                    continue
             if score > best_score:
                 best_score = score
                 best = (target_low, cand_disp, base_score, wid, flags)

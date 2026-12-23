@@ -14,6 +14,27 @@ Each release is tagged `vMAJOR.MINOR.PATCH` and published on
 Releases up to 2.1.0 were published as `-beta` pre-releases; from 3.0.0 on, every release is a plain
 `MAJOR.MINOR.PATCH` version.
 
+## [3.2.1] - 2026-12-23
+
+**The right-click pill is found again, fewer wrong underlines, and the website matches the app.**
+
+- **Right-clicking an underlined word works in apps whose menu takes the keyboard (Chrome, Electron and Windows
+  apps such as Cursor, VS Code and Notepad).** Opening the app's own menu used to look like switching to another
+  field, which wiped the underlines and the pill a moment before you could use it. Typen now knows a context menu
+  is not a new field, keeps the underlines where they are, and closes the app's menu for you when you accept
+  (Tab) or ignore (Delete) the suggestion.
+- **Fewer wrong underlines and corrections.** A word is underlined only when it looks like a slip of the keys
+  (one or two letters off, the same first letter), never just because it is unfamiliar; grammar and missing-word
+  underlines appear only for small-word swaps (is / are, their / there, a / an), added small words, or another
+  form of the same word, not for a change of wording. Words such as cafe, uber, bruh, innit, frontend and
+  backend are left alone, plurals like APIs, CPUs and LLMs keep their capitals, and Typen no longer splits
+  words into fragments ('bruh' into 'br uh', 'innit' into 'inn it').
+- **Suggestions no longer assume a new sentence.** A finished word is not stretched into a rarer one or a proper
+  noun ('was' into 'Washington', 'and' into 'Andrew', 'hey' into 'Heyday').
+- **The live demo on the website behaves like the app.** It underlines doubtful words with a red wavy line,
+  right-click shows the suggestion (Tab applies, Delete ignores), and inline suggestions are accepted with Tab
+  or a quick double space, as in the app, instead of the Right Arrow that no longer accepts by default.
+
 ## [3.2.0] - 2026-12-23
 
 **Favourite voices, a pill that dodges the app's menu, and fixes.**
