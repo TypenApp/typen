@@ -27,8 +27,10 @@ import sys
 import threading
 import time
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any, Final
 
+from typen.adapters.overlay_layout import Rect, fit_text, pill_max_width_px, place_pill, resolve_reanchor
 from typen.adapters.windows import win32_api as w32
 from typen.adapters.windows.caret_probe import WORD_ANCHOR_SOURCES
 
@@ -56,6 +58,8 @@ WM_UPDATE_GHOST: Final[int] = w32.WM_APP + 42
 
 # Quiet period before a prediction is rasterised, so fast typing never flickers the overlay.
 GHOST_DEBOUNCE_S: Final[float] = 0.06
+# How long after drawing the caret position is read a second time (apps report it late).
+REANCHOR_DELAY_S: Final[float] = 0.12
 
 # Anchor sources that represent real glyph/caret coordinates inside the text line
 EXACT_CARET_SOURCES: Final[frozenset[str]] = frozenset(
@@ -72,6 +76,39 @@ EXACT_CARET_SOURCES: Final[frozenset[str]] = frozenset(
 )
 
 AnchorProbeFn = Callable[[str], tuple[tuple[int, int, int, int] | None, int, str]]
+
+
+def monitor_work_area(x: int, y: int) -> tuple[int, int, int, int]:
+    """`(x, y, w, h)` of the usable area (no taskbar) of the monitor containing the point."""
+    fallback = (0, 0, 1920, 1080)
+    if not w32.IS_WINDOWS or w32.user32 is None:
+        return fallback
+    try:
+        import ctypes.wintypes as wt
+
+        class MONITORINFO(ctypes.Structure):
+            _fields_ = [
+                ("cbSize", wt.DWORD),
+                ("rcMonitor", wt.RECT),
+                ("rcWork", wt.RECT),
+                ("dwFlags", wt.DWORD),
+            ]
+
+        user32 = w32.user32
+        user32.MonitorFromPoint.argtypes = [wt.POINT, wt.DWORD]
+        user32.MonitorFromPoint.restype = wt.HANDLE
+        user32.GetMonitorInfoW.argtypes = [wt.HANDLE, ctypes.POINTER(MONITORINFO)]
+        user32.GetMonitorInfoW.restype = wt.BOOL
+        monitor = user32.MonitorFromPoint(wt.POINT(int(x), int(y)), 2)  # MONITOR_DEFAULTTONEAREST
+        info = MONITORINFO()
+        info.cbSize = ctypes.sizeof(MONITORINFO)
+        if monitor and user32.GetMonitorInfoW(monitor, ctypes.byref(info)):
+            rc = info.rcWork
+            if rc.right > rc.left and rc.bottom > rc.top:
+                return (int(rc.left), int(rc.top), int(rc.right - rc.left), int(rc.bottom - rc.top))
+    except Exception:
+        pass
+    return fallback
 
 _FONT_CACHE: dict[tuple[str, int], Any] = {}
 _TEXT_SCALE_CACHE: tuple[float, float] = (0.0, 1.0)  # (monotonic_ts, factor)
@@ -210,16 +247,18 @@ def resolve_overlay_font_px(
     return max(11, min(48, int(round(blended * clamped_scale))))
 
 
-def _load_ui_font(size_px: int, *, semibold: bool = False) -> Any:
+def _load_ui_font(size_px: int, *, semibold: bool = False, symbols: bool = False) -> Any:
     from PIL import ImageFont
 
-    key = ("sb" if semibold else "reg", size_px)
+    key = ("sym" if symbols else ("sb" if semibold else "reg"), size_px)
     cached = _FONT_CACHE.get(key)
     if cached is not None:
         return cached
     win_dir = os.environ.get("WINDIR", r"C:\Windows")
     candidates = (
-        ("seguisb.ttf", "segoeuib.ttf", "segoeui.ttf", "arialbd.ttf")
+        ("seguisym.ttf", "segoeui.ttf")  # Segoe UI has no open-box glyph for the Space key
+        if symbols
+        else ("seguisb.ttf", "segoeuib.ttf", "segoeui.ttf", "arialbd.ttf")
         if semibold
         else ("segoeui.ttf", "arial.ttf")
     )
@@ -354,15 +393,26 @@ def render_pill_bgra(
 
     hint = ""
     if show_key_hint:
-        hint = "\u2192" if accept_key.strip().lower() == "right" else "Tab"
+        key_choice = accept_key.strip().lower()
+        hint = {"right": "\u2192", "tab_space": "Tab / \u2423\u2423", "issue": "Tab \u00b7 Del"}.get(key_choice, "Tab")
     hint_px = max(9, int(round(font_px * 0.68)))
-    font_hint = _load_ui_font(hint_px, semibold=False)
+    font_hint = _load_ui_font(hint_px, semibold=False, symbols="\u2423" in hint)
     hint_w = int(round(dd.textlength(hint, font=font_hint))) if hint else 0
     cap_pad = max(4, int(round(4.5 * scale)))
     cap_gap = max(6, int(round(7 * scale)))
     cap_w = hint_w + cap_pad * 2 if hint else 0
     cap_h = min(pill_h - 2 * max(2, int(round(3 * scale))), hint_px + max(4, int(round(4 * scale)))) if hint else 0
     hint_extra = (cap_gap + cap_w) if hint else 0
+
+    # Never wider than 2.25 inches: a long suggestion is cut with an ellipsis instead.
+    text_budget = max(24, pill_max_width_px(dpi) - margin * 2 - pad_x * 2 - hint_extra)
+    if pref_w + comp_w > text_budget:
+        completion_text = fit_text(
+            completion_text,
+            max(12, text_budget - pref_w),
+            lambda s: dd.textlength(s, font=font_comp),
+        )
+        comp_w = int(round(dd.textlength(completion_text, font=font_comp)))
 
     pill_w = max(int(round(28 * scale)), pad_x * 2 + pref_w + comp_w + hint_extra)
     out_w = pill_w + margin * 2
@@ -447,6 +497,20 @@ def render_pill_bgra(
     return bgra, out_w, out_h
 
 
+@dataclass(frozen=True)
+class _Request:
+    prefix: str
+    comp: str
+    accept_key: str
+    display_style: str
+    font_scale: float
+    offset_x: int
+    ui_theme: str
+    ai_tag: bool
+    opacity_pct: int
+    prefer_above: bool = False
+
+
 class InlineGhostOverlay:
     """
     Non-activating, click-through Win32 layered overlay surface with asynchronous
@@ -456,6 +520,7 @@ class InlineGhostOverlay:
     def __init__(self, anchor_probe: AnchorProbeFn | None = None) -> None:
         self._lock = threading.Lock()
         self._anchor_probe: AnchorProbeFn | None = anchor_probe
+        self._field_probe: Callable[[], tuple[int, int, int, int] | None] | None = None
         self._seq: int = 0
         self._req_prefix: str = ""
         self._req_text: str = ""
@@ -465,6 +530,9 @@ class InlineGhostOverlay:
         self._req_offset_x: int = 0
         self._req_ui_theme: str = "system"
         self._req_ai_tag: bool = False
+        self._req_prefer_above: bool = False
+        self._req_opacity: int = 100
+        self._frame_alpha: int = 255
         self._req_explicit_rect: tuple[int, int, int, int] | None = None
         self._req_dpi: int = 96
         self._req_ts: float = 0.0
@@ -488,6 +556,10 @@ class InlineGhostOverlay:
 
     def set_anchor_probe(self, probe: AnchorProbeFn | None) -> None:
         self._anchor_probe = probe
+
+    def set_field_probe(self, probe: Callable[[], tuple[int, int, int, int] | None] | None) -> None:
+        """Where the focused text field is, so the pill can sit to its left at the screen edge."""
+        self._field_probe = probe
 
     @property
     def is_visible(self) -> bool:
@@ -547,6 +619,7 @@ class InlineGhostOverlay:
         offset_x: int = 0,
         ui_theme: str = "system",
         ai_tag: bool = False,
+        opacity_pct: int = 100,
     ) -> None:
         """
         Non-blocking (< 0.02ms) request from the input dispatcher thread.
@@ -565,7 +638,9 @@ class InlineGhostOverlay:
             self._req_offset_x = int(offset_x)
             self._req_ui_theme = ui_theme
             self._req_ai_tag = ai_tag
+            self._req_opacity = max(40, min(100, int(opacity_pct)))
             self._req_explicit_rect = None
+            self._req_prefer_above = False
             self._req_ts = time.monotonic()
             self._want_visible = True
             self._text = completion_text
@@ -584,8 +659,10 @@ class InlineGhostOverlay:
         offset_x: int = 0,
         ui_theme: str = "system",
         ai_tag: bool = False,
+        opacity_pct: int = 100,
+        prefer_above: bool = False,
     ) -> None:
-        """Display `text` anchored at an explicit `caret_rect`."""
+        """Display `text` anchored at an explicit `caret_rect` (`prefer_above`: sit over it)."""
         if not text or caret_rect is None:
             self.hide()
             return
@@ -599,7 +676,9 @@ class InlineGhostOverlay:
             self._req_offset_x = int(offset_x)
             self._req_ui_theme = ui_theme
             self._req_ai_tag = ai_tag
+            self._req_opacity = max(40, min(100, int(opacity_pct)))
             self._req_explicit_rect = caret_rect
+            self._req_prefer_above = prefer_above
             self._req_ts = time.monotonic()
             self._req_dpi = max(72, dpi)
             self._want_visible = True
@@ -621,6 +700,97 @@ class InlineGhostOverlay:
             except Exception:
                 pass
 
+    def _compose_frame(
+        self,
+        req: _Request,
+        rect: tuple[int, int, int, int],
+        src: str,
+        dpi: int,
+        *,
+        force_pill: bool = False,
+    ) -> tuple[bytes, int, int, int, int, bool] | None:
+        """Rasterise and place the ghost or pill for `rect`: `(bgra, w, h, x, y, is_ghost)`."""
+        cx, cy, cw, ch = rect
+        in_word = src in WORD_ANCHOR_SOURCES
+        exact_caret = src in EXACT_CARET_SOURCES or in_word
+        is_dark = resolve_overlay_is_dark(req.ui_theme)
+        scaled_offset_x = int(round(req.offset_x * (max(72, dpi) / 96.0)))
+        work = monitor_work_area(cx, cy)
+        try:
+            # Word has text to the right of the caret, so true inline ghost text would overlap it;
+            # Word always gets the pill, placed beneath the caret's line.
+            ghost = (
+                req.display_style != "pill"
+                and exact_caret
+                and not req.ai_tag
+                and not in_word
+                and not force_pill
+            )
+            if ghost:
+                bgra, pw, ph = render_inline_ghost_bgra(
+                    req.comp, caret_h=ch, dpi=dpi, is_dark_bg=is_dark, font_scale=req.font_scale
+                )
+                px = max(work[0] + 4, int(cx + 2 + scaled_offset_x))
+                py = int(cy + (ch - ph) // 2)
+                if px + pw <= work[0] + work[2] - 6:
+                    return bgra, pw, ph, px, py, True
+            try:
+                field = self._field_probe() if self._field_probe is not None else None
+            except Exception:
+                field = None
+            bgra, pw, ph = render_pill_bgra(
+                "",  # never echo what was already typed
+                req.comp,
+                accept_key=req.accept_key,
+                dpi=dpi,
+                ai_tag=req.ai_tag,
+                is_dark_bg=is_dark,
+                caret_h=ch,
+                exact_caret=exact_caret and not in_word,  # Word zoom must not resize the pill
+                font_scale=req.font_scale,
+            )
+            placed = place_pill(
+                pw,
+                ph,
+                (cx, cy, cw, ch),
+                work,
+                field=field,
+                dpi=dpi,
+                offset_x=scaled_offset_x,
+                prefer_below=in_word,
+                prefer_above=req.prefer_above,
+            )
+            return bgra, pw, ph, placed.x, placed.y, False
+        except Exception:
+            return None
+
+    def _push_frame(self, seq: int, frame: tuple[bytes, int, int, int, int, bool], opacity_pct: int) -> bool:
+        bgra, pw, ph, px, py, _ghost = frame
+        with self._lock:
+            if self._seq != seq or not self._want_visible:
+                return False
+            self._frame_bgra = bgra
+            self._frame_pos = (px, py)
+            self._frame_size = (pw, ph)
+            self._frame_alpha = int(round(255 * opacity_pct / 100.0))
+            self._visible = True
+        if self._hwnd:
+            try:
+                w32.user32.PostMessageW(self._hwnd, WM_UPDATE_GHOST, 1, 0)
+            except Exception:
+                pass
+        return True
+
+    def _hide_frame(self, seq: int) -> None:
+        with self._lock:
+            if self._seq == seq:
+                self._visible = False
+        if self._hwnd:
+            try:
+                w32.user32.PostMessageW(self._hwnd, WM_UPDATE_GHOST, 0, 0)
+            except Exception:
+                pass
+
     def _run_anchor_worker(self) -> None:  # pragma: no cover - background worker
         handled_seq = -1
         while self._running:
@@ -632,14 +802,18 @@ class InlineGhostOverlay:
                 with self._lock:
                     seq = self._seq
                     want = self._want_visible
-                    prefix = self._req_prefix
-                    comp = self._req_text
-                    accept_key = self._req_accept_key
-                    display_style = self._req_display_style
-                    font_scale = self._req_font_scale
-                    offset_x = self._req_offset_x
-                    ui_theme = self._req_ui_theme
-                    ai_tag = self._req_ai_tag
+                    req = _Request(
+                        prefix=self._req_prefix,
+                        comp=self._req_text,
+                        accept_key=self._req_accept_key,
+                        display_style=self._req_display_style,
+                        font_scale=self._req_font_scale,
+                        offset_x=self._req_offset_x,
+                        ui_theme=self._req_ui_theme,
+                        ai_tag=self._req_ai_tag,
+                        opacity_pct=self._req_opacity,
+                        prefer_above=self._req_prefer_above,
+                    )
                     explicit_rect = self._req_explicit_rect
                     dpi = self._req_dpi
                     req_age = time.monotonic() - self._req_ts
@@ -651,14 +825,14 @@ class InlineGhostOverlay:
                     time.sleep(GHOST_DEBOUNCE_S - req_age)
                     continue
                 handled_seq = seq
-                if not want or not comp:
+                if not want or not req.comp:
                     break
 
                 rect = explicit_rect
                 src = "explicit"
                 if rect is None and self._anchor_probe is not None:
                     try:
-                        rect, dpi, src = self._anchor_probe(prefix)
+                        rect, dpi, src = self._anchor_probe(req.prefix)
                     except Exception:
                         rect = None
 
@@ -666,93 +840,34 @@ class InlineGhostOverlay:
                 with self._lock:
                     if self._seq != seq or not self._want_visible:
                         continue
-
                 if rect is None:
-                    with self._lock:
-                        if self._seq == seq:
-                            self._visible = False
-                    if self._hwnd:
-                        try:
-                            w32.user32.PostMessageW(self._hwnd, WM_UPDATE_GHOST, 0, 0)
-                        except Exception:
-                            pass
+                    self._hide_frame(seq)
                     continue
 
-                cx, cy, _cw, ch = rect
-                in_word = src in WORD_ANCHOR_SOURCES
-                exact_caret = src in EXACT_CARET_SOURCES or in_word
-                is_dark = resolve_overlay_is_dark(ui_theme)
-                # Word has text to the right of the caret, so true inline ghost text would
-                # overlap it; Word always gets the pill, placed beneath the caret's line.
-                use_true_inline = display_style != "pill" and exact_caret and not ai_tag and not in_word
-                scaled_offset_x = int(round(offset_x * (max(72, dpi) / 96.0)))
-
-                try:
-                    if use_true_inline:
-                        bgra, pw, ph = render_inline_ghost_bgra(
-                            comp,
-                            caret_h=ch,
-                            dpi=dpi,
-                            is_dark_bg=is_dark,
-                            font_scale=font_scale,
-                        )
-                        px = int(cx + 2 + scaled_offset_x)
-                        py = int(cy + (ch - ph) // 2)
-                    else:
-                        bgra, pw, ph = render_pill_bgra(
-                            prefix,
-                            comp,
-                            accept_key=accept_key,
-                            dpi=dpi,
-                            ai_tag=ai_tag,
-                            is_dark_bg=is_dark,
-                            caret_h=ch,
-                            exact_caret=exact_caret and not in_word,  # Word zoom must not resize the pill
-                            font_scale=font_scale,
-                        )
-                        if in_word:
-                            # Just under the caret's line, starting at the caret.
-                            gap = max(3, int(round(4 * max(72, dpi) / 96.0)))
-                            px = int(cx + scaled_offset_x)
-                            py = int(cy + ch + gap)
-                        else:
-                            # Position ~half an inch (0.5 * dpi px) horizontally in front of the
-                            # cursor (+ user X-axis adjustment) on the exact same typing line!
-                            half_inch_px = int(round(0.5 * max(72, dpi)))
-                            px = int(cx + half_inch_px + scaled_offset_x)
-                            py = int(cy + (max(16, ch) - ph) // 2)
-                except Exception:
+                frame = self._compose_frame(req, rect, src, dpi)
+                if frame is None or not self._push_frame(seq, frame, req.opacity_pct):
                     continue
 
-                # Clamp cleanly within virtual screen bounds
-                try:
-                    sm_x = int(w32.user32.GetSystemMetrics(76))  # SM_XVIRTUALSCREEN
-                    sm_y = int(w32.user32.GetSystemMetrics(77))  # SM_YVIRTUALSCREEN
-                    sm_w = int(w32.user32.GetSystemMetrics(78))  # SM_CXVIRTUALSCREEN
-                    sm_h = int(w32.user32.GetSystemMetrics(79))  # SM_CYVIRTUALSCREEN
-                    if sm_w > 0:
-                        px = max(sm_x + 4, min(px, sm_x + sm_w - pw - 6))
-                    if sm_h > 0:
-                        if in_word and py + ph > sm_y + sm_h - 4:
-                            py = int(cy - ph - 4)  # no room below: sit above the line instead
-                        py = max(sm_y + 4, min(py, sm_y + sm_h - ph - 4))
-                except Exception:
-                    pass
+                # Apps often report the caret a moment late. Look again shortly after drawing
+                # and move the ghost; if the position still will not settle, use the pill.
+                if explicit_rect is not None or self._anchor_probe is None:
+                    continue
+                if self._wake_worker.wait(timeout=REANCHOR_DELAY_S):
+                    continue  # a newer request arrived; it supersedes this one
+                probe = self._anchor_probe
 
-                pushed = False
-                with self._lock:
-                    if self._seq == seq and self._want_visible:
-                        self._frame_bgra = bgra
-                        self._frame_pos = (px, py)
-                        self._frame_size = (pw, ph)
-                        self._visible = True
-                        pushed = True
-                if pushed and self._hwnd:
+                def _read(probe: AnchorProbeFn = probe, prefix: str = req.prefix) -> Rect | None:
                     try:
-                        w32.user32.PostMessageW(self._hwnd, WM_UPDATE_GHOST, 1, 0)
+                        return probe(prefix)[0]
                     except Exception:
-                        pass
+                        return None
 
+                verdict, better = resolve_reanchor(rect, _read(), _read)
+                if verdict == "keep" or better is None:
+                    continue
+                again = self._compose_frame(req, better, src, dpi, force_pill=(verdict == "pill"))
+                if again is not None:
+                    self._push_frame(seq, again, req.opacity_pct)
     def _run_window_loop(self) -> None:  # pragma: no cover - Win32 GUI thread
         try:
             import ctypes.wintypes as wt
@@ -831,6 +946,7 @@ class InlineGhostOverlay:
                     bgra = self._frame_bgra
                     px, py = self._frame_pos
                     pw, ph = self._frame_size
+                    alpha = self._frame_alpha
                 if not vis or not bgra or pw <= 0 or ph <= 0:
                     user32.ShowWindow(hwnd, SW_HIDE)
                     return
@@ -856,7 +972,7 @@ class InlineGhostOverlay:
                     pt_dst = wt.POINT(px, py)
                     pt_src = wt.POINT(0, 0)
                     sz = SIZE(pw, ph)
-                    blend = BLENDFUNCTION(AC_SRC_OVER, 0, 255, AC_SRC_ALPHA)
+                    blend = BLENDFUNCTION(AC_SRC_OVER, 0, alpha, AC_SRC_ALPHA)
                     user32.UpdateLayeredWindow(
                         hwnd,
                         screen_dc,

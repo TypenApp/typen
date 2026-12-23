@@ -9,6 +9,7 @@
 2. [Flicker-Free Suffix-Diff Replacement (SuffixDiffPlanner)](#suffix-diff-planner)
 3. [Retroactive Two-Word Homophone & Subject-Verb Repair](#retroactive-homophones-and-grammar)
 4. [Deliberate Double-Backspace Undo & Suggested Dictionary Words](#double-backspace-undo)
+5. [Inline Suggestions, Doubtful-Word Underlines & Context](#suggestions-and-underlines)
 
 ---
 
@@ -54,6 +55,15 @@ A fast typist often presses a single Backspace subconsciously to delete a traili
 Pressing Backspace a second consecutive time triggers TransactionLedger.consume_for_reversal(), restoring your exact original token ('received' -> 'recieved') and arming a one-shot suppression for that token instance.
 
 Crucially, reverting a word does NOT silently pollute your permanent dictionary. Instead, the reverted word is quietly noted in the 'Suggested Add to Dictionary Words' queue inside the Dictionary settings screen, so you can promote or dismiss it whenever convenient.
+
+<a id="suggestions-and-underlines"></a>
+## Inline Suggestions, Doubtful-Word Underlines & Context
+
+Suggestions appear as ghost text at the caret or, where the app does not expose an exact caret, as a small pill that stays within about two inches and moves aside instead of covering the text you are typing. Accept with **Tab** or a quick **double space** (a double space with no suggestion showing still gives a full stop). Right Arrow is available as an option under Corrections -> Accept suggestion with, and the pill's opacity can be set there too.
+
+When Typen is not sure enough to change a word on its own, it leaves your text alone and underlines the word with a thin red wavy line, but only where the app exposes the exact position of the word. The underline never takes clicks. **Right-click** the word and a pill with the suggestion appears above it: **Tab** applies it, **Delete** ignores it for good, and Esc or a click elsewhere dismisses it. Nothing happens on hover, and the app's own right-click menu is left alone. Grammar and missing-word findings from the sentence checker are flagged the same way. Turn the underlines off under Corrections -> Underline doubtful words.
+
+Real-word and confusion checks now look at up to four words before the word you just typed (and the next word on the retroactive pass), so 'they all were' or 'better by a lot than' are resolved correctly. Undoing a real-word correction, or ignoring an underlined grammar suggestion, is remembered for that surrounding word only; the same correction keeps working elsewhere.
 
 ---
 

@@ -1410,6 +1410,9 @@ def _casing_entries(
         low = mixed.lower()
         if is_common_word(low) and mixed[0].isupper() and mixed[1:].islower():
             out[low] = (CasingFlag.PROPER_AMBIGUOUS, None)
+        elif is_common_word(low) and mixed.isupper():
+            # "NICE", "EAGLE": an acronym that is also an everyday word. Shouted only in context.
+            out[low] = (CasingFlag.PROPER_AMBIGUOUS | CasingFlag.UPPER_ONLY, mixed)
         else:
             out[low] = (CasingFlag.EXACT_MIXED, mixed)
     for acro in _w(spec.acronyms):
@@ -1421,6 +1424,45 @@ def _casing_entries(
         else:
             out[low] = (CasingFlag.EXACT_MIXED, acro)
     return out
+
+
+FORCED_CASING = (
+    CasingFlag.UPPER_ONLY | CasingFlag.EXACT_MIXED | CasingFlag.TITLE_ONLY | CasingFlag.PROPER_NOUN
+)
+
+
+def forced_caps_violations(
+    words: dict[str, dict[str, object]], is_common_word: Callable[[str], bool]
+) -> list[str]:
+    """
+    Pack words that force capitals on a word which is also an everyday word and carry no
+    context gate ('nice' -> 'NICE', 'bill' -> 'Bill' everywhere). Empty when the pack is safe.
+    """
+    bad: list[str] = []
+    for low, info in words.items():
+        flag = CasingFlag(int(info.get("casing_flag", 0)))  # type: ignore[call-overload]
+        if flag & FORCED_CASING and not flag & CasingFlag.PROPER_AMBIGUOUS and is_common_word(low):
+            if low in ALWAYS_CAPITALISED:
+                continue
+            bad.append(low)
+    return sorted(bad)
+
+
+def gate_forced_caps(
+    words: dict[str, dict[str, object]], is_common_word: Callable[[str], bool]
+) -> list[str]:
+    """Turn every ungated forced-capital entry on a common word into an ambiguous one."""
+    fixed: list[str] = []
+    for low in forced_caps_violations(words, is_common_word):
+        info = words[low]
+        flag = CasingFlag(int(info["casing_flag"]))  # type: ignore[call-overload]
+        exact = info.get("exact_casing")
+        shout = bool(flag & CasingFlag.UPPER_ONLY) or (isinstance(exact, str) and exact.isupper())
+        new_flag = CasingFlag.PROPER_AMBIGUOUS | (CasingFlag.UPPER_ONLY if shout else CasingFlag.LOWER)
+        info["casing_flag"] = int(new_flag)
+        info["exact_casing"] = (str(exact) if shout and exact else low.upper()) if shout else None
+        fixed.append(low)
+    return fixed
 
 
 def build_pack_payload(
@@ -1436,6 +1478,7 @@ def build_pack_payload(
         words[low] = {"log_freq": WORD_FREQ, "casing_flag": 0, "exact_casing": None}
     for low, (flag, exact) in _casing_entries(spec, is_common_word).items():
         words[low] = {"log_freq": WORD_FREQ + 0.2, "casing_flag": int(flag), "exact_casing": exact}
+    gate_forced_caps(words, is_common_word)  # build-time audit: no ungated caps on a common word
     typos = {k.lower(): v for k, v in spec.typos.items() if k.lower() != v.lower()}
     return {
         "pack_id": spec.pack_id,

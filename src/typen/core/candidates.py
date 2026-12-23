@@ -104,7 +104,9 @@ class PreferenceLookupPort(Protocol):
 
     def get_custom_word_casing(self, word_lower: str) -> str | None: ...
 
-    def is_rejected_pair(self, original_lower: str, candidate_lower: str) -> bool: ...
+    def is_rejected_pair(
+        self, original_lower: str, candidate_lower: str, context_lower: str | None = None
+    ) -> bool: ...
 
     def get_preferred_variant(self, word_lower: str) -> str | None: ...
 
@@ -443,7 +445,7 @@ class CandidateGenerator:
                 continue
 
             phrase_lower = f"{left_word} {right_word}"
-            if preferences is not None and preferences.is_rejected_pair(word_lower, phrase_lower):
+            if preferences is not None and preferences.is_rejected_pair(word_lower, phrase_lower, context.prev1_word):
                 continue
 
             # Conditional LM probability: log P(left | prev2, prev1) + log P(right | prev1, left)
@@ -522,7 +524,7 @@ class CandidateGenerator:
         force_zero_edit_cost: bool = False,
         is_confusion_peer: bool = False,
     ) -> None:
-        if preferences is not None and preferences.is_rejected_pair(word_lower, cand_word):
+        if preferences is not None and preferences.is_rejected_pair(word_lower, cand_word, context.prev1_word):
             return
 
         if force_zero_edit_cost:
@@ -561,6 +563,7 @@ class CandidateGenerator:
             prev1_lower=context.prev1_word,
             prev2_lower=context.prev2_word,
             trailing_delimiter=context.trailing_delimiter,
+            before_words=context.before_words,
         )
 
         score = compute_composite_score(

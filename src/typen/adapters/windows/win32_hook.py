@@ -171,11 +171,13 @@ class Win32KeyboardMouseHook:
         on_hotkey: Callable[[int], None] | None = None,
         on_thread_exit: Callable[[BaseException | None], None] | None = None,
         on_unhealthy: Callable[[str], None] | None = None,
+        on_right_click: Callable[[int, int], None] | None = None,
         callback_budget_ms: float = DEFAULT_CALLBACK_BUDGET_MS,
         slow_callback_limit: int = DEFAULT_SLOW_CALLBACK_LIMIT,
     ) -> None:
         self._on_key_event = on_key_event
         self._on_mouse_click = on_mouse_click
+        self._on_right_click = on_right_click
         self._hotkeys: dict[int, Hotkey] = dict(hotkeys or {})
         self._on_hotkey = on_hotkey
         self._on_thread_exit = on_thread_exit
@@ -384,9 +386,12 @@ class Win32KeyboardMouseHook:
     def _wnd_proc(self, hwnd: Any, msg: int, w_param: int, l_param: int) -> int:
         try:
             if msg == w32.WM_INPUT:
-                if self._raw_input_is_button_down(l_param):
+                flags = self._raw_input_button_flags(l_param)
+                if flags & w32.RI_MOUSE_ANY_BUTTON_DOWN:
                     self.stats.mouse_clicks += 1
                     self._on_mouse_click()
+                    if flags & w32.RI_MOUSE_RIGHT_BUTTON_DOWN and self._on_right_click is not None:
+                        self._notify_right_click()
             elif msg == w32.WM_HOTKEY:
                 self.stats.hotkeys += 1
                 if self._on_hotkey is not None:
@@ -396,21 +401,32 @@ class Win32KeyboardMouseHook:
             self._log_exception("window procedure")
         return int(w32.user32.DefWindowProcW(hwnd, msg, w_param, l_param))
 
+    def _notify_right_click(self) -> None:
+        import ctypes.wintypes as wt
+
+        pt = wt.POINT()
+        if w32.user32.GetCursorPos(ctypes.byref(pt)) and self._on_right_click is not None:
+            self._on_right_click(int(pt.x), int(pt.y))
+
+    @classmethod
+    def _raw_input_is_button_down(cls, h_raw_input: int) -> bool:
+        return bool(cls._raw_input_button_flags(h_raw_input) & w32.RI_MOUSE_ANY_BUTTON_DOWN)
+
     @staticmethod
-    def _raw_input_is_button_down(h_raw_input: int) -> bool:
+    def _raw_input_button_flags(h_raw_input: int) -> int:
         size = ctypes.c_uint(0)
         header_size = ctypes.sizeof(w32.RAWINPUTHEADER)
         w32.user32.GetRawInputData(h_raw_input, w32.RID_INPUT, None, ctypes.byref(size), header_size)
         if size.value == 0 or size.value > 4096:
-            return False
+            return 0
         buf = ctypes.create_string_buffer(size.value)
         got = w32.user32.GetRawInputData(h_raw_input, w32.RID_INPUT, buf, ctypes.byref(size), header_size)
         if got != size.value or got < ctypes.sizeof(w32.RAWINPUT_MOUSE):
-            return False
+            return 0
         raw = w32.RAWINPUT_MOUSE.from_buffer_copy(buf.raw[: ctypes.sizeof(w32.RAWINPUT_MOUSE)])
         if raw.header.dwType != w32.RIM_TYPEMOUSE:
-            return False
-        return bool(raw.mouse.usButtonFlags & w32.RI_MOUSE_ANY_BUTTON_DOWN)
+            return 0
+        return int(raw.mouse.usButtonFlags)
 
     @staticmethod
     def raw_mouse_button_flags_is_down(button_flags: int) -> bool:

@@ -14,6 +14,37 @@ Each release is tagged `vMAJOR.MINOR.PATCH` and published on
 Releases up to 2.1.0 were published as `-beta` pre-releases; from 3.0.0 on, every release is a plain
 `MAJOR.MINOR.PATCH` version.
 
+## [3.1.0] - 2026-12-23
+
+**Typing overlay, accepting suggestions, underlines and read-aloud fixes.**
+
+- **Suggestions are accepted with Tab or a quick double space.** A double space only accepts while a
+  suggestion is showing; with none showing it still gives a full stop. Right Arrow stays available as an option
+  (Corrections -> Accept suggestion with). Accepting no longer drops or doubles a letter: the key is always
+  held back and decided once the screen is checked, so a fast Tab can no longer race the suggestion.
+- **The suggestion pill stays out of your way.** It is at most about two inches wide, shows only the part you
+  are adding (no more repeating the sentence you just typed), sits to the right of the caret, and moves to the
+  left of the field or above or below when it would cover what you are typing or run off the screen. New
+  **Suggestion opacity** setting (40 to 100 percent).
+- **The ghost text sits exactly at the caret.** The position is validated against the real caret and re-checked
+  after 120 ms, and Typen falls back to the pill when it cannot be sure.
+- **No more frozen context after switching fields.** Moving between fields or windows now clears and re-reads
+  the surrounding text, so the same suggestions are no longer repeated.
+- **Doubtful words are underlined.** When Typen is not sure enough to change a word, a thin red wavy line marks
+  it, but only where the app exposes the exact position of the word. **Right-click** the word to see the
+  suggestion above it: **Tab** applies it, **Delete** ignores it, Esc or a click elsewhere closes it. Nothing
+  reacts to hovering and the app's own right-click menu is untouched. Spelling, grammar and missing-word
+  findings are all flagged. Turn it off under Corrections -> Underline doubtful words.
+- **"nice" is no longer turned into "NICE".** Ambiguous acronyms (NICE, and the like) are only capitalised when
+  the surrounding words say so, and the language packs were audited so everyday words are never forced into
+  capitals.
+- **A wider view of the sentence.** Real-word and confusion checks now use up to four words before the word you
+  typed, and the next word on the retroactive pass. Undoing a real-word correction, or ignoring an underlined
+  suggestion, is remembered for that surrounding word only.
+- **Read aloud:** playback no longer clips the first word (one persistent audio stream with a short lead-in),
+  four starter voices (American and British, female and male) with every other English voice downloadable one at
+  a time, and a clipboard fallback for apps that do not expose their text.
+
 ## [3.0.3] - 2026-12-23
 
 - **Linux: the grammar model and natural voice now ship in the AppImage and `.deb`.** The 3.0.2 Linux build

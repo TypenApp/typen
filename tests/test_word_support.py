@@ -109,7 +109,8 @@ class _FakeProbe:
         return self._word
 
     def read(self) -> SimpleNamespace:
-        return SimpleNamespace(text_before=self._text, is_password=False, is_empty_field=not self._text)
+        return SimpleNamespace(text_before=self._text, is_password=False, is_empty_field=not self._text, caret_known=True
+        )
 
 
 def _plan(original: str, target: str) -> ReplacementPlan:

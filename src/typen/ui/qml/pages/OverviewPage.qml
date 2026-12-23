@@ -14,6 +14,7 @@ Page {
     readonly property bool healthy: bridge.ipcConnected && !paused && ["active", "dry_run"].indexOf(String(hook.state)) >= 0
     property bool tryApplying: false
     property string tryGhostText: ""
+    property double trySpaceAt: 0
 
     // Live counters while this page is visible.
     Timer {
@@ -77,7 +78,7 @@ Page {
     Card {
         SectionTitle {
             title: "Try it"
-            description: "Type a sentence with a few mistakes. Corrections land as you finish each word, and inline suggestions can be accepted with Tab or Right Arrow (→)."
+            description: "Type a sentence with a few mistakes. Corrections land as you finish each word, and inline suggestions can be accepted with Tab or a quick double space (or Right Arrow, if you chose it in Corrections)."
         }
         Item {
             Layout.fillWidth: true
@@ -88,7 +89,7 @@ Page {
                 placeholderText: "teh quick brown fox jumps over teh lazy dog. i recieved your mesage"
                 Keys.onTabPressed: function(event) {
                     var choice = String(bridge.settings.predictive_accept_key || "tab")
-                    if (page.tryGhostText !== "" && (choice === "both" || choice === "tab")) {
+                    if (page.tryGhostText !== "" && (choice === "both" || choice === "tab" || choice === "tab_space")) {
                         event.accepted = true
                         page.tryApplying = true
                         tryField.text = tryField.text + page.tryGhostText + " "
@@ -98,6 +99,31 @@ Page {
                         applyTimer.interval = 30
                         applyTimer.restart()
                     } else {
+                        event.accepted = false
+                    }
+                }
+                Keys.onSpacePressed: function(event) {
+                    var choice = String(bridge.settings.predictive_accept_key || "tab_space")
+                    var now = Date.now()
+                    if (
+                        choice === "tab_space"
+                        && page.tryGhostText !== ""
+                        && tryField.cursorPosition >= tryField.text.length
+                        && tryField.text.length > 0
+                        && tryField.text.charAt(tryField.text.length - 1) === " "
+                        && now - page.trySpaceAt <= 2000
+                    ) {
+                        event.accepted = true
+                        page.tryApplying = true
+                        tryField.text = tryField.text + page.tryGhostText + " "
+                        tryField.cursorPosition = tryField.text.length
+                        page.tryGhostText = ""
+                        page.trySpaceAt = 0
+                        page.tryApplying = false
+                        applyTimer.interval = 30
+                        applyTimer.restart()
+                    } else {
+                        page.trySpaceAt = now
                         event.accepted = false
                     }
                 }
@@ -123,6 +149,7 @@ Page {
                 onTextChanged: {
                     if (page.tryApplying)
                         return
+                    page.tryGhostText = ""  // never leave a suggestion for text that has changed
                     var t = text
                     if (t.length === 0) {
                         page.tryGhostText = ""
@@ -142,6 +169,7 @@ Page {
                 verticalAlignment: Text.AlignVCenter
                 text: page.tryGhostText
                 color: Theme.inkMuted
+                opacity: Math.max(0.4, Math.min(1.0, Number(bridge.settings.predictive_opacity || 100) / 100.0))
                 font.family: tryField.font.family
                 font.pixelSize: Math.max(10, Math.round(tryField.font.pixelSize * Number(bridge.settings.predictive_font_scale || 1.0)))
             }

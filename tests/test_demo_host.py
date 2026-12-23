@@ -216,7 +216,7 @@ def test_punctuation_and_snippet_fixes_carry_a_reason(host: EngineHost) -> None:
     _, body = host.handle("POST", "key", {"keys": _keys("milk ,a"), "text": ""}, sid)
     assert body["results"][-1]["reason"] == "PUNCTUATION_SPACING"
     host.handle("POST", "reset", {}, sid)
-    _, body = host.handle("POST", "key", {"keys": _keys("milk  ")}, sid)
+    _, body = host.handle("POST", "key", {"keys": _keys("zzqx  ")}, sid)
     assert body["results"][-1]["reason"] == "DOUBLE_SPACE_PERIOD"
     assert body["results"][-1]["plan"]["target_full"] == ". "
     host.handle("POST", "reset", {}, sid)

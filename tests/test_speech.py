@@ -19,8 +19,11 @@ from typen.preferences import settings_schema
 from typen.speech.catalog import (
     KOKORO_MODEL_FILE,
     KOKORO_MODEL_ID,
-    KOKORO_VOICES_FILE,
+    KOKORO_VOICES_DIR_ID,
     SPEECH_CATALOG,
+    STARTER_VOICES,
+    VOICE_FILE_BYTES,
+    VOICE_SHAPE,
     default_voice_for,
     lang_for_region,
     voice_lang,
@@ -65,9 +68,13 @@ def test_speech_catalogue_is_pinned_and_separate_from_ai_models() -> None:
 
     assert KOKORO_MODEL_ID not in CATALOG
     spec = SPEECH_CATALOG[KOKORO_MODEL_ID]
-    assert {f.name for f in spec.files} == {KOKORO_MODEL_FILE, KOKORO_VOICES_FILE}
+    assert {f.name for f in spec.files} == {KOKORO_MODEL_FILE}
     for f in spec.files:
         assert f.url.startswith("https://") and len(f.sha256) == 64 and f.size > 1_000_000
+    # Voices are separate, individually pinned downloads.
+    assert [v.voice_id for v in STARTER_VOICES] == ["af_heart", "am_michael", "bf_emma", "bm_george"]
+    for v in STARTER_VOICES:
+        assert v.url.startswith("https://") and len(v.sha256) == 64 and v.size == VOICE_FILE_BYTES
 
 
 def test_model_store_accepts_a_custom_catalogue(tmp_path: Path) -> None:
@@ -102,8 +109,9 @@ class _FakeKokoro:
     def __init__(self) -> None:
         self.calls: list[tuple[str, str, float, str]] = []
 
-    def create(self, text: str, *, voice: str, speed: float, lang: str) -> tuple[list[float], int]:
-        self.calls.append((text, voice, speed, lang))
+    def create(self, text: str, *, voice: Any, speed: float, lang: str) -> tuple[list[float], int]:
+        # Voices arrive as style tables; the tests write a distinct constant per voice.
+        self.calls.append((text, {1.0: "bf_emma", 2.0: "am_michael", 3.0: "af_heart"}[float(voice.flat[0])], speed, lang))
         return [0.0] * 240, 24_000
 
 
@@ -118,11 +126,19 @@ class _RecordingPlayer:
             self._on_play(stop)
 
 
+def _write_voice(directory: Path, voice_id: str, value: float) -> None:
+    np = pytest.importorskip("numpy")
+
+    directory.mkdir(parents=True, exist_ok=True)
+    np.full(VOICE_SHAPE, value, dtype="float32").tofile(directory / f"{voice_id}.bin")
+
+
 def _kokoro_dir(tmp_path: Path) -> Path:
     d = tmp_path / KOKORO_MODEL_ID
     d.mkdir(parents=True)
     (d / KOKORO_MODEL_FILE).write_bytes(b"x")
-    (d / KOKORO_VOICES_FILE).write_bytes(b"x")
+    for value, voice_id in enumerate(("bf_emma", "am_michael", "af_heart"), start=1):
+        _write_voice(tmp_path / KOKORO_VOICES_DIR_ID, voice_id, float(value))
     return d
 
 
@@ -340,6 +356,7 @@ def test_status_reports_download_state(tmp_path: Path) -> None:
     assert st["kokoro"]["state"] == "not_installed"
     assert st["engine_in_use"] == "system"
     assert {v["lang"] for v in st["voices"]} == {"en-gb", "en-us"}
+    assert [v["id"] for v in st["voices"] if v["starter"]] == [v.voice_id for v in STARTER_VOICES]
 
 
 # ------------------------------------------------------------------ settings + daemon wiring

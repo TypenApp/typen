@@ -25,7 +25,7 @@ body:
     attributes:
       label: Typen Version
       description: Output of `typen --version` or shown in Settings -> About
-      placeholder: "3.0.3"
+      placeholder: "3.1.0"
     validations:
       required: true
   - type: input

@@ -30,12 +30,21 @@ import logging
 import sys
 import threading
 import time
+from collections.abc import Sequence
+from dataclasses import dataclass
 from typing import Any, Final
+
+from typen.adapters.underline_render import usable_rects
+from typen.input.issues import FlaggedIssue, locate_issue
 
 log = logging.getLogger(__name__)
 
 DEFAULT_CONTEXT_CHARS: Final[int] = 256
 PROBE_BUDGET_S: Final[float] = 0.25
+# Characters before the caret searched for flagged words.
+ISSUE_READ_CHARS: Final[int] = 800
+# How long a UIA read waits for another UIA read in flight before giving up on this attempt.
+UIA_GATE_WAIT_S: Final[float] = 0.3
 
 UIA_TextPattern2Id: Final[int] = 10024
 UIA_TextPatternId: Final[int] = 10014
@@ -125,6 +134,33 @@ def _window_rect(hwnd: int) -> tuple[int, int, int, int] | None:
     return None
 
 
+def caret_inside_window(
+    point: tuple[int, int], window_rect: tuple[int, int, int, int] | None, slack: int = 8
+) -> bool:
+    """A caret position is believable only if it lies inside the focused window (when known)."""
+    if window_rect is None:
+        return True
+    left, top, right, bottom = window_rect
+    x, y = point
+    return left - slack <= x <= right + slack and top - slack <= y <= bottom + slack
+
+
+def space_advance_px(line_height: int, dpi: int = 96) -> int:
+    """Width of a space in the overlay font for a caret of `line_height` (not a fixed guess)."""
+    fallback = max(3, int(round(0.28 * max(12, line_height) * 0.76)))
+    try:
+        from PIL import Image, ImageDraw
+
+        from typen.adapters.windows.inline_ghost_overlay import _load_ui_font, resolve_overlay_font_px
+
+        font_px = resolve_overlay_font_px(line_height, dpi, exact_caret=True)
+        draw = ImageDraw.Draw(Image.new("RGBA", (4, 4)))
+        width = int(round(draw.textlength(" ", font=_load_ui_font(font_px))))
+        return width if 2 <= width <= font_px else fallback
+    except Exception:
+        return fallback
+
+
 def validate_word_caret_rect(
     rect: tuple[int, int, int, int] | None,
     window_rect: tuple[int, int, int, int] | None,
@@ -151,10 +187,20 @@ def validate_word_caret_rect(
     return True
 
 
+@dataclass(frozen=True)
+class IssueGeometry:
+    """Where the flagged words are on screen right now."""
+
+    text_before: str
+    rects: dict[int, tuple[tuple[int, int, int, int], ...]]  # issue id -> one rect per line
+    dpi: int = 96
+    field_rect: tuple[int, int, int, int] | None = None
+
+
 class CaretContext:
     """Text before the caret, plus what we know about the field and caret screen geometry."""
 
-    __slots__ = ("text_before", "is_empty_field", "is_password", "source", "caret_rect", "dpi")
+    __slots__ = ("text_before", "is_empty_field", "is_password", "source", "caret_rect", "dpi", "caret_known")
 
     def __init__(
         self,
@@ -165,7 +211,11 @@ class CaretContext:
         source: str = "",
         caret_rect: tuple[int, int, int, int] | None = None,
         dpi: int = 96,
+        caret_known: bool = True,
     ):
+        # False when the control only exposes its value, not where the caret is in it: the text
+        # is then not "what is before the caret" and must never be used as typing context.
+        self.caret_known = caret_known
         self.text_before = text_before
         self.is_empty_field = is_empty_field
         self.is_password = is_password
@@ -196,6 +246,10 @@ class WindowsCaretProbe:
         self._tls = threading.local()
         self._com_threads: set[int] = set()
         self._lock = threading.Lock()
+        # UI Automation calls cross into the target app and can be slow; only one runs at a time
+        # (the context read, the overlay anchor and the field rect all take this gate), so a stuck
+        # app cannot pile up threads, and the loser simply skips that read.
+        self._uia_gate = threading.RLock()
 
     # ------------------------------------------------------------- public
 
@@ -205,8 +259,14 @@ class WindowsCaretProbe:
 
     def read(self) -> CaretContext | None:
         """Return the caret context for the focused control, or None if unknown."""
-        if sys.platform != "win32":
+        if sys.platform != "win32" or not self._uia_gate.acquire(timeout=UIA_GATE_WAIT_S):
             return None
+        try:
+            return self._read_locked()
+        finally:
+            self._uia_gate.release()
+
+    def _read_locked(self) -> CaretContext | None:
         started = time.perf_counter()
         try:
             ctx = self._read_uia()
@@ -290,6 +350,16 @@ class WindowsCaretProbe:
     def read_overlay_anchor(
         self, typed_prefix: str = ""
     ) -> tuple[tuple[int, int, int, int] | None, int, str]:
+        if sys.platform != "win32" or not self._uia_gate.acquire(timeout=UIA_GATE_WAIT_S):
+            return None, 96, "busy"
+        try:
+            return self._read_overlay_anchor_locked(typed_prefix)
+        finally:
+            self._uia_gate.release()
+
+    def _read_overlay_anchor_locked(
+        self, typed_prefix: str = ""
+    ) -> tuple[tuple[int, int, int, int] | None, int, str]:
         """
         Resolve `(anchor_rect, dpi, source)` for the floating predictive pill.
         Must ONLY be called from the background overlay worker thread (never on
@@ -318,6 +388,208 @@ class WindowsCaretProbe:
             uia_rect, src = None, "exc"
         return uia_rect, dpi, src
 
+    @staticmethod
+    def _range_is_collapsed(text_range: Any) -> bool:
+        try:
+            return int(
+                text_range.CompareEndpoints(
+                    TextPatternRangeEndpoint_Start, text_range, TextPatternRangeEndpoint_End
+                )
+            ) == 0
+        except Exception:
+            return False
+
+    def read_field_rect(self) -> tuple[int, int, int, int] | None:
+        """
+        `(x, y, w, h)` of the focused text field on screen, or None. Background thread only.
+        The word pill uses it to sit to the left of the field when the right edge is too close.
+        """
+        if sys.platform != "win32" or not self._uia_gate.acquire(timeout=UIA_GATE_WAIT_S):
+            return None
+        try:
+            uia = self._ensure_uia()
+            if uia is not None:
+                import comtypes  # type: ignore[import-not-found]
+
+                self._init_com(comtypes)
+                element = uia.GetFocusedElement()
+                if element is not None:
+                    rc = element.CurrentBoundingRectangle
+                    w = int(rc.right) - int(rc.left)
+                    h = int(rc.bottom) - int(rc.top)
+                    if w > 8 and h > 8:
+                        return (int(rc.left), int(rc.top), w, h)
+        except Exception:
+            pass
+        finally:
+            self._uia_gate.release()
+        return None
+
+    def read_issue_rects(
+        self, issues: Sequence[FlaggedIssue], max_chars: int = ISSUE_READ_CHARS
+    ) -> IssueGeometry | None:
+        """
+        Exact screen rects of the flagged words in the focused field, or None when the field
+        cannot report them. Each word is found by walking UI Automation text ranges back from
+        the caret, and is kept only if the range's own text is exactly that word, so an
+        underline is never drawn from a guess. Background thread only.
+        """
+        if (
+            not issues
+            or sys.platform != "win32"
+            or not self._uia_gate.acquire(timeout=UIA_GATE_WAIT_S)
+        ):
+            return None
+        try:
+            return self._read_issue_rects_locked(issues, max_chars)
+        except Exception:
+            return None
+        finally:
+            self._uia_gate.release()
+
+    def _read_issue_rects_locked(
+        self, issues: Sequence[FlaggedIssue], max_chars: int
+    ) -> IssueGeometry | None:
+        uia = self._ensure_uia()
+        if uia is None:
+            return None
+        import comtypes  # type: ignore[import-not-found]
+
+        self._init_com(comtypes)
+        element = uia.GetFocusedElement()
+        if element is None:
+            return None
+        try:
+            if bool(element.GetCurrentPropertyValue(UIA_IsPasswordPropertyId)):
+                return None
+        except Exception:
+            pass
+        caret = self._collapsed_caret_range(element)
+        if caret is None:
+            return None  # a selection or an unknown caret: no exact positions
+        walk = caret.Clone()
+        walk.MoveEndpointByUnit(TextPatternRangeEndpoint_Start, TextUnit_Character, -max_chars)
+        raw = str(walk.GetText(max_chars) or "")
+        field_rect: tuple[int, int, int, int] | None = None
+        try:
+            rc = element.CurrentBoundingRectangle
+            field_rect = (int(rc.left), int(rc.top), int(rc.right) - int(rc.left), int(rc.bottom) - int(rc.top))
+        except Exception:
+            field_rect = None
+        _, dpi = self._read_win32_caret_rect()
+        located: dict[int, tuple[tuple[int, int, int, int], ...]] = {}
+        for issue in issues:
+            found = self._issue_word_range(caret, raw, issue)
+            if found is None:
+                continue
+            rng, _after = found
+            rects = self._range_rects(rng)
+            rects = usable_rects(rects, field_rect)
+            if rects:
+                located[issue.issue_id] = tuple(rects)
+        return IssueGeometry(text_before=raw, rects=located, dpi=dpi, field_rect=field_rect)
+
+    def _collapsed_caret_range(self, element: Any) -> Any | None:
+        """The caret as a collapsed UIA text range, or None (selection, no TextPattern, unknown)."""
+        mod = self._uia_mod
+        caret = None
+        pattern = element.GetCurrentPattern(UIA_TextPattern2Id)
+        if pattern is not None:
+            try:
+                text2 = pattern.QueryInterface(mod.IUIAutomationTextPattern2)
+                caret = text2.GetCaretRange(ctypes.byref(ctypes.c_int(0)))
+            except Exception:
+                caret = None
+        if caret is None:
+            tp_pat = element.GetCurrentPattern(UIA_TextPatternId)
+            if tp_pat is None:
+                return None
+            tp = tp_pat.QueryInterface(mod.IUIAutomationTextPattern)
+            sel = tp.GetSelection()
+            if sel is None or int(sel.Length) != 1:
+                return None
+            caret = sel.GetElement(0)
+        if caret is None or not self._range_is_collapsed(caret):
+            return None
+        return caret
+
+    @staticmethod
+    def _issue_word_range(caret: Any, raw: str, issue: FlaggedIssue) -> tuple[Any, int] | None:
+        """
+        The UIA range of the flagged word, walked back from the caret, and the number of
+        characters between the word and the caret. None unless the range holds exactly the word.
+        """
+        span = locate_issue(raw, issue)
+        if span is None:
+            return None
+        word = raw[span.start : span.end]
+        rng = caret.Clone()
+        rng.MoveEndpointByUnit(
+            TextPatternRangeEndpoint_Start, TextUnit_Character, -(span.chars_after + len(word))
+        )
+        if span.chars_after:
+            rng.MoveEndpointByUnit(TextPatternRangeEndpoint_End, TextUnit_Character, -span.chars_after)
+        if str(rng.GetText(len(word) + 2) or "") != word:
+            return None
+        return rng, span.chars_after
+
+    def select_issue_range(self, issue: FlaggedIssue, max_after: int = 200) -> int | None:
+        """
+        Select exactly the flagged word in the focused field so the next typed text replaces it.
+        Returns the number of characters between the word and the caret (to put the caret back),
+        or None when the text no longer matches or the field cannot do it. Worker thread.
+        """
+        if sys.platform != "win32" or not self._uia_gate.acquire(timeout=UIA_GATE_WAIT_S):
+            return None
+        try:
+            uia = self._ensure_uia()
+            if uia is None:
+                return None
+            import comtypes  # type: ignore[import-not-found]
+
+            self._init_com(comtypes)
+            element = uia.GetFocusedElement()
+            if element is None:
+                return None
+            caret = self._collapsed_caret_range(element)
+            if caret is None:
+                return None
+            walk = caret.Clone()
+            walk.MoveEndpointByUnit(TextPatternRangeEndpoint_Start, TextUnit_Character, -ISSUE_READ_CHARS)
+            raw = str(walk.GetText(ISSUE_READ_CHARS) or "")
+            found = self._issue_word_range(caret, raw, issue)
+            if found is None:
+                return None
+            rng, chars_after = found
+            between = raw[len(raw) - chars_after :]
+            if chars_after > max_after or "\n" in between or "\r" in between:
+                return None  # too far, or a line break: putting the caret back with arrow keys is unreliable
+            rng.Select()
+            return chars_after
+        except Exception:
+            return None
+        finally:
+            self._uia_gate.release()
+
+    @staticmethod
+    def _range_rects(text_range: Any) -> list[tuple[int, int, int, int]]:
+        out: list[tuple[int, int, int, int]] = []
+        try:
+            flat = text_range.GetBoundingRectangles()
+            if flat:
+                for i in range(0, len(flat) - 3, 4):
+                    out.append(
+                        (
+                            int(round(float(flat[i]))),
+                            int(round(float(flat[i + 1]))),
+                            int(round(float(flat[i + 2]))),
+                            int(round(float(flat[i + 3]))),
+                        )
+                    )
+        except Exception:
+            return []
+        return out
+
     def _read_uia_anchor_with_fallbacks(
         self, typed_prefix: str, dpi: int = 96
     ) -> tuple[tuple[int, int, int, int] | None, str]:
@@ -333,7 +605,6 @@ class WindowsCaretProbe:
         mod = self._uia_mod
 
         # 1. TextPattern2 caret range
-        space_adv = int(round(4.5 * max(1.0, dpi / 96.0)))
         try:
             pat2 = element.GetCurrentPattern(UIA_TextPattern2Id)
             if pat2 is not None:
@@ -341,7 +612,7 @@ class WindowsCaretProbe:
                 is_active = ctypes.c_int(0)
                 caret = text2.GetCaretRange(ctypes.byref(is_active))
                 if caret is not None:
-                    r = self._extract_uia_range_rect(caret)
+                    r = self._extract_uia_range_rect(caret, collapsed=True)
                     if r is not None:
                         return r, "uia-tp2"
                     caret.MoveEndpointByUnit(
@@ -355,7 +626,7 @@ class WindowsCaretProbe:
                     )
                     r2 = self._extract_uia_range_rect(caret)
                     if r2 is not None:
-                        return (r2[0] + space_adv, r2[1], r2[2], r2[3]), "uia-tp2-space"
+                        return (r2[0] + space_advance_px(r2[3], dpi), r2[1], r2[2], r2[3]), "uia-tp2-space"
         except Exception:
             pass
 
@@ -368,7 +639,7 @@ class WindowsCaretProbe:
                 if sel is not None and int(sel.Length) > 0:
                     rng = sel.GetElement(0)
                     if rng is not None:
-                        r = self._extract_uia_range_rect(rng)
+                        r = self._extract_uia_range_rect(rng, collapsed=self._range_is_collapsed(rng))
                         if r is not None:
                             return r, "uia-tp1-sel"
                         rng_clone = rng.Clone()
@@ -383,7 +654,7 @@ class WindowsCaretProbe:
                         )
                         r2 = self._extract_uia_range_rect(rng_clone)
                         if r2 is not None:
-                            return (r2[0] + space_adv, r2[1], r2[2], r2[3]), "uia-tp1-space"
+                            return (r2[0] + space_advance_px(r2[3], dpi), r2[1], r2[2], r2[3]), "uia-tp1-space"
         except Exception:
             pass
 
@@ -438,15 +709,19 @@ class WindowsCaretProbe:
         gti.cbSize = ctypes.sizeof(w32.GUITHREADINFO)
         if not user32.GetGUIThreadInfo(tid, ctypes.byref(gti)):
             return None, dpi
-        target_hwnd = gti.hwndCaret or gti.hwndFocus
         # Word paints its own caret; the Win32 caret rectangle it leaves behind is stale or
         # sits at the window's bottom-left. Never trust it there (see `_read_word_anchor`).
         if is_word_window_class(_window_class(user32, gti.hwndFocus) or _window_class(user32, hwnd)):
             return None, dpi
         rc = gti.rcCaret
-        if target_hwnd and (rc.right > rc.left or rc.bottom > rc.top):
+        # Only a caret that the focused thread really owns is believed: `hwndCaret` is zero when
+        # no caret exists (rcCaret is then stale), and a caret outside the foreground window
+        # belongs to something else (an IME bar, a hidden control).
+        if gti.hwndCaret and (rc.right > rc.left or rc.bottom > rc.top):
             pt = wt.POINT(rc.right, rc.top)
-            if user32.ClientToScreen(target_hwnd, ctypes.byref(pt)):
+            if user32.ClientToScreen(gti.hwndCaret, ctypes.byref(pt)):
+                if not caret_inside_window((int(pt.x), int(pt.y)), _window_rect(int(hwnd))):
+                    return None, dpi
                 w = max(1, int(rc.right - rc.left))
                 h = max(14, int(rc.bottom - rc.top))
                 return (int(pt.x), int(pt.y), w, h), dpi
@@ -705,15 +980,14 @@ class WindowsCaretProbe:
                             caret_rect=c_rect,
                             dpi=dpi,
                         )
-                if doc is not None:
-                    whole = normalise_document_text(str(doc.GetText(self._n) or ""))
-                    is_empty = whole.strip() == ""
-                    rect = win_rect or self._estimate_element_caret_rect(element, whole, dpi)
+                # No selection range means the caret is unknown: the start of the document is not
+                # "the text before the caret", so it is not read at all.
+                if is_empty:
                     return CaretContext(
-                        "" if is_empty else whole,
-                        is_empty_field=is_empty,
+                        "",
+                        is_empty_field=True,
                         source="uia-text1",
-                        caret_rect=rect,
+                        caret_rect=win_rect or self._estimate_element_caret_rect(element, "", dpi),
                         dpi=dpi,
                     )
         except Exception:
@@ -734,6 +1008,7 @@ class WindowsCaretProbe:
                     source="uia-value",
                     caret_rect=rect,
                     dpi=dpi,
+                    caret_known=is_empty,  # a value has no caret: only an empty one is certain
                 )
         except Exception:
             pass
@@ -764,6 +1039,7 @@ class WindowsCaretProbe:
                         source="uia-legacy",
                         caret_rect=rect,
                         dpi=dpi,
+                        caret_known=is_empty,
                     )
         except Exception:
             pass
@@ -812,7 +1088,12 @@ class WindowsCaretProbe:
             return None
 
     @staticmethod
-    def _extract_uia_range_rect(text_range: Any) -> tuple[int, int, int, int] | None:
+    def _extract_uia_range_rect(text_range: Any, *, collapsed: bool = False) -> tuple[int, int, int, int] | None:
+        """
+        Screen rect `(x, y, 1, h)` for a UIA range. For a collapsed (caret) range x is the LEFT edge
+        of its rectangle (some providers report the whole next character); for a range that covers
+        text it is the RIGHT edge, i.e. where the text ends.
+        """
         try:
             rects = text_range.GetBoundingRectangles()
             if rects and len(rects) >= 4:
@@ -823,7 +1104,7 @@ class WindowsCaretProbe:
                 width = max(1, int(round(float(rects[base + 2]))))
                 height = max(14, int(round(float(rects[base + 3]))))
                 if height > 0 and (left != 0 or top != 0):
-                    return (left + width, top, 1, height)
+                    return ((left if collapsed else left + width), top, 1, height)
         except Exception:
             pass
         return None

@@ -167,8 +167,8 @@ def session(rm: ResourceManager) -> InputSessionManager:
     return InputSessionManager(engine=TypenEngine(rm), adaptive_lm=AdaptivePersonalLM())
 
 
-def test_default_accept_key_is_tab_only(session: InputSessionManager) -> None:
-    assert session.features.predictive_accept_key == "tab"
+def test_default_accept_key_is_tab_or_double_space(session: InputSessionManager) -> None:
+    assert session.features.predictive_accept_key == "tab_space"
     _type_string(session, "Thank ")
     assert session.has_active_prediction
     right = session.handle_key_event(KeyEvent(key_name="Right", char="", timestamp_ms=900.0))

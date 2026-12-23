@@ -36,6 +36,8 @@ class PreferenceMemoryOverlay:
         self._custom_words: dict[str, str] = {}  # word_lower -> canonical_display
         self._custom_delete_index: dict[str, set[str]] = {}  # delete_str -> set of word_lower
         self._rejected_pairs: set[tuple[str, str]] = set()
+        # (original, candidate, surrounding word): a rejection that only applies in that context.
+        self._rejected_contexts: set[tuple[str, str, str]] = set()
         self._preferred_variants: dict[str, str] = {}  # source_lower -> preferred_lower
         self._suggested_words: dict[str, dict[str, object]] = {}
         self._revert_sink: Callable[[str, str], None] | None = None
@@ -86,12 +88,21 @@ class PreferenceMemoryOverlay:
         with self._lock:
             return self._custom_words.get(word_lower.lower())
 
-    def is_rejected_pair(self, original_lower: str, candidate_lower: str) -> bool:
+    def is_rejected_pair(
+        self, original_lower: str, candidate_lower: str, context_lower: str | None = None
+    ) -> bool:
+        """
+        True when `original -> candidate` was rejected outright, or (given the word next to
+        it) when it was undone in that exact surroundings ('to' -> 'too' after 'me').
+        """
+        orig = original_lower.lower()
+        cand = candidate_lower.lower()
         with self._lock:
-            return (
-                original_lower.lower(),
-                candidate_lower.lower(),
-            ) in self._rejected_pairs or (original_lower, candidate_lower) in self._rejected_pairs
+            if (orig, cand) in self._rejected_pairs:
+                return True
+            if context_lower:
+                return (orig, cand, context_lower.strip().lower()) in self._rejected_contexts
+            return False
 
     def get_preferred_variant(self, word_lower: str) -> str | None:
         with self._lock:
@@ -239,6 +250,24 @@ class PreferenceMemoryOverlay:
         with self._lock:
             self._rejected_pairs.discard((original.strip().lower(), candidate.strip().lower()))
 
+    def add_rejected_context(self, original: str, candidate: str, context: str) -> None:
+        key = (original.strip().lower(), candidate.strip().lower(), context.strip().lower())
+        if all(key):
+            with self._lock:
+                self._rejected_contexts.add(key)
+
+    def remove_rejected_context(self, original: str, candidate: str, context: str) -> None:
+        with self._lock:
+            self._rejected_contexts.discard(
+                (original.strip().lower(), candidate.strip().lower(), context.strip().lower())
+            )
+
+    def list_rejected_contexts(self) -> list[dict[str, str]]:
+        with self._lock:
+            return [
+                {"original": o, "candidate": c, "context": x} for o, c, x in sorted(self._rejected_contexts)
+            ]
+
     def set_preferred_variant(self, source_word: str, preferred_word: str) -> None:
         with self._lock:
             self._preferred_variants[source_word.strip().lower()] = preferred_word.strip().lower()
@@ -262,6 +291,7 @@ class PreferenceMemoryOverlay:
             self._custom_words_snapshot = None
             self._custom_delete_index.clear()
             self._rejected_pairs.clear()
+            self._rejected_contexts.clear()
             self._preferred_variants.clear()
             self._suggested_words.clear()
 

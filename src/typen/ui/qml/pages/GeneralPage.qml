@@ -33,16 +33,17 @@ Page {
         readonly property var kokoro: sp.kokoro || ({})
         readonly property bool online: sp.daemon_online === true
         readonly property string kState: String(kokoro.state || "not_installed")
+        readonly property bool anyVoiceBusy: (sp.voices || []).some(function (v) { return v.state === "downloading" }) || (sp.more_voices && sp.more_voices.state === "loading")
 
         Timer {
             interval: 1000; repeat: true
-            running: speechCard.kState === "downloading" || speechCard.sp.speaking === true
+            running: speechCard.kState === "downloading" || speechCard.sp.speaking === true || speechCard.anyVoiceBusy
             onTriggered: bridge.refresh()
         }
 
         SectionTitle {
             title: "Read aloud"
-            description: "Select text in any app and press the shortcut to hear it; with nothing selected Typen reads the whole field. Press it again, or Esc, to stop. Everything is spoken on this computer."
+            description: "Select text in any app and press the shortcut to hear it; with nothing selected Typen reads the whole field. Press it again, or Esc, to stop. Everything is spoken on this computer. Where an app does not share its selection (web pages, PDFs), Typen briefly copies it and puts your clipboard back; clipboard history (Win+V) may still record the copy, and apps that block copying cannot be read."
         }
 
         RowLayout {
@@ -136,21 +137,121 @@ Page {
         }
         SettingRow {
             label: "Voice"
-            description: "Auto matches your English variant (British or American)."
+            description: speechCard.kState === "installed"
+                ? "Auto matches your English variant (British or American). Preview plays a sample."
+                : "Download the natural voice to choose between these."
             Flow {
                 spacing: 6
                 width: 440
                 Repeater {
-                    model: [{ id: "auto", label: "Auto" }].concat(speechCard.sp.voices || [])
+                    model: [{ id: "auto", label: "Auto", name: "Auto" }].concat((speechCard.sp.voices || []).filter(function (v) { return v.starter }))
                     SecondaryButton {
-                        text: String(modelData.label || modelData.id).split(" (")[0] + (modelData.lang ? (modelData.lang === "en-gb" ? " · UK" : " · US") : "")
+                        text: String(modelData.name || modelData.label) + (modelData.lang ? (modelData.lang === "en-gb" ? " · UK" : " · US") + (modelData.gender === "male" ? " · M" : " · F") : "")
                         active: String(bridge.settings.tts_voice || "auto") === String(modelData.id)
+                        enabled: modelData.id === "auto" || modelData.installed === true
                         onClicked: bridge.setSetting("tts_voice", modelData.id)
                     }
                 }
             }
         }
-        SliderRow {
+        ColumnLayout {
+            id: moreVoices
+            visible: speechCard.kState === "installed"
+            Layout.fillWidth: true
+            spacing: 6
+            property bool open: false
+            readonly property var extras: (speechCard.sp.voices || []).filter(function (v) { return !v.starter })
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+                    Text {
+                        text: "More voices"
+                        color: Theme.ink
+                        font.family: Theme.display
+                        font.pixelSize: Theme.fsBody
+                        font.weight: Font.DemiBold
+                    }
+                    Body {
+                        text: "Every other British and American voice Kokoro offers. Each is a small download (about half a megabyte)."
+                        font.pixelSize: Theme.fsSmall
+                        wrapMode: Text.WordWrap
+                        Layout.fillWidth: true
+                    }
+                }
+                SecondaryButton {
+                    text: moreVoices.open ? "Hide" : "Browse"
+                    enabled: speechCard.online
+                    onClicked: {
+                        moreVoices.open = !moreVoices.open
+                        if (moreVoices.open) bridge.call("refresh_speech_voices", "{}")
+                    }
+                }
+            }
+            Body {
+                visible: moreVoices.open && speechCard.sp.more_voices && speechCard.sp.more_voices.state === "loading"
+                text: "Loading the voice list…"
+                font.pixelSize: Theme.fsSmall
+            }
+            Body {
+                visible: moreVoices.open && speechCard.sp.more_voices && speechCard.sp.more_voices.state === "failed"
+                text: "Couldn't load the voice list (" + String(speechCard.sp.more_voices ? speechCard.sp.more_voices.error : "") + "). Voices you have already downloaded still work."
+                color: Theme.proof
+                font.pixelSize: Theme.fsSmall
+                wrapMode: Text.WordWrap
+                Layout.fillWidth: true
+            }
+            Repeater {
+                model: moreVoices.open ? moreVoices.extras : []
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Text {
+                        Layout.fillWidth: true
+                        text: String(modelData.name) + (modelData.lang === "en-gb" ? " · UK" : " · US") + (modelData.gender === "male" ? " · male" : " · female")
+                        color: Theme.ink
+                        font.family: Theme.sans
+                        font.pixelSize: Theme.fsBody
+                    }
+                    Body {
+                        visible: modelData.state === "failed"
+                        text: "failed"
+                        color: Theme.proof
+                        font.pixelSize: Theme.fsSmall
+                    }
+                    Body {
+                        visible: modelData.state === "downloading"
+                        text: "downloading…"
+                        font.pixelSize: Theme.fsSmall
+                    }
+                    GhostButton {
+                        visible: modelData.installed === true
+                        enabled: speechCard.online
+                        text: speechCard.sp.speaking ? "Stop" : "Preview"
+                        onClicked: bridge.call("preview_speech_voice", JSON.stringify({ voice_id: modelData.id }))
+                    }
+                    SecondaryButton {
+                        visible: modelData.installed === true
+                        text: String(bridge.settings.tts_voice || "auto") === String(modelData.id) ? "Selected" : "Use"
+                        active: String(bridge.settings.tts_voice || "auto") === String(modelData.id)
+                        onClicked: bridge.setSetting("tts_voice", modelData.id)
+                    }
+                    GhostButton {
+                        visible: modelData.installed === true
+                        text: "Remove"
+                        onClicked: bridge.call("remove_speech_voice_file", JSON.stringify({ voice_id: modelData.id }))
+                    }
+                    SecondaryButton {
+                        visible: modelData.state === "available" || modelData.state === "failed"
+                        enabled: speechCard.online
+                        text: "Download"
+                        onClicked: bridge.call("install_speech_voice_file", JSON.stringify({ voice_id: modelData.id }))
+                    }
+                }
+            }
+        }        SliderRow {
             key: "tts_speed"; label: "Speed"; from: 0.5; to: 2.0; step: 0.1
             formatter: function (v) { return v.toFixed(1) + "×" }
         }

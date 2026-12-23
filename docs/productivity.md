@@ -60,11 +60,11 @@ Domain packs overlay several hundred specialist words, correctly cased names and
 <a id="read-aloud"></a>
 ## Read Aloud
 
-Select text in any app and press **Ctrl+Alt+S** (change it under General → Shortcuts) to hear it. With nothing selected, Typen reads the whole text field. Press the shortcut again, or Esc, to stop. The tray menu has a **Read aloud** item too; because opening the menu takes focus away from the field, it falls back to whatever text is on the clipboard.
+Select text in any app and press **Ctrl+Alt+S** (change it under General → Shortcuts) to hear it. With nothing selected, Typen reads the whole text field. Press the shortcut again, or Esc, to stop. The tray menu has a **Read aloud** item too; because opening the menu takes focus away from the field, it falls back to whatever text is on the clipboard. Where an app does not expose its text to accessibility tools (some browsers and games), the shortcut falls back to copying the selection and restoring your clipboard afterwards.
 
-The Kokoro model is released from memory after five idle minutes. Password fields are never read. Two voices are available, both entirely on this computer:
+The Kokoro model is released from memory after five idle minutes. Password fields are never read. Two voices are available, both entirely on this computer, and playback starts without clipping the first word:
 
-- **Kokoro** (recommended): the open-weight Kokoro-82M neural voice, about 115 MB, downloaded from General → Read aloud and verified against pinned SHA-256 hashes. Auto picks a British voice for British, Australian and similar English variants and an American voice otherwise; you can choose any of the twelve voices. Needs the optional speech runtime (`pip install typen[speech]`; bundled in the desktop builds).
+- **Kokoro** (recommended): the open-weight Kokoro-82M neural voice, about 115 MB, downloaded from General → Read aloud and verified against pinned SHA-256 hashes. Auto picks a British voice for British, Australian and similar English variants and an American voice otherwise; the download includes four starter voices (American and British, female and male) and any other English voice can be added one at a time. Needs the optional speech runtime (`pip install typen[speech]`; bundled in the desktop builds).
 - **System voice**: Windows SAPI, macOS `say` or Linux `spd-say` / `espeak-ng`. Works with no download and is the automatic fallback.
 
 <a id="app-profiles"></a>

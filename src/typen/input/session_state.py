@@ -7,6 +7,7 @@ sentence capitalisation, snippet expansion, and atomic suffix-diff replacement.
 
 from __future__ import annotations
 
+import re
 import threading
 from dataclasses import dataclass
 from typing import Final, Protocol
@@ -24,16 +25,28 @@ from typen.core.models import (
     CorrectionReason,
     EvaluationContext,
 )
-from typen.core.proper_nouns import AMBIGUOUS_MONTHS, gate_ambiguous_right, modal_follows
+from typen.core.proper_nouns import (
+    AMBIGUOUS_MONTHS,
+    gate_ambiguous_acronym,
+    gate_ambiguous_right,
+    is_ambiguous_acronym,
+    modal_follows,
+)
 from typen.core.punctuation import (
     evaluate_double_space_period,
     evaluate_space_before_punctuation,
 )
 from typen.core.text_norm import apostrophe_style, normalize_apostrophes, restyle_apostrophes
 from typen.input.diff_planner import ReplacementPlan, SuffixDiffPlanner
+from typen.input.issues import IssueBook, diff_clause_issues, issue_from_decision, match_case
 from typen.input.ports import FocusContext, KeyAction, KeyEvent, TextInjectorPort
 from typen.input.transaction_ledger import TransactionLedger
-from typen.input.word_buffer import ActiveWordBuffer, ContextRingBuffer
+from typen.input.word_buffer import (
+    CONTEXT_RING_CAPACITY,
+    CONTEXT_WINDOW_WORDS,
+    ActiveWordBuffer,
+    ContextRingBuffer,
+)
 from typen.intelligence.adaptive_lm import AdaptivePersonalLM, PredictionCandidate
 from typen.intelligence.schema import CasingFlag, RegionFlag
 
@@ -103,6 +116,31 @@ NAVIGATION_KEYS: Final[frozenset[str]] = frozenset(
 )
 
 
+
+_STRAIGHT_QUOTES = str.maketrans({"\u2019": "'", "\u2018": "'", "\u201c": '"', "\u201d": '"', "\u00a0": " "})
+
+
+# One whitespace-delimited chunk of text before the caret, and the whitespace after it.
+_PRIME_CHUNK: Final = re.compile(r"(\S+)(\s*)")
+# Chunk -> (the word itself, trailing punctuation/closing marks); leading marks are dropped.
+_PRIME_WORD: Final = re.compile(r"^[^\w]*(.*?)([.!?,;:)\]}\"\x27\u201d\u2019\u2026]*)$", re.S)
+# After a focus change a next-word suggestion must clear this score (about 30 % likely).
+FRESH_FOCUS_MIN_SCORE: Final[float] = -1.2
+
+
+def screen_ends_with(screen_before: str, tail: str) -> bool:
+    """Does the text before the caret still end with `tail` (ignoring trailing spaces and curly quotes)?"""
+    return screen_before.translate(_STRAIGHT_QUOTES).rstrip().endswith(tail.translate(_STRAIGHT_QUOTES).rstrip())
+
+
+def rewrite_change_text(original_words: list[str], suggested_words: list[str]) -> str:
+    """"are" -> "is": just the words that change, with any shared trailing words dropped."""
+    orig, sugg = list(original_words), list(suggested_words)
+    while len(orig) > 1 and len(sugg) > 1 and orig[-1] == sugg[-1]:
+        orig.pop()
+        sugg.pop()
+    return " ".join(orig) + " \u2192 " + " ".join(sugg)
+
 class SnippetMatcherPort(Protocol):
     """Optional Pro snippet expansion interface."""
 
@@ -115,6 +153,26 @@ class EntitlementCheckPort(Protocol):
     def is_typing_assistance_enabled(self) -> bool: ...
 
     def is_pro_enabled(self) -> bool: ...
+
+
+@dataclass(frozen=True, slots=True)
+class SpaceCompletion:
+    """
+    A word that was completed by a Space while a completion was showing ('univers' + ' ' with
+    'ity' offered). A second Space within `SPACE_COMPLETION_WINDOW_MS` swaps what the first
+    Space left on screen (possibly an autocorrection) for the completed word.
+    """
+
+    full_word: str
+    leading_prefix: str
+    screen_text: str  # the word (as it now reads on screen) plus the Space
+    typed_at_ms: float
+
+
+# Two Spaces closer together than this, with a completion showing, mean "take the completion".
+SPACE_COMPLETION_WINDOW_MS: Final[float] = 400.0
+# "No Space typed yet": far enough back that no later Space is ever within a double-space window.
+_NO_SPACE_YET: Final[float] = -1.0e12
 
 
 @dataclass(slots=True)
@@ -178,6 +236,9 @@ class InputSessionManager:
         self._last_completed_word: str = ""
         self._last_boundary_delimiter: str = ""
         self._last_space_timestamp_ms: float = 0.0
+        self._space_completion: SpaceCompletion | None = None
+        self._fresh_focus: bool = False
+        self._issues = IssueBook()
         self._preceded_by_space: bool = False
         # True only when the immediately preceding boundary was a word completed
         # by a Space (or a space re-typed right after deleting a trailing space).
@@ -188,6 +249,7 @@ class InputSessionManager:
         self._select_all_armed: bool = False
         self._empty_backspace_streak: int = 0
         self._pending_revert_pair: tuple[str, str] | None = None
+        self._pending_revert_context: str = ""
         self._current_sentence_tokens: list[str] = []
         # While True, `prime_from_text` is replaying text that is already in the
         # field: the state machine advances (context ring, sentence state, last
@@ -216,6 +278,10 @@ class InputSessionManager:
     @property
     def word_buffer(self) -> ActiveWordBuffer:
         return self._word_buffer
+
+    @property
+    def issues(self) -> IssueBook:
+        return self._issues
 
     @property
     def features(self) -> CorrectionFeatures:
@@ -267,7 +333,93 @@ class InputSessionManager:
             return event.key_name == "Tab"
         if choice == "right":
             return event.key_name == "Right"
+        if choice == "tab_space":
+            return event.key_name == "Tab" or self._is_space_next_word_accept(event)
         return event.key_name in ("Tab", "Right")
+
+    @staticmethod
+    def _is_plain_space(event: KeyEvent) -> bool:
+        return (
+            (event.key_name == "Space" or event.char == " ")
+            and not event.is_injected
+            and not (event.shift_pressed or event.ctrl_pressed or event.alt_pressed or event.meta_pressed)
+        )
+
+    def _is_space_next_word_accept(self, event: KeyEvent) -> bool:
+        """A second Space, soon after the first, while a next-word or rewrite suggestion shows."""
+        pred = self._active_prediction
+        if (
+            pred is None
+            or pred.mode not in ("NEXT_WORD", "AI_REWRITE")
+            or not self._is_plain_space(event)
+            or not self._preceded_by_space
+            or self._word_buffer.current_word
+        ):
+            return False
+        gap = event.timestamp_ms - self._last_space_timestamp_ms
+        return 0.0 <= gap <= float(self._features.double_space_interval_ms)
+
+    def is_space_completion_key(self, event: KeyEvent) -> bool:
+        """
+        A second Space within 400 ms of the Space that ended a word which had a completion showing
+        (accept key mode `tab_space`). The completed word then replaces what the first Space left.
+        """
+        sc = self._space_completion
+        if (
+            sc is None
+            or self._features.predictive_accept_key != "tab_space"
+            or not self._features.enable_predictive_tab
+            or self._paused
+            or self._focus_context.is_password_or_secure
+            or self._focus_context.is_excluded_app
+            or self._focus_context.is_terminal_or_code
+            or not self._is_plain_space(event)
+        ):
+            return False
+        return 0.0 <= event.timestamp_ms - sc.typed_at_ms <= SPACE_COMPLETION_WINDOW_MS
+
+    def accept_space_completion(self, timestamp_ms: float = 0.0) -> SessionEventOutcome:
+        """
+        Type the completed word in place of the word the first Space left behind, discarding any
+        autocorrection that Space made. The second Space itself was intercepted, so only one
+        Space is on screen.
+        """
+        sc = self._space_completion
+        self._space_completion = None
+        if sc is None:
+            return SessionEventOutcome(action=KeyAction.PASS_THROUGH)
+        plan = SuffixDiffPlanner.plan(
+            original_full=sc.screen_text,
+            target_full=f"{sc.leading_prefix}{sc.full_word} ",
+            delimiter_was_suppressed=False,
+        )
+        # Whatever the first Space decided about this word is superseded.
+        self._tx_ledger.clear_active()
+        wid = self._engine.resolve_word_id(sc.full_word)
+        if self._adaptive_lm is not None and not self._priming and wid > 0:
+            before = self._context_ring.prev2()
+            self._adaptive_lm.record_word_sequence(
+                sc.full_word,
+                prev1_lower=before.normalized_in_vocab_word if before else None,
+                prev2_lower=None,
+            )
+        self._context_ring.replace_last(wid, sc.full_word.lower())
+        if self._current_sentence_tokens:
+            self._current_sentence_tokens[-1] = sc.full_word
+        if self._history_stack:
+            self._history_stack[-1].word = sc.full_word
+        self._last_completed_word = sc.full_word
+        self._preceded_by_space = True
+        self._double_space_eligible = False
+        self._last_space_timestamp_ms = _NO_SPACE_YET  # a third Space is an ordinary Space
+        if self._injector is not None and not plan.is_noop:
+            self._injector.execute_replacement(plan.backspaces_to_send, plan.text_to_inject)
+        self._update_prediction_state()
+        return SessionEventOutcome(
+            action=KeyAction.SUPPRESS_AND_INJECT,
+            replacement_plan=plan,
+            reason_tag="PREDICTIVE_SPACE",
+        )
 
     def is_prediction_word_accept_key(self, event: KeyEvent) -> bool:
         """
@@ -325,6 +477,10 @@ class InputSessionManager:
             overrides["enable_auto_space_after_sentence"] = enable_auto_space
         self._features = base.with_overrides(overrides)
         self._tx_ledger.set_undo_window_ms(self._features.undo_window_ms)
+
+    def drop_prediction(self) -> None:
+        """Forget the visible suggestion (the key that would have accepted it already reached the app)."""
+        self._active_prediction = None
 
     def on_mouse_click_or_caret_move(
         self,
@@ -387,7 +543,7 @@ class InputSessionManager:
         and tainted-free so the next word is evaluated normally.
         """
         tail = text_before[-256:]
-        self.prime_from_text(tail)
+        self.prime_context_direct(tail)
         if not tail.strip():
             self._word_buffer.clear_clean()
             self._capitaliser.reset_to_sentence_start()
@@ -494,14 +650,14 @@ class InputSessionManager:
         limit = min(len(orig_toks), len(sugg_toks))
         while common_idx < limit and orig_toks[common_idx] == sugg_toks[common_idx]:
             common_idx += 1
-        # Include 1 word of left context in the pill display when helpful so the user sees what changes
-        ctx_idx = max(0, common_idx - 1)
         orig_tail_words = " ".join(orig_toks[common_idx:])
         sugg_tail_words = " ".join(sugg_toks[common_idx:])
-        display_words = " ".join(sugg_toks[ctx_idx:])
+        # The pill shows only what changes ("are -> is"), never the whole sentence again.
+        display_words = rewrite_change_text(orig_toks[common_idx:], sugg_toks[common_idx:])
         if not orig_tail_words or not sugg_tail_words:
             return False
 
+        self.flag_clause_issues(original_clause, suggested_clause)
         self._active_prediction = PredictionCandidate(
             mode="AI_REWRITE",
             display_text=display_words,
@@ -510,6 +666,52 @@ class InputSessionManager:
             original_tail=f"{orig_tail_words} ",
         )
         return True
+
+    def _issue_flagging_allowed(self) -> bool:
+        fc = self._focus_context
+        return bool(
+            self._features.show_issue_underlines
+            and not self._paused
+            and not self._priming
+            and not fc.is_terminal_or_code
+            and not fc.is_password_or_secure
+            and not fc.is_excluded_app
+        )
+
+    def _flag_doubtful_word(self, decision: CorrectionDecision, prev_word: str, leading_prefix: str) -> None:
+        """Keep a low-confidence spelling decision as an underline candidate instead of dropping it."""
+        if leading_prefix or not self._issue_flagging_allowed():
+            return
+        found = issue_from_decision(decision)
+        if found is None:
+            return
+        word = decision.original_token
+        if len(word) < self._features.min_correction_length or word.isupper():
+            return
+        suggestion = match_case(word, found[0])
+        prefs = self._engine.preferences
+        if prefs is not None and (
+            prefs.is_custom_word(word.lower())
+            or prefs.is_rejected_pair(word.lower(), suggestion.lower(), prev_word)
+        ):
+            return
+        self._issues.add(word, suggestion, "spelling", before_word=prev_word, confidence=found[1])
+
+    def flag_clause_issues(self, original_clause: str, suggested_clause: str) -> int:
+        """Flag the words the sentence checker would change (grammar swaps, omissions)."""
+        if not self._issue_flagging_allowed():
+            return 0
+        prefs = self._engine.preferences
+        added = 0
+        for word, suggestion, kind, before in diff_clause_issues(original_clause, suggested_clause):
+            if prefs is not None and (
+                prefs.is_custom_word(word.lower())
+                or prefs.is_rejected_pair(word.lower(), suggestion.lower(), before)
+            ):
+                continue
+            if self._issues.add(word, suggestion, kind, before_word=before, confidence=9.5) is not None:
+                added += 1
+        return added
 
     def on_focus_changed(
         self,
@@ -521,6 +723,8 @@ class InputSessionManager:
         """Flush all ephemeral buffers on window switch and update security/app profile flags."""
         self._focus_context = focus
         self.reset_all_state()
+        self._issues.clear()
+        self._fresh_focus = True
         if caret_text_before is not None:
             self.resync_from_caret(caret_text_before)
         elif caret_probe_attempted:
@@ -538,6 +742,7 @@ class InputSessionManager:
         self._last_completed_word = ""
         self._last_boundary_delimiter = ""
         self._last_space_timestamp_ms = 0.0
+        self._space_completion = None
         self._preceded_by_space = False
         self._double_space_eligible = False
         self._just_deleted_trailing_space = False
@@ -555,6 +760,8 @@ class InputSessionManager:
         *,
         tab_was_suppressed: bool = True,
         one_word: bool = False,
+        screen_before: str | None = None,
+        via_space: bool = False,
     ) -> SessionEventOutcome:
         """
         Accept the currently displayed inline placeholder suggestion on Tab press.
@@ -568,6 +775,11 @@ class InputSessionManager:
             return SessionEventOutcome(action=KeyAction.PASS_THROUGH)
 
         if pred.mode == "AI_REWRITE" and pred.original_tail:
+            if screen_before is not None and not screen_ends_with(screen_before, pred.original_tail):
+                # The text changed after the suggestion was made (or the app autocorrected it):
+                # applying the rewrite now would delete the wrong characters.
+                self.on_mouse_click_or_caret_move()
+                return SessionEventOutcome(action=KeyAction.PASS_THROUGH, reason_tag="PREDICTION_STALE")
             screen_orig = pred.original_tail if tab_was_suppressed else f"{pred.original_tail}\t"
             plan = SuffixDiffPlanner.plan(
                 original_full=screen_orig,
@@ -653,6 +865,10 @@ class InputSessionManager:
         self._preceded_by_space = True
         self._double_space_eligible = True
         self._just_deleted_trailing_space = False
+        if via_space:
+            # The accepting Space is already spent: another Space right after is an ordinary one.
+            self._double_space_eligible = False
+            self._last_space_timestamp_ms = _NO_SPACE_YET
 
         self._tx_ledger.record_correction(
             original_token=typed_partial or accepted_text,
@@ -728,6 +944,68 @@ class InputSessionManager:
             )
         else:
             self._active_prediction = None
+        pred = self._active_prediction
+        if (
+            pred is not None
+            and pred.mode == "NEXT_WORD"
+            and self._fresh_focus
+            and len(self._current_sentence_tokens) < 3
+            and (not self._current_sentence_tokens or pred.confidence < FRESH_FOCUS_MIN_SCORE)
+        ):
+            # Just arrived in this field: do not offer generic words until the sentence has
+            # at least one real word and the suggestion is a confident one.
+            self._active_prediction = None
+
+    def prime_context_direct(self, tail: str) -> None:
+        """
+        Rebuild the typing context from the text before the caret without replaying keystrokes:
+        the words go straight into the context ring, the sentence tokens and the capitaliser,
+        exactly as a priming replay would leave them. A final word that is still being typed
+        (no space or terminator after it) is left out; the caller marks the buffer tainted.
+        """
+        self.reset_all_state()
+        if not tail.strip():
+            return
+        for match in _PRIME_CHUNK.finditer(tail):
+            chunk, ws = match.group(1), match.group(2)
+            parts = _PRIME_WORD.match(chunk)
+            word = parts.group(1) if parts else ""
+            if not word:
+                continue
+            trail = parts.group(2) if parts else ""
+            punct = next((c for c in trail if c in ".!?,;:"), "")
+            if match.end() == len(tail) and not ws and punct not in (".", "!", "?"):
+                break  # the word under the caret is not finished
+            delimiter = punct or ("\n" if "\n" in ws else " ")
+            self._prime_word(word, delimiter)
+            if punct and ws:
+                # The whitespace after the punctuation mark is a boundary of its own.
+                self._capitaliser.on_word_completed(word, " ")
+                self._last_boundary_delimiter = " "
+                if "\n" in ws:
+                    self._prime_newline()
+            elif delimiter == "\n":
+                self._prime_newline()
+        self._preceded_by_space = tail[-1] in " \t"
+        self._double_space_eligible = False
+
+    def _prime_word(self, word: str, delimiter: str) -> None:
+        self._context_ring.push(self._engine.resolve_word_id(word), word.lower())
+        if delimiter in CLAUSE_BOUNDARY_DELIMITERS:
+            self._context_ring.clear()
+        self._capitaliser.on_word_completed(word, delimiter)
+        self._last_completed_word = word
+        self._last_boundary_delimiter = delimiter
+        self._current_sentence_tokens.append(word + delimiter if delimiter in (",", ";", ":") else word)
+        if delimiter in (".", "!", "?", "\n"):
+            self._current_sentence_tokens.clear()
+
+    def _prime_newline(self) -> None:
+        self._current_sentence_tokens.clear()
+        if self._features.cap_after_newline:
+            self._capitaliser.reset_to_sentence_start()
+        else:
+            self._capitaliser.mark_mid_sentence()
 
     def prime_from_text(self, text: str, typed_at_ms: float | None = None) -> None:
         """
@@ -845,6 +1123,10 @@ class InputSessionManager:
         # 1. Always ignore synthetic keystrokes injected by our own engine
         if event.is_injected:
             return SessionEventOutcome(action=KeyAction.PASS_THROUGH)
+        # A second Space that was intercepted by the hook accepts what the first one left open.
+        if suppress_delimiter_on_replace and self.is_space_completion_key(event):
+            return self.accept_space_completion(event.timestamp_ms)
+        self._space_completion = None  # only the very next key can still take the completion
 
         # 2. Entitlement gate seam (always allowed in Typen)
         if self._entitlement_gate is not None and not self._entitlement_gate.is_typing_assistance_enabled():
@@ -929,7 +1211,9 @@ class InputSessionManager:
                 reversal = self._tx_ledger.consume_for_reversal(backspace_was_suppressed=False)
                 if reversal is not None:
                     tx, plan = reversal
-                    self._remember_undo(tx.original_token, tx.corrected_token)
+                    self._pending_revert_context = self._remember_undo(
+                        tx.original_token, tx.corrected_token
+                    )
                     # Restore only the final word of the reverted token into the
                     # active buffer (two-word retroactive transactions contain a
                     # space; the earlier word is no longer being edited).
@@ -1034,6 +1318,12 @@ class InputSessionManager:
 
         # 8. Spacebar handling
         if event.key_name == "Space" or event.char == " ":
+            if (
+                suppress_delimiter_on_replace
+                and self._is_plain_space(event)
+                and self.is_prediction_accept_key(event)
+            ):
+                return self.accept_active_prediction(event.timestamp_ms, tab_was_suppressed=True, via_space=True)
             # 8a. Check double-space-to-period shortcut when buffer is empty after a space
             if (
                 not self._word_buffer.current_word
@@ -1125,6 +1415,9 @@ class InputSessionManager:
                         reason_tag=adj.reason_tag,
                     )
 
+            completing = self._active_prediction
+            typed_word = self._word_buffer.current_word
+            typed_prefix = self._word_buffer.leading_prefix
             outcome = self._evaluate_boundary(
                 delimiter=" ",
                 timestamp_ms=event.timestamp_ms,
@@ -1132,6 +1425,24 @@ class InputSessionManager:
             )
             self._last_space_timestamp_ms = event.timestamp_ms
             self._preceded_by_space = True
+            if (
+                completing is not None
+                and completing.mode == "SUFFIX"
+                and typed_word
+                and self._features.predictive_accept_key == "tab_space"
+            ):
+                first_plan = outcome.replacement_plan
+                if first_plan is not None and not first_plan.is_noop:
+                    screen_text = first_plan.target_full
+                else:
+                    screen_text = f"{typed_prefix}{typed_word} "
+                if screen_text.endswith(" ") and " " not in screen_text[:-1]:
+                    self._space_completion = SpaceCompletion(
+                        full_word=completing.full_word.strip(),
+                        leading_prefix=typed_prefix,
+                        screen_text=screen_text,
+                        typed_at_ms=event.timestamp_ms,
+                    )
             return outcome
 
         # 9. Punctuation word boundaries (when a word is currently being typed, or non-prefix punctuation)
@@ -1273,7 +1584,16 @@ class InputSessionManager:
 
         return SessionEventOutcome(action=KeyAction.PASS_THROUGH)
 
-    def _remember_undo(self, original: str, corrected: str) -> None:
+    def _context_before(self, word: str) -> str:
+        """The known word typed right before the latest `word` in the context ring ('' if none)."""
+        target = word.strip().lower()
+        words = self._context_ring.recent_words(CONTEXT_RING_CAPACITY)
+        for idx in range(len(words) - 1, 0, -1):
+            if words[idx].lower() == target:
+                return words[idx - 1]
+        return ""
+
+    def _remember_undo(self, original: str, corrected: str) -> str:
         """
         What an undo means for the future, per `undo_remembers`:
         never   - nothing is kept (the one-shot suppression still applies);
@@ -1282,14 +1602,27 @@ class InputSessionManager:
         """
         mode = self._features.undo_remembers
         if mode == "never":
-            return
+            return ""
         prefs = self._engine.preferences
         if prefs is None:
-            return
+            return ""
         if hasattr(prefs, "note_reverted_word"):
             prefs.note_reverted_word(original, corrected)
+        # An undone real-word swap ('then' -> 'than') is also learned for exactly this
+        # surrounding word, so it stays off here while it keeps working everywhere else.
+        # Misspellings are not: those follow the dictionary-suggestion path above.
+        context = ""
+        if (
+            " " not in original
+            and " " not in corrected
+            and self._engine.resolve_word_id(original.lower()) > 0
+        ):
+            context = self._context_before(corrected)
+            if context and hasattr(prefs, "add_rejected_context"):
+                prefs.add_rejected_context(original, corrected, context)
         if mode == "always" and " " not in original and hasattr(prefs, "add_rejected_correction"):
             prefs.add_rejected_correction(original, corrected)
+        return context
 
     def _cancel_reverted_edit(self, original: str, corrected: str) -> None:
         """
@@ -1304,6 +1637,9 @@ class InputSessionManager:
             return
         if hasattr(prefs, "decrement_reverted_word"):
             prefs.decrement_reverted_word(original)
+        if self._pending_revert_context and hasattr(prefs, "remove_rejected_context"):
+            prefs.remove_rejected_context(original, corrected, self._pending_revert_context)
+            self._pending_revert_context = ""
         if (
             self._features.undo_remembers == "always"
             and " " not in original
@@ -1504,18 +1840,25 @@ class InputSessionManager:
         ):
             return None
         low = prev.lower()
-        if not (self._engine.casing_flags_for(low) & CasingFlag.PROPER_AMBIGUOUS):
-            return None
-        next_lower = final_word.lower()
-        if low in AMBIGUOUS_MONTHS and modal_follows(next_lower):
-            return None
-        next_known = self._engine.resolve_word_id(final_word) > 0
-        next_is_proper = bool(self._engine.casing_flags_for(next_lower) & CasingFlag.PROPER_NOUN) or (
-            final_word[:1].isupper() and not next_known
-        )
-        if not gate_ambiguous_right(low, final_word, next_is_proper):
-            return None
-        capitalised = prev[:1].upper() + prev[1:]
+        acronym = self._engine.forced_acronym_for(low) if is_ambiguous_acronym(low) else None
+        if acronym is not None:
+            # 'nice guidance' -> 'NICE guidance'; a plain 'nice' elsewhere is left alone.
+            if not gate_ambiguous_acronym(low, (), final_word):
+                return None
+            capitalised = acronym
+        else:
+            if not (self._engine.casing_flags_for(low) & CasingFlag.PROPER_AMBIGUOUS):
+                return None
+            next_lower = final_word.lower()
+            if low in AMBIGUOUS_MONTHS and modal_follows(next_lower):
+                return None
+            next_known = self._engine.resolve_word_id(final_word) > 0
+            next_is_proper = bool(self._engine.casing_flags_for(next_lower) & CasingFlag.PROPER_NOUN) or (
+                final_word[:1].isupper() and not next_known
+            )
+            if not gate_ambiguous_right(low, final_word, next_is_proper):
+                return None
+            capitalised = prev[:1].upper() + prev[1:]
         if self._tx_ledger.is_suppressed_in_session(prev, capitalised):
             return None
         plan = SuffixDiffPlanner.plan(
@@ -1687,6 +2030,7 @@ class InputSessionManager:
             prev2_word=p2.normalized_in_vocab_word if p2 else None,
             prev1_word_id=p1.word_id if p1 else None,
             prev2_word_id=p2.word_id if p2 else None,
+            before_words=self._context_ring.recent_words(CONTEXT_WINDOW_WORDS),
             clause_tokens=tuple(self._current_sentence_tokens),
             is_sentence_start=self._capitaliser.is_sentence_start,
             leading_prefix=leading_prefix,
@@ -1696,6 +2040,7 @@ class InputSessionManager:
         )
 
         decision = self._engine.evaluate_token(token, eval_ctx)
+        self._flag_doubtful_word(decision, p1.normalized_in_vocab_word if p1 else "", leading_prefix)
 
         # One-shot suppression: only if the user just restored THIS token
         # instance via double-Backspace and is immediately re-completing it.
@@ -1731,6 +2076,7 @@ class InputSessionManager:
                 final_word,
                 prev2_word=p2.normalized_in_vocab_word if p2 else None,
                 trailing_delimiter=delimiter,
+                before_words=self._context_ring.recent_words(CONTEXT_WINDOW_WORDS + 1)[:-1],
             )
             if retro_prev is None:
                 retro_plan = self._plan_three_word_its(
@@ -1832,6 +2178,8 @@ class InputSessionManager:
         )
 
         sentence_completed: str | None = None
+        if delimiter in (".", "!", "?", "\n"):
+            self._fresh_focus = False
         if delimiter in (".", "!", "?", "\n") and self._current_sentence_tokens:
             sentence_completed = " ".join(self._current_sentence_tokens) + (
                 delimiter if delimiter != "\n" else ""

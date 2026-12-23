@@ -45,7 +45,7 @@ def resource_manager() -> ResourceManager:
 
 def test_v2_version_and_full_lexicon_scale(resource_manager: ResourceManager) -> None:
     """Verify Typen V2.1 version numbers and >400,000 word lexicon scale."""
-    assert APP_VERSION == "3.0.3"
+    assert APP_VERSION == "3.1.0"
     assert BINARY_SCHEMA_VERSION == 2
     bundle = resource_manager.active_bundle
     assert bundle.version == "2.1.0"
@@ -347,7 +347,7 @@ def test_first_word_after_click_or_focus_is_never_ignored(
     # `predictive_accept_key` setting controls which key is accepted.
     adaptive = AdaptivePersonalLM()
     sess_pred = InputSessionManager(engine=engine, adaptive_lm=adaptive)
-    assert sess_pred.features.predictive_accept_key == "tab"  # Tab only by default
+    assert sess_pred.features.predictive_accept_key == "tab_space"  # Tab or double space by default
     sess_pred.configure_features(predictive_accept_key="both")
     _type_string(sess_pred, "Thank ")
     assert sess_pred.has_active_prediction

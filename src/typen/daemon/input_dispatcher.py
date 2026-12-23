@@ -89,7 +89,8 @@ class InputDispatcher:
         self._clock = clock
         self._queue: deque[tuple[str, Any] | None] = deque()
         self._cv = threading.Condition()
-        self._depth = 0
+        self._depth = 0  # queued items plus the one being handled right now
+        self._inflight = 0
         self._depth_lock = threading.Lock()
         self._thread: threading.Thread | None = None
         self._running = False
@@ -104,7 +105,17 @@ class InputDispatcher:
 
     @property
     def queue_depth(self) -> int:
-        return self._depth
+        """Events still waiting; the one being handled is not counted (the worker asks this)."""
+        with self._depth_lock:
+            return max(0, self._depth - self._inflight)
+
+    @property
+    def has_unprocessed_input(self) -> bool:
+        """
+        True while any event is queued *or still being handled*. The OS hook thread uses this:
+        a prediction is only current once every earlier key has been fully processed.
+        """
+        return self._depth > 0
 
     def reset_overload(self) -> None:
         """Clear any prior overload state when the user explicitly resumes hooks."""
@@ -257,7 +268,7 @@ class InputDispatcher:
             if item is None:
                 break
             with self._depth_lock:
-                self._depth = max(0, self._depth - 1)
+                self._inflight = 1
             kind, payload = item
             started = self._clock()
             try:
@@ -273,6 +284,11 @@ class InputDispatcher:
             except Exception:
                 log.exception("input handler (%s) raised", kind)
             finally:
+                # Only now is the event "done": until here the session state it will change
+                # is still the old one, and the hook must not treat the queue as empty.
+                with self._depth_lock:
+                    self._inflight = 0
+                    self._depth = max(0, self._depth - 1)
                 self._record(started, kind)
             if not self._running:
                 break

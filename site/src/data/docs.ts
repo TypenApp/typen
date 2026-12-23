@@ -187,6 +187,15 @@ Get-FileHash .\\Typen-<version>-win64-setup.exe -Algorithm SHA256
           "Crucially, reverting a word does NOT silently pollute your permanent dictionary. Instead, the reverted word is quietly noted in the 'Suggested Add to Dictionary Words' queue inside the Dictionary settings screen, so you can promote or dismiss it whenever convenient.",
         ],
       },
+      {
+        id: "suggestions-and-underlines",
+        heading: "Inline Suggestions, Doubtful-Word Underlines & Context",
+        paragraphs: [
+          "Suggestions appear as ghost text at the caret or, where the app does not expose an exact caret, as a small pill that stays within about two inches and moves aside instead of covering the text you are typing. Accept with **Tab** or a quick **double space** (a double space with no suggestion showing still gives a full stop). Right Arrow is available as an option under Corrections -> Accept suggestion with, and the pill's opacity can be set there too.",
+          "When Typen is not sure enough to change a word on its own, it leaves your text alone and underlines the word with a thin red wavy line, but only where the app exposes the exact position of the word. The underline never takes clicks. **Right-click** the word and a pill with the suggestion appears above it: **Tab** applies it, **Delete** ignores it for good, and Esc or a click elsewhere dismisses it. Nothing happens on hover, and the app's own right-click menu is left alone. Grammar and missing-word findings from the sentence checker are flagged the same way. Turn the underlines off under Corrections -> Underline doubtful words.",
+          "Real-word and confusion checks now look at up to four words before the word you just typed (and the next word on the retroactive pass), so 'they all were' or 'better by a lot than' are resolved correctly. Undoing a real-word correction, or ignoring an underlined grammar suggestion, is remembered for that surrounding word only; the same correction keeps working elsewhere.",
+        ],
+      },
     ],
   },
   {
@@ -295,11 +304,11 @@ Get-FileHash .\\Typen-<version>-win64-setup.exe -Algorithm SHA256
         id: "read-aloud",
         heading: "Read Aloud",
         paragraphs: [
-          "Select text in any app and press **Ctrl+Alt+S** (change it under General → Shortcuts) to hear it. With nothing selected, Typen reads the whole text field. Press the shortcut again, or Esc, to stop. The tray menu has a **Read aloud** item too; because opening the menu takes focus away from the field, it falls back to whatever text is on the clipboard.",
-          "The Kokoro model is released from memory after five idle minutes. Password fields are never read. Two voices are available, both entirely on this computer:",
+          "Select text in any app and press **Ctrl+Alt+S** (change it under General → Shortcuts) to hear it. With nothing selected, Typen reads the whole text field. Press the shortcut again, or Esc, to stop. The tray menu has a **Read aloud** item too; because opening the menu takes focus away from the field, it falls back to whatever text is on the clipboard. Where an app does not expose its text to accessibility tools (some browsers and games), the shortcut falls back to copying the selection and restoring your clipboard afterwards.",
+          "The Kokoro model is released from memory after five idle minutes. Password fields are never read. Two voices are available, both entirely on this computer, and playback starts without clipping the first word:",
         ],
         bullets: [
-          "**Kokoro** (recommended): the open-weight Kokoro-82M neural voice, about 115 MB, downloaded from General → Read aloud and verified against pinned SHA-256 hashes. Auto picks a British voice for British, Australian and similar English variants and an American voice otherwise; you can choose any of the twelve voices. Needs the optional speech runtime (`pip install typen[speech]`; bundled in the desktop builds).",
+          "**Kokoro** (recommended): the open-weight Kokoro-82M neural voice, about 115 MB, downloaded from General → Read aloud and verified against pinned SHA-256 hashes. Auto picks a British voice for British, Australian and similar English variants and an American voice otherwise; the download includes four starter voices (American and British, female and male) and any other English voice can be added one at a time. Needs the optional speech runtime (`pip install typen[speech]`; bundled in the desktop builds).",
           "**System voice**: Windows SAPI, macOS `say` or Linux `spd-say` / `espeak-ng`. Works with no download and is the automatic fallback.",
         ],
       },

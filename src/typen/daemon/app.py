@@ -29,8 +29,10 @@ from typen.adapters import create_platform_focus_inspector, create_platform_inje
 from typen.adapters.linux.session_type import LinuxSessionType, detect_linux_session
 from typen.adapters.linux.x11_hook import X11HookError, X11KeyboardMouseHook
 from typen.adapters.macos.quartz_tap import QuartzEventTapManager, QuartzTapError
+from typen.adapters.underline_render import hit_test, pill_anchor_above
 from typen.adapters.windows.caret_probe import create_caret_probe
 from typen.adapters.windows.inline_ghost_overlay import create_inline_ghost_overlay
+from typen.adapters.windows.issue_underline import create_issue_underline_overlay
 from typen.adapters.windows.win32_hook import Win32HookError, Win32KeyboardMouseHook
 from typen.ai.api_key_manager import ApiKeyManager
 from typen.ai.local_model_manager import LocalModelManager
@@ -43,10 +45,12 @@ from typen.daemon import hook_status
 from typen.daemon.focus_monitor import FocusMonitor
 from typen.daemon.hook_status import HookState, HookStatus
 from typen.daemon.input_dispatcher import InputDispatcher
+from typen.daemon.issue_underlines import IssueUnderlineController
 from typen.daemon.kill_switch import KillSwitch, create_escape_probe, migrate_hold_seconds
 from typen.env_config import load_env_file
 from typen.input.diff_planner import ReplacementPlan, SuffixDiffPlanner
 from typen.input.hotkeys import Hotkey, parse_hotkey
+from typen.input.issues import FlaggedIssue
 from typen.input.ports import FocusContext, KeyAction, KeyEvent
 from typen.input.session_state import InputSessionManager, SessionEventOutcome
 from typen.intelligence.adaptive_lm import AdaptivePersonalLM
@@ -62,6 +66,7 @@ from typen.productivity.app_profiles import ApplicationProfileManager
 from typen.productivity.local_insights import LocalInsightsStore
 from typen.productivity.snippet_engine import SnippetEngine
 from typen.speech.capture import capture_text_for_speech, clipboard_text
+from typen.speech.copy_capture import make_copy_capture
 from typen.speech.manager import SpeechManager, SpeechSettings
 from typen.updates.application_updater import ApplicationUpdater
 from typen.updates.coordinator import AppUpdateCoordinator
@@ -78,6 +83,8 @@ PREF_FIRST_CORRECTION_SEEN: Final[str] = "first_correction_seen"
 # How often the system locale is re-read when the language setting is "Follow system".
 AUTO_REGION_RECHECK_S: Final[float] = 60.0
 CLICK_SETTLE_S: Final[float] = 0.03
+# After a focus change the context is read at ~15 ms (first request) and again at these delays.
+FOCUS_REREAD_DELAYS_S: Final[tuple[float, ...]] = (0.12, 0.35)
 # Word applies its own AutoCorrect on the same keystroke; give it a moment before re-reading.
 WORD_AUTOCORRECT_SETTLE_S: Final[float] = 0.03
 HOTKEY_ID_PAUSE: Final[int] = 1
@@ -263,6 +270,19 @@ class TypenDaemon:
         self.ghost_overlay = create_inline_ghost_overlay() if not dry_run_hooks else None
         if self.ghost_overlay is not None and self.caret_probe is not None:
             self.ghost_overlay.set_anchor_probe(self.caret_probe.read_overlay_anchor)
+            self.ghost_overlay.set_field_probe(self.caret_probe.read_field_rect)
+        # Red wavy underlines under doubtful words (exact positions only) and their right-click pill.
+        self.issue_overlay = create_issue_underline_overlay() if not dry_run_hooks else None
+        self._issue_underlines: IssueUnderlineController | None = None
+        if self.issue_overlay is not None and self.caret_probe is not None:
+            self._issue_underlines = IssueUnderlineController(
+                lambda: self.session.issues,
+                self.caret_probe,
+                self.issue_overlay,
+                enabled_fn=self._issue_underlines_enabled,
+            )
+        # The word whose suggestion pill is showing (set on the worker, read by the hook thread).
+        self._issue_pill: FlaggedIssue | None = None
 
         # Dedicated background worker for UIA caret-text resync so focus/mouse/Tab
         # events NEVER block `typen-input-dispatcher` (even if an external
@@ -306,6 +326,10 @@ class TypenDaemon:
         )
 
         # 11b. Read aloud (Kokoro neural voice, or the OS voice as a fallback).
+        self._copy_capture: Callable[[int], str | None] | None = None
+        self._passive_hook = False  # True once a hook that cannot suppress keys (X11) is in use
+        self._focus_generation = 0  # bumped on every focus change; late reads of old fields are dropped
+        self._keys_since_focus = 0
         self.speech = SpeechManager(
             self._data_dir / "models",
             settings=self._speech_settings,
@@ -384,6 +408,9 @@ class TypenDaemon:
             self.ipc_server.start()
         if self.ghost_overlay is not None:
             self.ghost_overlay.start()
+        if self.issue_overlay is not None and self._issue_underlines is not None:
+            self.issue_overlay.start()
+            self._issue_underlines.start()
         self._start_caret_worker()
         self.dispatcher.start()
         if self.preference_store.get_typed("panic_hotkey_enabled"):
@@ -614,6 +641,10 @@ class TypenDaemon:
             log.debug("speech shutdown failed", exc_info=True)
         self.kill_switch.stop()
         self._stop_caret_worker()
+        if self._issue_underlines is not None:
+            self._issue_underlines.stop()
+        if self.issue_overlay is not None:
+            self.issue_overlay.stop()
         if self.ghost_overlay is not None:
             self.ghost_overlay.stop()
         self._release_os_hooks()
@@ -710,7 +741,9 @@ class TypenDaemon:
                 except Exception:
                     log.debug("async caret probe raised", exc_info=True)
                     ctx = None
-                if ctx is None or ctx.is_password:
+                if ctx is None or ctx.is_password or not ctx.caret_known:
+                    # Unknown caret: nothing before it can be trusted, so nothing is primed and
+                    # no suggestion is made until the user has typed words of their own.
                     continue
                 text_before = "" if ctx.is_empty_field else ctx.text_before
                 with self._caret_req_lock:
@@ -910,6 +943,8 @@ class TypenDaemon:
         if self.ghost_overlay is not None:
             self.ghost_overlay.hide()
         self._flush_adaptive_lm()
+        self._focus_generation += 1
+        self._keys_since_focus = 0
         # Transient empty focus notifications during window transitions (Win+R, Alt+Tab)
         # must never overwrite the previous valid focus or reset session state.
         if not focus.process_name and not self._dry_run_hooks:
@@ -928,6 +963,7 @@ class TypenDaemon:
         # Immediately transition session state in < 0.1ms (leaving `_word_buffer` CLEAN)
         # and resolve the OS caret text asynchronously so UIA never blocks input.
         self._invalidate_pending_caret_resync()
+        self._issue_pill = None
         self.session.on_focus_changed(
             effective,
             caret_text_before=None,
@@ -940,8 +976,29 @@ class TypenDaemon:
         else:
             self.apply_global_correction_settings()
         self._apply_effective_domain_packs(focus)
+        if self._issue_underlines is not None:
+            self._issue_underlines.nudge()
         if probe_attempted:
             self._request_async_caret_resync(settle_s=0.015)
+            self._schedule_context_rereads(self._focus_generation)
+
+    def _schedule_context_rereads(self, generation: int) -> None:
+        """
+        Apps often report the caret and text a moment after they take focus. Read the context
+        again after 120 ms and 350 ms, but only while this is still the same focus and the user
+        has not typed: a late read must never overwrite what was typed in the meantime.
+        """
+        for delay_s in FOCUS_REREAD_DELAYS_S:
+            timer = threading.Timer(delay_s, self._reread_context, args=(generation,))
+            timer.daemon = True
+            timer.start()
+
+    def _reread_context(self, generation: int) -> None:
+        if generation != self._focus_generation or self._keys_since_focus > 0:
+            return
+        if self.session.is_paused or self.session.word_buffer.current_word:
+            return
+        self._request_async_caret_resync()
 
     def _on_mouse_click_on_worker(self) -> None:
         """
@@ -949,8 +1006,11 @@ class TypenDaemon:
         non-blocking background caret probe so the input worker never stalls.
         """
         self._cancel_pause_pill_timer()
+        self._issue_pill = None
         if self.ghost_overlay is not None:
             self.ghost_overlay.hide()
+        if self._issue_underlines is not None:
+            self._issue_underlines.nudge()
         if self.session.is_paused:
             return
         focus = self.focus_monitor.poll_once()
@@ -1080,7 +1140,7 @@ class TypenDaemon:
         if not sentence and self.caret_probe is not None and not self._dry_run_hooks:
             try:
                 ctx = self.caret_probe.read()
-                if ctx is not None and not ctx.is_password and not ctx.is_empty_field:
+                if ctx is not None and not ctx.is_password and not ctx.is_empty_field and ctx.caret_known:
                     raw = ctx.text_before
                     trailing_space = raw.endswith(" ")
                     stripped = raw.strip()
@@ -1127,10 +1187,21 @@ class TypenDaemon:
             region=region,
         )
 
-    def _capture_text_for_speech(self) -> str | None:
+    def _capture_text_for_speech(self, *, allow_copy: bool = True) -> str | None:
         if self._dry_run_hooks:
             return None
-        return capture_text_for_speech(caret_probe=self.caret_probe, focus_inspector=self.focus_inspector)
+        copier = None
+        if allow_copy:
+            # Copying (Ctrl/Cmd+C) is how selected text on web pages and in PDFs is reached,
+            # but Ctrl+C interrupts a terminal and must never touch a password field.
+            if self._copy_capture is None:
+                self._copy_capture = make_copy_capture()
+            focus = self.focus_monitor.last_focus
+            if focus is not None and not (focus.is_terminal_or_code or focus.is_password_or_secure):
+                copier = self._copy_capture
+        return capture_text_for_speech(
+            caret_probe=self.caret_probe, focus_inspector=self.focus_inspector, copy_selection=copier
+        )
 
     def read_aloud(self) -> str:
         """Hotkey / tray: read the selection (or the whole field) aloud, or stop if already reading."""
@@ -1152,7 +1223,7 @@ class TypenDaemon:
             self.speech.stop()
             return "stopped"
         time.sleep(0.3)
-        text = self._capture_text_for_speech() or clipboard_text()
+        text = self._capture_text_for_speech(allow_copy=False) or clipboard_text()
         if self.speech.speak(text or ""):
             return "speaking"
         self._notify("Nothing to read", "Copy or select some text first, then choose Read aloud again.")
@@ -1243,6 +1314,7 @@ class TypenDaemon:
                 on_hotkey=self._on_hotkey,
                 on_thread_exit=self._on_hook_thread_exit,
                 on_unhealthy=self._on_input_unhealthy,
+                on_right_click=self._on_right_click,
             )
             try:
                 self._win_hook.start()
@@ -1340,53 +1412,234 @@ class TypenDaemon:
         configured acceptance key (`Tab` or `Right` arrow), consume the physical key
         (`SUPPRESS_AND_INJECT`) and queue the completion acceptance on the worker.
         """
-        # Keys still queued mean the current prediction was computed for older text: let this
-        # Tab / Right behave normally rather than accept a stale completion.
-        if self.dispatcher.queue_depth == 0:
-            if self.session.is_prediction_accept_key(event):
-                ts = event.timestamp_ms
-                self.dispatcher.post_call(
-                    lambda: self._accept_prediction_on_worker(ts, tab_was_suppressed=True)
-                )
-                return KeyAction.SUPPRESS_AND_INJECT
-            if self.session.is_prediction_word_accept_key(event):
-                ts = event.timestamp_ms
-                self.dispatcher.post_call(
-                    lambda: self._accept_prediction_on_worker(
-                        ts, tab_was_suppressed=True, one_word=True
-                    )
-                )
-                return KeyAction.SUPPRESS_AND_INJECT
+        # While a suggestion is showing, the accept key is always taken here. Keys still queued
+        # may have changed the text, so the decision is made on the worker, after those keys
+        # have been processed, against the real state: it either accepts, or hands the key
+        # back to the app (`_accept_or_pass_on_worker`). Where a key cannot be handed back
+        # (no injector support), fall back to accepting only when nothing is pending.
+        pill = self._issue_pill
+        if (
+            pill is not None
+            and not event.is_injected
+            and event.key_name in ("Tab", "Delete")
+            and not (event.ctrl_pressed or event.alt_pressed or event.shift_pressed or event.meta_pressed)
+            and callable(getattr(self.injector, "send_key", None))
+        ):
+            fix = event.key_name == "Tab"
+            self.dispatcher.post_call(lambda: self._resolve_issue_pill(event, fix=fix))
+            return KeyAction.SUPPRESS_AND_INJECT
+        one_word = False
+        accepts = self.session.is_space_completion_key(event) or self.session.is_prediction_accept_key(event)
+        if not accepts:
+            one_word = accepts = self.session.is_prediction_word_accept_key(event)
+        if accepts and (
+            callable(getattr(self.injector, "send_key", None)) or not self.dispatcher.has_unprocessed_input
+        ):
+            self.dispatcher.post_call(lambda: self._accept_or_pass_on_worker(event, one_word=one_word))
+            return KeyAction.SUPPRESS_AND_INJECT
         self.dispatcher.post_key(event)
         return KeyAction.PASS_THROUGH
 
     def _dispatch_os_key_passive(self, event: KeyEvent) -> KeyAction:
         """XRecord cannot suppress keys; queue the event and let the worker backspace Tab if needed."""
+        self._passive_hook = True
         self.dispatcher.post_key(event)
         return KeyAction.PASS_THROUGH
 
+    def _accept_or_pass_on_worker(self, event: KeyEvent, *, one_word: bool = False) -> None:
+        """
+        Runs after every key that was typed before the accept key has been processed, so the
+        session state is current. Accept if the suggestion still applies; otherwise give the
+        key back to the app exactly as if Typen had never intercepted it.
+        """
+        session = self.session
+        if session.is_space_completion_key(event):
+            self._apply_space_completion(event)
+            return
+        applies = (
+            session.is_prediction_word_accept_key(event) if one_word else session.is_prediction_accept_key(event)
+        )
+        if applies:
+            if self._accept_prediction_on_worker(
+                event.timestamp_ms,
+                tab_was_suppressed=True,
+                one_word=one_word,
+                via_space=event.key_name == "Space",
+            ):
+                return
+        self._pass_key_through(event)
+
+    def _apply_space_completion(self, event: KeyEvent) -> None:
+        """Second Space after a completed word: type the completion instead (see SpaceCompletion)."""
+        if self.ghost_overlay is not None:
+            self.ghost_overlay.hide()
+        outcome = self.session.accept_space_completion(event.timestamp_ms)
+        self._apply_outcome(outcome)
+        self._sync_ghost_overlay()
+
+    def _pass_key_through(self, event: KeyEvent) -> None:
+        """Deliver an intercepted key to the focused app and let the session see it as a normal key."""
+        sender = getattr(self.injector, "send_key", None)
+        if callable(sender) and not self._dry_run_hooks:
+            try:
+                sender(event.key_name, ctrl=event.ctrl_pressed)
+            except Exception:
+                log.exception("could not hand the key back to the app")
+        self.session.drop_prediction()
+        self._handle_key_on_worker(event)
+
+    def _screen_text_before_caret(self) -> str | None:
+        """What is really on screen before the caret, or None when it cannot be read."""
+        probe = self.caret_probe
+        if probe is None or self._dry_run_hooks:
+            return None
+        try:
+            ctx = probe.read()
+        except Exception:
+            return None
+        if ctx is None or ctx.is_password or not ctx.caret_known:
+            return None
+        return str(ctx.text_before)
+
     def _accept_prediction_on_worker(
-        self, timestamp_ms: float, *, tab_was_suppressed: bool = True, one_word: bool = False
-    ) -> None:
+        self,
+        timestamp_ms: float,
+        *,
+        tab_was_suppressed: bool = True,
+        one_word: bool = False,
+        via_space: bool = False,
+    ) -> bool:
+        """Accept the visible suggestion. Returns False when it no longer matches the screen."""
         if self.ghost_overlay is not None:
             self.ghost_overlay.hide()
         pred = self.session.active_prediction if self.session.has_active_prediction else None
+        screen_before = self._screen_text_before_caret() if pred is not None and pred.mode == "AI_REWRITE" else None
         outcome = self.session.accept_active_prediction(
             timestamp_ms=timestamp_ms,
             tab_was_suppressed=tab_was_suppressed,
             one_word=one_word,
+            screen_before=screen_before,
+            via_space=via_space,
         )
+        if outcome.reason_tag == "PREDICTION_STALE":
+            self._sync_ghost_overlay()
+            return False
         self._apply_outcome(outcome)
         if pred is not None and outcome.replacement_plan is not None:
-            text = str(pred.display_text or "").strip()
+            text = str((pred.full_word if pred.mode == "AI_REWRITE" else pred.display_text) or "").strip()
             if one_word and text:
                 text = text.split()[0]
             self.wrapped.on_prediction(len(text))
         self._sync_ghost_overlay()
+        return True
+
+    # ------------------------------------------------------------ flagged words
+
+    def _issue_underlines_enabled(self) -> bool:
+        return bool(self.session.features.show_issue_underlines and not self.session.is_paused)
+
+    def _on_right_click(self, x: int, y: int) -> None:
+        """
+        Hook thread: a right button went down at (x, y). Cheap checks only; the exact word
+        positions are read on a short-lived thread. Typen reacts to a deliberate right-click on an
+        underlined word and never to hovering, and the app's own context menu is left alone.
+        """
+        controller = self._issue_underlines
+        if controller is None or len(self.session.issues) == 0 or not self._issue_underlines_enabled():
+            return
+        threading.Thread(
+            target=self._resolve_right_click, args=(controller, x, y), name="typen-issue-click", daemon=True
+        ).start()
+
+    def _resolve_right_click(self, controller: IssueUnderlineController, x: int, y: int) -> None:
+        try:
+            located = controller.refresh_now()
+            issue_id = hit_test(located, x, y)
+            if issue_id is None:
+                return
+            issue = self.session.issues.get(issue_id)
+            if issue is None:
+                return
+            rects = located[issue_id]
+            self.dispatcher.post_call(lambda: self._show_issue_pill(issue, rects))
+        except Exception:
+            log.debug("right-click on a flagged word failed", exc_info=True)
+
+    def _show_issue_pill(self, issue: FlaggedIssue, rects: Any) -> None:
+        """Worker: show the suggestion ABOVE the word, so the app's context menu never covers it."""
+        overlay = self.ghost_overlay
+        anchor = pill_anchor_above(rects)
+        if overlay is None or anchor is None or self.session.is_paused:
+            return
+        self.session.drop_prediction()
+        f = self.session.features
+        self._issue_pill = issue
+        overlay.show_at(
+            issue.suggestion,
+            anchor,
+            96,
+            display_style="pill",
+            accept_key="issue",
+            font_scale=f.predictive_font_scale,
+            ui_theme=str(self.preference_store.get_typed("ui_theme")),
+            opacity_pct=max(f.predictive_opacity, 90),
+            prefer_above=True,
+        )
+
+    def _resolve_issue_pill(self, event: KeyEvent, *, fix: bool) -> None:
+        """Worker: Tab fixes the flagged word in place, Delete ignores it. Both keys were consumed."""
+        issue = self._issue_pill
+        self._issue_pill = None
+        if self.ghost_overlay is not None:
+            self.ghost_overlay.hide()
+        if issue is None:
+            self._pass_key_through(event)
+            return
+        if not fix:
+            self._ignore_issue(issue)
+            return
+        probe = self.caret_probe
+        chars_after = probe.select_issue_range(issue) if probe is not None else None
+        if chars_after is None:
+            # The text moved or changed: nothing is touched and the key goes to the app.
+            self.session.issues.remove(issue.issue_id)
+            self._pass_key_through(event)
+            return
+        self.injector.execute_replacement(0, issue.suggestion)
+        sender = getattr(self.injector, "send_key", None)
+        if callable(sender) and chars_after:
+            for _ in range(chars_after):
+                sender("Right")
+        self.session.issues.remove(issue.issue_id)
+        self._record_insight(
+            CorrectionReason.SPELLING_OOV.value if issue.kind == "spelling" else CorrectionReason.GRAMMAR_AGREEMENT.value,
+            issue.word,
+            issue.suggestion,
+        )
+        self._request_async_caret_resync()
+        if self._issue_underlines is not None:
+            self._issue_underlines.nudge()
+
+    def _ignore_issue(self, issue: FlaggedIssue) -> None:
+        """Remember that the user does not want this word flagged again."""
+        self.session.issues.dismiss(issue.issue_id)
+        try:
+            adder = getattr(self.preference_store, "add_rejected_context", None)
+            if issue.kind != "spelling" and issue.before_word and callable(adder):
+                # A grammar / real-word call is only declined in this surrounding.
+                adder(issue.word, issue.suggestion, issue.before_word)
+            else:
+                self.preference_store.add_rejected_correction(issue.word, issue.suggestion)
+        except Exception:
+            log.debug("could not remember the ignored word", exc_info=True)
+        if self._issue_underlines is not None:
+            self._issue_underlines.nudge()
 
     def _sync_ghost_overlay(self) -> None:
         if self.ghost_overlay is None or self.caret_probe is None:
             return
+        if self._issue_pill is not None:
+            return  # a flagged word's suggestion is showing; any key or click clears it
         pred = self.session.active_prediction if self.session.has_active_prediction else None
         if pred is None or self.dispatcher.queue_depth > 0:
             self.ghost_overlay.hide()
@@ -1403,6 +1656,7 @@ class TypenDaemon:
             offset_x=f.predictive_offset_x,
             ui_theme=ui_theme,
             ai_tag=(pred.mode == "AI_REWRITE"),
+            opacity_pct=f.predictive_opacity,
         )
 
     def _cancel_pause_pill_timer(self) -> None:
@@ -1462,6 +1716,23 @@ class TypenDaemon:
         if event.key_name == "Escape" and not event.is_injected and self.speech.is_speaking:
             threading.Thread(target=self.speech.stop, name="typen-read-aloud-stop", daemon=True).start()
         self._cancel_pause_pill_timer()
+        self._keys_since_focus += 1
+        if self._issue_pill is not None:
+            # Any other key leaves the suggestion pill (Tab / Delete were taken before this).
+            self._issue_pill = None
+            if self.ghost_overlay is not None:
+                self.ghost_overlay.hide()
+        if self._issue_underlines is not None:
+            self._issue_underlines.nudge(typed=True)
+        if not self._passive_hook and (
+            self.session.is_space_completion_key(event)
+            or self.session.is_prediction_accept_key(event)
+            or self.session.is_prediction_word_accept_key(event)
+        ):
+            # Reaching here means the key was not intercepted and has already gone to the app
+            # (the suggestion only appeared after the hook looked). It cannot be accepted
+            # now: Tab may have moved focus rather than typed a character.
+            self.session.drop_prediction()
         outcome = self.session.handle_key_event(event, suppress_delimiter_on_replace=False)
         if outcome.decision is not None or event.key_name in ("Space", "Return", "Enter"):
             # Once a word boundary completes, any older focus/click caret probe is obsolete.
@@ -1647,7 +1918,7 @@ class TypenDaemon:
             ctx = probe.read()
         except Exception:
             return False
-        if ctx is None or ctx.is_password or ctx.is_empty_field:
+        if ctx is None or ctx.is_password or ctx.is_empty_field or not ctx.caret_known:
             return False
         straight = str.maketrans({"\u2019": "'", "\u2018": "'", "\u201c": '"', "\u201d": '"', "\u00a0": " "})
         return not ctx.text_before.translate(straight).endswith(plan.original_full.translate(straight))

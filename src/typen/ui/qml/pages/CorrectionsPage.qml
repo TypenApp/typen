@@ -31,8 +31,9 @@ Page {
         ChoiceRow {
             key: "predictive_accept_key"; label: "Accept suggestion with"; indent: true
             enabled: s.enable_predictive_tab === true
-            description: "Which key inserts the whole suggestion. Ctrl + → always takes one word of a phrase."
+            description: "Which key inserts the whole suggestion. A double space only accepts while a suggestion is showing; otherwise it still adds a full stop. Ctrl + → always takes one word of a phrase."
             options: [
+                { value: "tab_space", label: "Tab or double space" },
                 { value: "tab", label: "Tab only" },
                 { value: "both", label: "Tab or Right →" },
                 { value: "right", label: "Right → only" }
@@ -43,6 +44,12 @@ Page {
             enabled: s.enable_predictive_tab === true
             description: "100% follows the Windows system and input field font size."
             formatter: function (v) { return Math.round(v * 100) + "%" }
+        }
+        SliderRow {
+            key: "predictive_opacity"; label: "Suggestion opacity"; from: 40; to: 100; step: 5; indent: true
+            enabled: s.enable_predictive_tab === true
+            description: "Make the suggestion fainter so it stays out of the way. 100% is fully solid."
+            formatter: function (v) { return Math.round(v) + "%" }
         }
         SliderRow {
             key: "predictive_offset_x"; label: "Horizontal placement (X-axis)"; from: -60; to: 120; step: 2; indent: true
@@ -74,6 +81,7 @@ Page {
         ToggleRow { key: "enable_confusion_sets"; label: "Fix sound-alike words from context"; description: "their / there / they're, its / it's, affect / effect." }
         ToggleRow { key: "enable_grammar"; label: "Light grammar"; description: "a / an before vowels, doubled words, and the like." }
         ToggleRow { key: "enable_retroactive"; label: "Look back one word"; description: "Re-check the previous word once the next one gives it context." }
+        ToggleRow { key: "show_issue_underlines"; label: "Underline doubtful words"; description: "A red wavy line under a word Typen is not sure enough to change, drawn only where its exact position is known. Right-click the word to see the suggestion: Tab fixes it, Delete ignores it, Esc closes it. Typen never reacts to hovering." }
     }
 
     Card {

@@ -417,11 +417,28 @@ def get_confusion_candidates(word_lower: str) -> tuple[str, ...]:
     return DEFAULT_CONFUSION_GROUPS[group_id]
 
 
+# Words that can sit between a subject/comparative and the word it governs.
+_INTERVENING_ADVERBS: Final[frozenset[str]] = frozenset(
+    {"all", "both", "also", "just", "still", "really", "always", "never", "even", "only", "then", "now"}
+)
+_COMPARATIVE_INTENSIFIERS: Final[frozenset[str]] = frozenset(
+    {"much", "far", "lot", "bit", "little", "way", "even", "still", "slightly", "somewhat"}
+)
+# Adjectives that can follow a quantifier before the noun ('many other books').
+_QUANTIFIER_FILLERS: Final[frozenset[str]] = frozenset(
+    {
+        "other", "more", "new", "big", "small", "good", "bad", "great", "different", "old", "little",
+        "large", "same", "best", "additional", "extra", "important", "major", "minor", "simple",
+    }
+)
+
+
 def score_confusion_context(
     candidate_lower: str,
     prev1_lower: str | None,
     prev2_lower: str | None,
     trailing_delimiter: str = " ",
+    before_words: tuple[str, ...] = (),
 ) -> float:
     """
     Evaluate deterministic grammatical and collocation features Phi_conf(c, t_{-2}, t_{-1}).
@@ -512,6 +529,18 @@ def score_confusion_context(
                 return -4.0
         if p1 in ("you", "there", "places", "people", "things") and candidate_lower == "we're":
             return -4.0
+        # Wider window: 'they all were', 'we both were' - the subject sits two words back.
+        if p1 in _INTERVENING_ADVERBS and p2 in ("they", "we", "you"):
+            if candidate_lower == "were":
+                return 4.5
+            return -3.5
+
+    # Wider window: 'much better then' -> than. A comparative within the last few words with
+    # only an intensifier in between settles then/than.
+    if candidate_lower in ("then", "than") and p1 in _COMPARATIVE_INTENSIFIERS:
+        window = [w.lower() for w in before_words[-4:-1]]
+        if any(w in COMPARATIVE_ADJECTIVES_PREV or w in ("more", "less") for w in window):
+            return 4.5 if candidate_lower == "than" else -3.0
 
     return 0.0
 
@@ -549,6 +578,7 @@ def evaluate_retroactive_two_word_confusion(
     current_word: str,
     prev2_word: str | None = None,
     trailing_delimiter: str = " ",
+    before_words: tuple[str, ...] = (),
 ) -> str | None:
     """
     Evaluate whether `current_word` unambiguously disambiguates `prev_word`
@@ -625,9 +655,15 @@ def evaluate_retroactive_two_word_confusion(
     # following word confirms the noun is the phrase head rather than an adjunct.
     # 'many video calls' keeps 'video' (next word is a noun); 'These book are' and
     # 'two egg and' pluralise because the next word is a verb or conjunction.
+    quant_low = p2_low
+    if p2_low in _QUANTIFIER_FILLERS and before_words:
+        # 'many other video calls': the quantifier is one word further back.
+        earlier = before_words[-2].lower() if len(before_words) >= 2 else ""
+        if earlier in PLURAL_QUANTIFIERS_AND_NUMERALS:
+            quant_low = earlier
     if (
-        p2_low in PLURAL_QUANTIFIERS_AND_NUMERALS
-        and p2_low != "between"
+        quant_low in PLURAL_QUANTIFIERS_AND_NUMERALS
+        and quant_low != "between"
         and p_low in COUNTABLE_SINGULAR_TO_PLURAL
         and (
             c_low in _NOUN_HEAD_CONFIRMING_FOLLOWERS

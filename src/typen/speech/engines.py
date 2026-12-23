@@ -28,11 +28,12 @@ from typing import Any, Protocol
 
 from typen.speech.catalog import (
     KOKORO_MODEL_FILE,
-    KOKORO_VOICES_FILE,
+    KOKORO_VOICES_DIR_ID,
     default_voice_for,
     voice_lang,
 )
 from typen.speech.text import split_for_speech
+from typen.speech.voices import VoiceStore
 
 log = logging.getLogger(__name__)
 
@@ -64,23 +65,61 @@ class AudioPlayer(Protocol):
 
 
 class SoundDevicePlayer:
-    """Blocking playback that can be interrupted by `stop`."""
+    """Blocking playback that can be interrupted by `stop`.
 
-    def play(self, samples: Any, sample_rate: int, stop: threading.Event) -> None:
+    One output stream stays open for a whole speaking session and every sentence is written
+    into it. Opening a fresh stream per sentence made output devices swallow the first
+    100-500 ms of speech, and a short lead-in of silence lets the device wake up before the
+    first word is played. `close()` ends the session.
+    """
+
+    LEAD_IN_S = 0.25
+    BLOCK_FRAMES = 2048
+
+    def __init__(self) -> None:
+        self._stream: Any = None
+        self._rate = 0
+
+    def _open(self, sample_rate: int) -> Any:
+        import numpy as np  # type: ignore[import-not-found]
         import sounddevice as sd  # type: ignore[import-not-found]
 
-        sd.play(samples, sample_rate)
-        duration = len(samples) / float(sample_rate or 1)
-        end = time.monotonic() + duration + 0.05
-        while time.monotonic() < end:
-            if stop.wait(0.04):
-                sd.stop()
+        if self._stream is not None and self._rate != sample_rate:
+            self.close()
+        if self._stream is None:
+            stream = sd.OutputStream(samplerate=sample_rate, channels=1, dtype="float32", latency="high")
+            stream.start()
+            stream.write(np.zeros((int(sample_rate * self.LEAD_IN_S), 1), dtype="float32"))
+            self._stream = stream
+            self._rate = sample_rate
+        return self._stream
+
+    def play(self, samples: Any, sample_rate: int, stop: threading.Event) -> None:
+        import numpy as np
+
+        stream = self._open(int(sample_rate))
+        data = np.asarray(samples, dtype="float32").reshape(-1, 1)
+        for start in range(0, len(data), self.BLOCK_FRAMES):
+            if stop.is_set():
+                self.close(abort=True)
                 return
+            stream.write(data[start : start + self.BLOCK_FRAMES])
+
+    def close(self, abort: bool = False) -> None:
+        stream, self._stream = self._stream, None
+        if stream is None:
+            return
         try:
-            sd.wait()
+            if abort:
+                stream.abort()
+            else:
+                stream.stop()
+        except Exception:
+            log.debug("closing the audio stream failed", exc_info=True)
+        try:
+            stream.close()
         except Exception:
             pass
-
 
 # --------------------------------------------------------------------------- Kokoro
 
@@ -94,11 +133,13 @@ class KokoroEngine:
         self,
         model_dir: Path,
         *,
+        voices: VoiceStore | None = None,
         factory: Callable[[str, str], Any] | None = None,
         player: AudioPlayer | None = None,
         runtime_check: Callable[[], bool] | None = None,
     ) -> None:
         self._dir = model_dir
+        self._voices = voices or VoiceStore(model_dir.parent / KOKORO_VOICES_DIR_ID)
         self._factory = factory
         self._player = player or SoundDevicePlayer()
         self._runtime_check = runtime_check
@@ -111,7 +152,7 @@ class KokoroEngine:
         return _module_available("kokoro_onnx") and _module_available("sounddevice")
 
     def model_present(self) -> bool:
-        return (self._dir / KOKORO_MODEL_FILE).exists() and (self._dir / KOKORO_VOICES_FILE).exists()
+        return (self._dir / KOKORO_MODEL_FILE).exists() and bool(self._voices.installed_ids())
 
     def is_available(self) -> bool:
         runtime = self._runtime_check() if self._runtime_check is not None else self.runtime_available()
@@ -128,8 +169,8 @@ class KokoroEngine:
             if not self.model_present():
                 raise SpeechUnavailable("Download the Kokoro voice first.")
             model = str(self._dir / KOKORO_MODEL_FILE)
-            voices = str(self._dir / KOKORO_VOICES_FILE)
             try:
+                voices = str(self._voices.ensure_archive())
                 if self._factory is not None:
                     self._kokoro = self._factory(model, voices)
                 else:
@@ -146,15 +187,18 @@ class KokoroEngine:
 
     def synthesize(self, text: str, *, voice: str, speed: float, lang: str) -> tuple[Any, int]:
         kokoro = self._ensure()
-        samples, sample_rate = kokoro.create(text, voice=voice, speed=float(speed), lang=lang)
+        style = self._voices.load(voice)
+        samples, sample_rate = kokoro.create(text, voice=style, speed=float(speed), lang=lang)
         return samples, int(sample_rate)
 
     def speak(self, text: str, *, voice: str | None, speed: float, lang: str, stop: threading.Event) -> None:
-        voice_id = voice or default_voice_for(lang)
-        lang_code = voice_lang(voice_id)
         chunks = split_for_speech(text)
         if not chunks:
             return
+        voice_id = self._voices.pick(voice or default_voice_for(lang), lang)
+        if voice_id is None:
+            raise SpeechUnavailable("Download the Kokoro voice first.")
+        lang_code = voice_lang(voice_id)
         self._ensure()
         self.last_used = time.monotonic()
         # Synthesise one chunk ahead of playback so there is no gap between sentences.
@@ -179,21 +223,26 @@ class KokoroEngine:
 
         producer = threading.Thread(target=produce, name="typen-tts-synth", daemon=True)
         producer.start()
-        while not stop.is_set():
-            try:
-                item = pending.get(timeout=0.1)
-            except queue.Empty:
-                if not producer.is_alive() and pending.empty():
+        try:
+            while not stop.is_set():
+                try:
+                    item = pending.get(timeout=0.1)
+                except queue.Empty:
+                    if not producer.is_alive() and pending.empty():
+                        break
+                    continue
+                if item is None:
                     break
-                continue
-            if item is None:
-                break
-            if isinstance(item, BaseException):
-                raise item
-            samples, sample_rate = item
-            self._player.play(samples, sample_rate, stop)
-            self.last_used = time.monotonic()
-
+                if isinstance(item, BaseException):
+                    raise item
+                samples, sample_rate = item
+                self._player.play(samples, sample_rate, stop)
+                self.last_used = time.monotonic()
+        finally:
+            # End the audio session: let queued audio finish, or drop it if stopped.
+            closer = getattr(self._player, "close", None)
+            if callable(closer):
+                closer(abort=stop.is_set())
 
 # --------------------------------------------------------------------------- OS voices
 

@@ -60,12 +60,16 @@ class CorrectionFeatures:
     # Predictive typing
     enable_predictive_tab: bool = True
     predictive_display_style: str = "inline"  # inline | pill
-    predictive_accept_key: str = "tab"  # tab | both | right (Ctrl+Right takes one word of a phrase)
+    # tab_space | tab | both | right (Ctrl+Right takes one word of a phrase)
+    predictive_accept_key: str = "tab_space"
     predictive_font_scale: float = 1.0
     predictive_offset_x: int = 0
+    predictive_opacity: int = 100  # 40-100 percent
     local_ai_live_rescoring: bool = True
     # Spelling
     enable_spelling: bool = True
+    # Red wavy underline under doubtful words Typen did not change (right-click for the suggestion)
+    show_issue_underlines: bool = True
     aggressiveness: float = 1.0  # 1.0 = standard conservative; <1.0 stricter; >1.0 more assertive
     min_correction_length: int = 4
     correct_all_caps: bool = False
@@ -164,6 +168,8 @@ class EvaluationContext:
     prev2_word: str | None = None
     prev1_word_id: int | None = None
     prev2_word_id: int | None = None
+    # Up to four words before the one being evaluated, nearest last ('' = unknown word).
+    before_words: tuple[str, ...] = ()
     clause_tokens: tuple[str, ...] = ()
     is_sentence_start: bool = False
     leading_prefix: str = ""  # e.g. '--', '/', '@', '#', opening quote

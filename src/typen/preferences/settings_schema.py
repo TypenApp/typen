@@ -194,12 +194,13 @@ SETTINGS_SCHEMA: Final[tuple[SettingSpec, ...]] = (
     ),
     _e(
         "predictive_accept_key",
-        "tab",
+        "tab_space",
         "correction",
         "Accept prediction key",
-        "Which key accepts the inline suggestion: Tab (default), Right Arrow, or either. "
+        "Which key accepts the inline suggestion: Tab or a quick double Space (default), "
+        "Tab only, Right Arrow, or either Tab or Right Arrow. "
         "Ctrl+Right always accepts a multi-word suggestion one word at a time.",
-        ("tab", "both", "right"),
+        ("tab_space", "tab", "both", "right"),
         po=True,
     ),
     _f(
@@ -222,6 +223,16 @@ SETTINGS_SCHEMA: Final[tuple[SettingSpec, ...]] = (
         120,
         po=True,
     ),
+    _i(
+        "predictive_opacity",
+        100,
+        "correction",
+        "Suggestion opacity (%)",
+        "How solid the suggestion pill and ghost text look. Lower is fainter and less intrusive.",
+        40,
+        100,
+        po=True,
+    ),
     _b(
         "local_ai_live_rescoring",
         True,
@@ -231,6 +242,14 @@ SETTINGS_SCHEMA: Final[tuple[SettingSpec, ...]] = (
         po=True,
     ),
     _b("enable_spelling", True, "correction", "Spelling corrections", "", po=True),
+    _b(
+        "show_issue_underlines",
+        True,
+        "correction",
+        "Underline doubtful words",
+        "Draw a red wavy line under a word Typen is not sure about. Right-click it to see the suggestion.",
+        po=True,
+    ),
     _f(
         "aggressiveness",
         1.0,
