@@ -15,6 +15,8 @@ Both gates are pure functions so they can be tested without an engine.
 
 from __future__ import annotations
 
+import re
+from collections.abc import Sequence
 from typing import Final
 
 from typen.intelligence.schema import CasingFlag
@@ -108,6 +110,72 @@ def gate_ambiguous_right(word_lower: str, next_token: str, next_is_proper: bool)
         return False
     # Given names: a following proper noun makes the pair a full name ('bill Clinton').
     return next_is_proper and next_token[:1].isupper()
+
+
+# ---------------------------------------------------------------------------------------------
+# Acronyms that are also everyday words ("NICE" the health body vs "nice"). The pack lists the
+# word as a forced-capital entry flagged PROPER_AMBIGUOUS | UPPER_ONLY; it is only shouted when
+# the words around it show the acronym reading, and a word typed in capitals is left as typed.
+
+_NICE_ID: Final[re.Pattern[str]] = re.compile(r"^(ng|ta|cg|qs|ph|ipg|mtg|dg)\d{1,4}$")
+
+_ACRONYM_RIGHT_CUES: Final[dict[str, frozenset[str]]] = {
+    "nice": frozenset(
+        {
+            "guidance", "guideline", "guidelines", "appraisal", "appraisals", "recommendation",
+            "recommendations", "recommends", "recommended", "approved", "approves", "approval",
+            "committee", "pathway", "pathways", "evidence", "technology", "standard", "standards",
+        }
+    )
+}
+_ACRONYM_LEFT_CUES: Final[dict[str, frozenset[str]]] = {
+    "nice": frozenset(
+        {
+            "guidance", "guideline", "guidelines", "appraisal", "appraisals", "nhs", "health",
+            "healthcare", "clinical", "approved", "recommended", "recommends", "recommend",
+            "according", "per", "technology", "commissioning", "cks", "qof",
+        }
+    )
+}
+# Words right before the acronym that make the ordinary-word reading ("a nice day",
+# "it was nice", "how nice", "that's nice").
+_ACRONYM_BLOCK_LEFT: Final[frozenset[str]] = frozenset(
+    {
+        "a", "an", "very", "so", "really", "quite", "pretty", "too", "that's", "thats", "it's",
+        "was", "is", "are", "were", "be", "been", "being", "how", "what", "such", "not", "just",
+        "look", "looks", "looked", "sound", "sounds", "sounded", "feel", "feels", "felt",
+        "more", "most", "less", "much", "always", "nothing", "something", "anything",
+    }
+)
+_EDGE_PUNCT: Final[str] = ".,;:!?()\"'"
+
+
+def is_ambiguous_acronym(word_lower: str) -> bool:
+    return word_lower in _ACRONYM_RIGHT_CUES
+
+
+def gate_ambiguous_acronym(
+    word_lower: str, prev_words: Sequence[str] = (), next_word: str | None = None
+) -> bool:
+    """
+    Should this everyday word be written as its acronym ("nice" -> "NICE")?
+
+    True when the word AFTER it is a cue ("nice guidance"), or one of the (up to four) words
+    BEFORE it is a cue ("NHS guidance from nice") and the word right before it does not make the
+    plain-word reading ("a nice", "very nice", "it was nice"). Everything else stays lower case.
+    """
+    right = _ACRONYM_RIGHT_CUES.get(word_lower)
+    if right is None:
+        return False
+    nxt = (next_word or "").lower().replace("’", "'").strip(_EDGE_PUNCT)
+    if nxt:
+        return nxt in right or bool(_NICE_ID.match(nxt))
+    prev = [w.lower().replace("’", "'").strip(_EDGE_PUNCT) for w in prev_words if w][-4:]
+    if not prev:
+        return False
+    if prev[-1] in _ACRONYM_BLOCK_LEFT and prev[-1] not in _ACRONYM_LEFT_CUES:
+        return False
+    return any(w in _ACRONYM_LEFT_CUES[word_lower] for w in prev)
 
 
 def is_ambiguous(flags: CasingFlag) -> bool:

@@ -2526,7 +2526,7 @@
     },
     "eagle": {
       "log_freq": -5.6,
-      "casing_flag": 4,
+      "casing_flag": 18,
       "exact_casing": "EAGLE"
     },
     "ltspice": {

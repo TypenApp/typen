@@ -191,9 +191,10 @@ class AdaptivePersonalLM:
 
             # 2. Seed enabled domain pack words
             for pack in bundle.domain_packs.values():
-                for w_low, (freq, _cflag, exact) in pack.words.items():
+                for w_low, (freq, cflag, exact) in pack.words.items():
                     if len(w_low) >= 4:
-                        disp = exact or w_low
+                        # An everyday word that is only sometimes an acronym is offered as typed.
+                        disp = w_low if cflag & CasingFlag.PROPER_AMBIGUOUS else (exact or w_low)
                         self._index_word_prefixes(w_low, disp, max(freq, -5.2))
 
             # 3. Seed user's learned unigrams

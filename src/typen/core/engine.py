@@ -21,7 +21,7 @@ from typen.core.models import (
     CorrectionReason,
     EvaluationContext,
 )
-from typen.core.proper_nouns import gate_ambiguous_left
+from typen.core.proper_nouns import gate_ambiguous_acronym, gate_ambiguous_left
 from typen.core.punctuation import (
     MISSING_SPACE_CORRECTIONS,
     lookup_contraction_restoration,
@@ -614,6 +614,14 @@ class TypenEngine:
         if ctx.is_code_or_terminal_app:
             return self._no_change(token, ctx, CorrectionReason.VALID_IN_VOCAB)
         f = ctx.features
+        # An everyday word that is also an acronym ('nice' / 'NICE'): the capitals are applied only
+        # when the words around it show the acronym; sentence start and Shift slips use Title case.
+        ambiguous_acronym = bool(
+            casing_flag & CasingFlag.PROPER_AMBIGUOUS and casing_flag & CasingFlag.UPPER_ONLY
+        )
+        if ambiguous_acronym:
+            casing_flag &= ~CasingFlag.UPPER_ONLY
+            exact_mixed = None
 
         # Check user rejection
         if ctx.enable_auto_capitalise and f.cap_double_initial and is_initial_double_cap_typo(token):
@@ -666,11 +674,15 @@ class TypenEngine:
             and token.islower()
             and (casing_flag & (CasingFlag.PROPER_NOUN | CasingFlag.PROPER_AMBIGUOUS))
         ):
-            is_named = bool(casing_flag & CasingFlag.PROPER_NOUN) or gate_ambiguous_left(
-                target_lower, ctx.prev1_word, ctx.prev2_word
-            )
-            if is_named:
+            if ambiguous_acronym:
+                is_named = gate_ambiguous_acronym(target_lower, (ctx.prev2_word or "", ctx.prev1_word or ""))
+                shape = CasingFlag.UPPER_ONLY
+            else:
+                is_named = bool(casing_flag & CasingFlag.PROPER_NOUN) or gate_ambiguous_left(
+                    target_lower, ctx.prev1_word, ctx.prev2_word
+                )
                 shape = CasingFlag.UPPER_ONLY if casing_flag & CasingFlag.UPPER_ONLY else CasingFlag.TITLE_ONLY
+            if is_named:
                 named = apply_casing_transfer(original=token, target_lower=target_lower, casing_flag=shape)
                 if named != token and not (
                     self._preferences and self._preferences.is_rejected_pair(token, named)
@@ -709,6 +721,14 @@ class TypenEngine:
                 )
 
         return self._no_change(token, ctx, CorrectionReason.VALID_IN_VOCAB)
+
+    def forced_acronym_for(self, word_lower: str) -> str | None:
+        """The acronym form ('NICE') an active domain pack gives an everyday word, else None."""
+        for pack in self._resources.active_bundle.domain_packs.values():
+            entry = pack.words.get(word_lower)
+            if entry is not None and entry[1] & CasingFlag.PROPER_AMBIGUOUS and entry[1] & CasingFlag.UPPER_ONLY:
+                return entry[2] or word_lower.upper()
+        return None
 
     def casing_flags_for(self, word_lower: str) -> CasingFlag:
         """Lexicon casing flags for a lower-case word (LOWER when unknown)."""

@@ -25,7 +25,13 @@ from typen.core.models import (
     CorrectionReason,
     EvaluationContext,
 )
-from typen.core.proper_nouns import AMBIGUOUS_MONTHS, gate_ambiguous_right, modal_follows
+from typen.core.proper_nouns import (
+    AMBIGUOUS_MONTHS,
+    gate_ambiguous_acronym,
+    gate_ambiguous_right,
+    is_ambiguous_acronym,
+    modal_follows,
+)
 from typen.core.punctuation import (
     evaluate_double_space_period,
     evaluate_space_before_punctuation,
@@ -1747,18 +1753,25 @@ class InputSessionManager:
         ):
             return None
         low = prev.lower()
-        if not (self._engine.casing_flags_for(low) & CasingFlag.PROPER_AMBIGUOUS):
-            return None
-        next_lower = final_word.lower()
-        if low in AMBIGUOUS_MONTHS and modal_follows(next_lower):
-            return None
-        next_known = self._engine.resolve_word_id(final_word) > 0
-        next_is_proper = bool(self._engine.casing_flags_for(next_lower) & CasingFlag.PROPER_NOUN) or (
-            final_word[:1].isupper() and not next_known
-        )
-        if not gate_ambiguous_right(low, final_word, next_is_proper):
-            return None
-        capitalised = prev[:1].upper() + prev[1:]
+        acronym = self._engine.forced_acronym_for(low) if is_ambiguous_acronym(low) else None
+        if acronym is not None:
+            # 'nice guidance' -> 'NICE guidance'; a plain 'nice' elsewhere is left alone.
+            if not gate_ambiguous_acronym(low, (), final_word):
+                return None
+            capitalised = acronym
+        else:
+            if not (self._engine.casing_flags_for(low) & CasingFlag.PROPER_AMBIGUOUS):
+                return None
+            next_lower = final_word.lower()
+            if low in AMBIGUOUS_MONTHS and modal_follows(next_lower):
+                return None
+            next_known = self._engine.resolve_word_id(final_word) > 0
+            next_is_proper = bool(self._engine.casing_flags_for(next_lower) & CasingFlag.PROPER_NOUN) or (
+                final_word[:1].isupper() and not next_known
+            )
+            if not gate_ambiguous_right(low, final_word, next_is_proper):
+                return None
+            capitalised = prev[:1].upper() + prev[1:]
         if self._tx_ledger.is_suppressed_in_session(prev, capitalised):
             return None
         plan = SuffixDiffPlanner.plan(
