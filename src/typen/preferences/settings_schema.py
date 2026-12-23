@@ -242,6 +242,14 @@ SETTINGS_SCHEMA: Final[tuple[SettingSpec, ...]] = (
         po=True,
     ),
     _b("enable_spelling", True, "correction", "Spelling corrections", "", po=True),
+    _b(
+        "show_issue_underlines",
+        True,
+        "correction",
+        "Underline doubtful words",
+        "Draw a red wavy line under a word Typen is not sure about. Right-click it to see the suggestion.",
+        po=True,
+    ),
     _f(
         "aggressiveness",
         1.0,

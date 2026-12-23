@@ -38,6 +38,7 @@ from typen.core.punctuation import (
 )
 from typen.core.text_norm import apostrophe_style, normalize_apostrophes, restyle_apostrophes
 from typen.input.diff_planner import ReplacementPlan, SuffixDiffPlanner
+from typen.input.issues import IssueBook, diff_clause_issues, issue_from_decision, match_case
 from typen.input.ports import FocusContext, KeyAction, KeyEvent, TextInjectorPort
 from typen.input.transaction_ledger import TransactionLedger
 from typen.input.word_buffer import ActiveWordBuffer, ContextRingBuffer
@@ -232,6 +233,7 @@ class InputSessionManager:
         self._last_space_timestamp_ms: float = 0.0
         self._space_completion: SpaceCompletion | None = None
         self._fresh_focus: bool = False
+        self._issues = IssueBook()
         self._preceded_by_space: bool = False
         # True only when the immediately preceding boundary was a word completed
         # by a Space (or a space re-typed right after deleting a trailing space).
@@ -270,6 +272,10 @@ class InputSessionManager:
     @property
     def word_buffer(self) -> ActiveWordBuffer:
         return self._word_buffer
+
+    @property
+    def issues(self) -> IssueBook:
+        return self._issues
 
     @property
     def features(self) -> CorrectionFeatures:
@@ -645,6 +651,7 @@ class InputSessionManager:
         if not orig_tail_words or not sugg_tail_words:
             return False
 
+        self.flag_clause_issues(original_clause, suggested_clause)
         self._active_prediction = PredictionCandidate(
             mode="AI_REWRITE",
             display_text=display_words,
@@ -653,6 +660,50 @@ class InputSessionManager:
             original_tail=f"{orig_tail_words} ",
         )
         return True
+
+    def _issue_flagging_allowed(self) -> bool:
+        fc = self._focus_context
+        return bool(
+            self._features.show_issue_underlines
+            and not self._paused
+            and not self._priming
+            and not fc.is_terminal_or_code
+            and not fc.is_password_or_secure
+            and not fc.is_excluded_app
+        )
+
+    def _flag_doubtful_word(self, decision: CorrectionDecision, prev_word: str, leading_prefix: str) -> None:
+        """Keep a low-confidence spelling decision as an underline candidate instead of dropping it."""
+        if leading_prefix or not self._issue_flagging_allowed():
+            return
+        found = issue_from_decision(decision)
+        if found is None:
+            return
+        word = decision.original_token
+        if len(word) < self._features.min_correction_length or word.isupper():
+            return
+        suggestion = match_case(word, found[0])
+        prefs = self._engine.preferences
+        if prefs is not None and (
+            prefs.is_custom_word(word.lower()) or prefs.is_rejected_pair(word.lower(), suggestion.lower())
+        ):
+            return
+        self._issues.add(word, suggestion, "spelling", before_word=prev_word, confidence=found[1])
+
+    def flag_clause_issues(self, original_clause: str, suggested_clause: str) -> int:
+        """Flag the words the sentence checker would change (grammar swaps, omissions)."""
+        if not self._issue_flagging_allowed():
+            return 0
+        prefs = self._engine.preferences
+        added = 0
+        for word, suggestion, kind, before in diff_clause_issues(original_clause, suggested_clause):
+            if prefs is not None and (
+                prefs.is_custom_word(word.lower()) or prefs.is_rejected_pair(word.lower(), suggestion.lower())
+            ):
+                continue
+            if self._issues.add(word, suggestion, kind, before_word=before, confidence=9.5) is not None:
+                added += 1
+        return added
 
     def on_focus_changed(
         self,
@@ -664,6 +715,7 @@ class InputSessionManager:
         """Flush all ephemeral buffers on window switch and update security/app profile flags."""
         self._focus_context = focus
         self.reset_all_state()
+        self._issues.clear()
         self._fresh_focus = True
         if caret_text_before is not None:
             self.resync_from_caret(caret_text_before)
@@ -1952,6 +2004,7 @@ class InputSessionManager:
         )
 
         decision = self._engine.evaluate_token(token, eval_ctx)
+        self._flag_doubtful_word(decision, p1.normalized_in_vocab_word if p1 else "", leading_prefix)
 
         # One-shot suppression: only if the user just restored THIS token
         # instance via double-Backspace and is immediately re-completing it.

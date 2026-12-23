@@ -68,6 +68,8 @@ class CorrectionFeatures:
     local_ai_live_rescoring: bool = True
     # Spelling
     enable_spelling: bool = True
+    # Red wavy underline under doubtful words Typen did not change (right-click for the suggestion)
+    show_issue_underlines: bool = True
     aggressiveness: float = 1.0  # 1.0 = standard conservative; <1.0 stricter; >1.0 more assertive
     min_correction_length: int = 4
     correct_all_caps: bool = False
