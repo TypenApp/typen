@@ -17,15 +17,20 @@ from typing import Any, Final
 from typen.ai.model_store import ModelStore
 from typen.speech.catalog import (
     KOKORO_MODEL_ID,
-    KOKORO_VOICES,
+    KOKORO_VOICES_DIR_ID,
     SPEECH_CATALOG,
-    all_voice_ids,
+    STARTER_IDS,
+    STARTER_VOICES,
+    VOICE_FILE_BYTES,
     default_voice_for,
     lang_for_region,
+    voice_gender,
+    voice_label,
     voice_lang,
 )
 from typen.speech.engines import KokoroEngine, OsVoiceEngine, SpeechUnavailable, TtsEngine
 from typen.speech.text import prepare_text
+from typen.speech.voices import VoiceError, VoiceStore
 
 log = logging.getLogger(__name__)
 
@@ -48,12 +53,14 @@ class SpeechManager:
         settings: Callable[[], SpeechSettings],
         text_provider: Callable[[], str | None] | None = None,
         store: ModelStore | None = None,
+        voices: VoiceStore | None = None,
         kokoro: KokoroEngine | None = None,
         system: TtsEngine | None = None,
         on_state_changed: Callable[[], None] | None = None,
     ) -> None:
         self._store = store or ModelStore(models_dir, catalog=SPEECH_CATALOG)
-        self._kokoro = kokoro or KokoroEngine(self._store.model_dir(KOKORO_MODEL_ID))
+        self._voices = voices or VoiceStore(models_dir / KOKORO_VOICES_DIR_ID)
+        self._kokoro = kokoro or KokoroEngine(self._store.model_dir(KOKORO_MODEL_ID), voices=self._voices)
         self._system: TtsEngine = system or OsVoiceEngine()
         self._settings = settings
         self._text_provider = text_provider
@@ -64,6 +71,20 @@ class SpeechManager:
         self._active_engine = ""
         self._last_error = ""
         self._idle_timer: threading.Timer | None = None
+        self._installing = False
+        self._install_error = ""
+        self._migrate_legacy_voices()
+
+    def _migrate_legacy_voices(self) -> None:
+        """Earlier versions kept every voice in one 28 MB file; keep the ones in use, drop the rest."""
+        try:
+            keep = [self._settings().voice]
+        except Exception:
+            keep = []
+        try:
+            self._voices.migrate_legacy(self._store.model_dir(KOKORO_MODEL_ID), also=keep)
+        except Exception:
+            log.debug("legacy voice migration failed", exc_info=True)
 
     # ------------------------------------------------------------------ state
 
@@ -89,10 +110,15 @@ class SpeechManager:
     def resolve_voice(self, settings: SpeechSettings | None = None) -> tuple[str, str]:
         """(voice id, language) for the current settings."""
         s = settings or self._settings()
-        if s.voice and s.voice != "auto" and s.voice in all_voice_ids():
-            return s.voice, voice_lang(s.voice)
         lang = lang_for_region(s.region)
-        return default_voice_for(lang), lang
+        if s.voice and s.voice != "auto":
+            installed = self._voices.installed_ids()
+            if s.voice in installed or not installed:
+                return s.voice, voice_lang(s.voice)
+            # The chosen voice is no longer on disk: fall back to the region's voice below.
+        picked = self._voices.pick(default_voice_for(lang), lang)
+        voice = picked or default_voice_for(lang)
+        return voice, voice_lang(voice)
 
     def status(self) -> dict[str, Any]:
         s = self._settings()
@@ -100,6 +126,12 @@ class SpeechManager:
         engine = self.choose_engine(s)
         voice, lang = self.resolve_voice(s)
         spec = SPEECH_CATALOG[KOKORO_MODEL_ID]
+        k_state, k_progress, k_error = inst.state, inst.progress, inst.error
+        if self._installing and k_state != "downloading":
+            k_state, k_progress = "downloading", 0.0
+        elif self._install_error and k_state == "not_installed":
+            k_state, k_error = "failed", self._install_error
+        remote_state, remote_error = self._voices.remote_state
         return {
             "speaking": self.is_speaking,
             "active_engine": self._active_engine if self.is_speaking else "",
@@ -111,28 +143,71 @@ class SpeechManager:
                 "title": spec.title,
                 "description": spec.description,
                 "license": spec.license,
-                "size_mb": round(spec.total_bytes / (1024 * 1024)),
-                "state": inst.state,
-                "progress": inst.progress,
-                "error": inst.error,
+                "size_mb": round((spec.total_bytes + len(STARTER_VOICES) * VOICE_FILE_BYTES) / (1024 * 1024)),
+                "state": k_state,
+                "progress": k_progress,
+                "error": k_error,
                 "runtime": self.kokoro_runtime_available(),
                 "packaged": bool(getattr(sys, "frozen", False)),
                 "loaded": self._kokoro.is_loaded,
             },
             "voice": voice,
             "lang": lang,
-            "voices": [
-                {"id": vid, "label": label, "lang": region}
-                for region, voices in KOKORO_VOICES.items()
-                for vid, label in voices
-            ],
+            "voices": self._voice_rows(),
+            "more_voices": {"state": remote_state, "error": remote_error},
             "settings": {"engine": s.engine, "voice": s.voice, "speed": s.speed},
         }
+
+    def _voice_rows(self) -> list[dict[str, Any]]:
+        """Starter voices first, then installed extras, then the rest of the English list."""
+        rows: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        installed = set(self._voices.installed_ids())
+        ordered = [v.voice_id for v in STARTER_VOICES]
+        ordered += sorted(installed - STARTER_IDS)
+        ordered += [v.voice_id for v in self._voices.remote_voices() if v.voice_id not in installed]
+        for vid in ordered:
+            if vid in seen:
+                continue
+            seen.add(vid)
+            state, error = self._voices.state(vid)
+            rows.append(
+                {
+                    "id": vid,
+                    "label": voice_label(vid),
+                    "name": vid.split("_", 1)[-1].replace("_", " ").title(),
+                    "lang": voice_lang(vid),
+                    "gender": voice_gender(vid),
+                    "starter": vid in STARTER_IDS,
+                    "state": state,
+                    "installed": state == "installed",
+                    "error": error,
+                }
+            )
+        return rows
 
     # ------------------------------------------------------------------ install
 
     def install_voice(self) -> dict[str, Any]:
-        self._store.install(KOKORO_MODEL_ID, background=True)
+        """Download the Kokoro model together with the four starter voices (about 94 MB)."""
+        with self._lock:
+            if self._installing:
+                return self.status()
+            self._installing = True
+            self._install_error = ""
+
+        def run() -> None:
+            try:
+                self._voices.install_many(STARTER_VOICES)
+                self._store.install(KOKORO_MODEL_ID, background=True)
+            except Exception as exc:
+                log.warning("voice download failed: %r", exc)
+                self._install_error = str(exc) or exc.__class__.__name__
+            finally:
+                self._installing = False
+                self._changed()
+
+        threading.Thread(target=run, name="typen-kokoro-install", daemon=True).start()
         return self.status()
 
     def cancel_voice_install(self) -> dict[str, Any]:
@@ -143,6 +218,36 @@ class SpeechManager:
         self.stop()
         self._kokoro.unload()
         self._store.remove(KOKORO_MODEL_ID)
+        for vid in self._voices.installed_ids():
+            self._voices.remove(vid)
+        (self._voices.directory / "voices.npz").unlink(missing_ok=True)
+        return self.status()
+
+    # ------------------------------------------------------------------ more voices
+
+    def refresh_voices(self) -> dict[str, Any]:
+        """Fetch the list of other English voices (in the background); status shows the result."""
+        self._voices.refresh_remote_async()
+        return self.status()
+
+    def install_extra_voice(self, voice_id: str) -> dict[str, Any]:
+        voice = self._voices.find(voice_id)
+        if voice is None:
+            try:
+                self._voices.refresh_remote()
+            except Exception as exc:
+                self._last_error = f"Could not fetch the voice list: {exc}"
+                return self.status()
+            voice = self._voices.find(voice_id)
+        if voice is None:
+            raise VoiceError(f"Unknown voice: {voice_id}")
+        self._voices.install_async(voice)
+        return self.status()
+
+    def remove_extra_voice(self, voice_id: str) -> dict[str, Any]:
+        if voice_id in STARTER_IDS:
+            raise VoiceError("The four starter voices stay with the natural voice.")
+        self._voices.remove(voice_id)
         return self.status()
 
     # ------------------------------------------------------------------ speaking
@@ -160,7 +265,7 @@ class SpeechManager:
                 log.debug("read-aloud text capture failed", exc_info=True)
         return "speaking" if self.speak(text or "") else "nothing"
 
-    def speak(self, text: str) -> bool:
+    def speak(self, text: str, voice_override: str | None = None) -> bool:
         cleaned = prepare_text(text)
         if not cleaned:
             return False
@@ -172,6 +277,8 @@ class SpeechManager:
             return False
         self.stop()
         voice, lang = self.resolve_voice(settings)
+        if voice_override and self._voices.is_installed(voice_override):
+            voice, lang = voice_override, voice_lang(voice_override)  # "Preview" on a voice row
         stop = threading.Event()
         with self._lock:
             self._stop = stop

@@ -872,6 +872,16 @@ class LocalIPCServer:
             return d.speech.cancel_voice_install()
         if method == "speech.remove_voice":
             return d.speech.remove_voice()
+        if method == "speech.refresh_voices":
+            return d.speech.refresh_voices()
+        if method == "speech.install_extra_voice":
+            return d.speech.install_extra_voice(str(params.get("voice_id", "")))
+        if method == "speech.remove_extra_voice":
+            return d.speech.remove_extra_voice(str(params.get("voice_id", "")))
+        if method == "speech.preview_voice":
+            voice_id = str(params.get("voice_id", ""))
+            text = str(params.get("text", ""))[:2000]
+            return {"speaking": d.speech.speak(text, voice_override=voice_id), "status": d.speech.status()}
 
         # --- 7. Application-Specific Profiles --------------------------------
         if method == "profiles.list":

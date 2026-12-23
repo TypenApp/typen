@@ -1006,6 +1006,23 @@ class SettingsController:
     def remove_speech_voice(self) -> dict[str, Any]:
         return self._speech_action("speech.remove_voice")
 
+    def refresh_speech_voices(self) -> dict[str, Any]:
+        """Ask Typen to fetch the list of other English voices (shown under "More voices")."""
+        return self._speech_action("speech.refresh_voices")
+
+    def install_speech_voice_file(self, voice_id: str) -> dict[str, Any]:
+        return self._speech_action("speech.install_extra_voice", {"voice_id": voice_id})
+
+    def remove_speech_voice_file(self, voice_id: str) -> dict[str, Any]:
+        return self._speech_action("speech.remove_extra_voice", {"voice_id": voice_id})
+
+    def preview_speech_voice(self, voice_id: str) -> dict[str, Any]:
+        """Speak the sample sentence in one voice (a second press stops it)."""
+        state = self.get_speech_state()
+        if state.get("speaking"):
+            return self._speech_action("speech.stop")
+        return self._speech_action("speech.preview_voice", {"voice_id": voice_id, "text": self.PREVIEW_SENTENCE})
+
     # =========================================================================
     # SCREEN 7: APPLICATION PROFILES
     # =========================================================================
