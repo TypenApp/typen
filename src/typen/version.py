@@ -5,12 +5,12 @@ and perpetual usage vs. 12-month update entitlement verification.
 
 from datetime import UTC, datetime
 
-APP_VERSION: str = "3.3.0"
+APP_VERSION: str = "3.3.1"
 BINARY_SCHEMA_VERSION: int = 2
 
 # Baked in at build time; used offline by update_entitlement.py to verify that
 # this binary was released within the customer's entitled update window.
-APP_RELEASE_TIMESTAMP: str = "2026-12-23T19:30:00Z"
+APP_RELEASE_TIMESTAMP: str = "2026-12-23T21:30:00Z"
 
 
 def get_app_release_datetime() -> datetime:

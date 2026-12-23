@@ -252,8 +252,14 @@ class AdaptivePersonalLM:
         with self._lock:
             prev_cnt, prev_disp, _ = self._unigrams.get(w_low, (0, cleaned, ts))
             new_cnt = prev_cnt + 1
-            # Keep mixed/title display form if user consistently types it
-            disp = cleaned if (not cleaned.islower() and prev_cnt == 0) else prev_disp
+            # Keep a mixed-case or capitalised form the user types ('iPhone', 'Lagos'), but a
+            # lowercase use proves a capital was only a sentence start ('There's' -> "there's").
+            if prev_cnt == 0:
+                disp = cleaned
+            elif cleaned.islower() and prev_disp[1:] == prev_disp[1:].lower():
+                disp = cleaned
+            else:
+                disp = prev_disp
             self._unigrams[w_low] = (new_cnt, disp, ts)
             self._dirty_unigrams[w_low] = (new_cnt, disp, ts)
             if len(w_low) >= 4:
@@ -312,6 +318,27 @@ class AdaptivePersonalLM:
         id1 = bundle.lexicon.find_word_id(p1) if p1 else None
         id2 = bundle.lexicon.find_word_id(p2) if p2 else None
         return id1, id2
+
+    @staticmethod
+    def _plain_display(word_lower: str, display: str, bundle: ResourceBundle | None) -> str:
+        """
+        A learned 'There's' is usually a sentence start, not a name: when the dictionary knows the
+        word as an ordinary lowercase word, it is offered in lowercase.
+        """
+        if not display[:1].isupper() or display[1:] != display[1:].lower() or bundle is None:
+            return display
+        if word_lower == "i" or word_lower.startswith("i'"):
+            return display
+        wid = bundle.lexicon.find_word_id(word_lower)
+        if not wid:
+            return display
+        try:
+            flags = bundle.lexicon.get_meta(wid).casing_flags
+        except IndexError:
+            return display
+        if flags & (_PROPER_CASING | CasingFlag.UPPER_ONLY | CasingFlag.EXACT_MIXED):
+            return display
+        return word_lower
 
     @staticmethod
     def _region_ok(bundle: ResourceBundle, word_id: int, active_region: RegionFlag | None) -> bool:
@@ -428,7 +455,7 @@ class AdaptivePersonalLM:
             for w_low in personal:
                 uni = self._unigrams.get(w_low)
                 if uni is not None:
-                    displays[w_low] = uni[1]
+                    displays[w_low] = self._plain_display(w_low, uni[1], bundle)
 
         scored: dict[str, float] = {}
         for w_low in set(corpus) | set(personal):
@@ -500,6 +527,7 @@ class AdaptivePersonalLM:
         raw_candidates: list[tuple[str, str, float, int | None, CasingFlag]] = []
         with self._lock:
             for c_low, c_disp, c_score in self._prefix_index.get(lookup_key, ()):
+                c_disp = c_disp if custom_words and c_low in custom_words else self._plain_display(c_low, c_disp, bundle)
                 raw_candidates.append((c_low, c_disp, c_score, None, CasingFlag.LOWER))
             # Prefixes of length 2..6 are already indexed in `_prefix_index`; scan custom
             # words / unigrams directly for longer prefixes or short custom words (< 4 chars).
@@ -511,7 +539,13 @@ class AdaptivePersonalLM:
                 for u_low, (u_cnt, u_disp, _) in self._unigrams.items():
                     if u_low.startswith(low_pref):
                         raw_candidates.append(
-                            (u_low, u_disp, -4.2 + min(2.2, 0.40 * math.log1p(u_cnt)), None, CasingFlag.LOWER)
+                            (
+                                u_low,
+                                self._plain_display(u_low, u_disp, bundle),
+                                -4.2 + min(2.2, 0.40 * math.log1p(u_cnt)),
+                                None,
+                                CasingFlag.LOWER,
+                            )
                         )
 
         # Lexicon words (O(log N) bucket scan) honouring the active English variant.

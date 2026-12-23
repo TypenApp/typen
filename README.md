@@ -10,7 +10,7 @@ trials or licence keys: every feature is available to everyone.
 - Organisation: <https://github.com/TypenApp>
 - Downloads: GitHub Releases (<https://github.com/TypenApp/typen/releases>)
 - Donate: <https://github.com/sponsors/TypenApp>
-- Current version: `3.3.0` / `v3.3.0` (see [CHANGELOG.md](CHANGELOG.md) for what each release changes)
+- Current version: `3.3.1` / `v3.3.1` (see [CHANGELOG.md](CHANGELOG.md) for what each release changes)
 
 ## Official `TypenApp` repositories
 

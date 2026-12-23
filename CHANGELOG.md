@@ -14,6 +14,13 @@ Each release is tagged `vMAJOR.MINOR.PATCH` and published on
 Releases up to 2.1.0 were published as `-beta` pre-releases; from 3.0.0 on, every release is a plain
 `MAJOR.MINOR.PATCH` version.
 
+## [3.3.1] - 2026-12-23
+
+### Fixed
+- **The suggestion pill shows up in WhatsApp Desktop and similar apps.** Apps that host a web page inside a WinUI / XAML window (WhatsApp, and Store apps built the same way) report their host pane as focused, which has no text and no caret, so the pill never knew where to go and stayed hidden. Typen now looks inside that pane for the field that really has the keyboard focus, so the pill, the typing context, the underlines and the right-click suggestions all work there.
+- **Typing context stays inside the message box.** In browser-based apps, reading back from the caret could run past the start of the field into the page around it (a chat's history). The read now stops at the start of the field.
+- **No capital letter in the middle of a predicted phrase.** A word first learned at the start of a sentence ('There's') was offered with that capital everywhere ('If There's no'). An ordinary word is now offered in lowercase, and a lowercase use replaces a learned capital; names keep theirs ('Lagos').
+
 ## [3.3.0] - 2026-12-23
 
 ### Changed
