@@ -200,6 +200,28 @@ class SessionEventOutcome:
     reason_tag: str | None = None
 
 
+
+_SENTENCE_END = ".!?\u2026"
+
+
+def keep_sentence_open(original: str, suggested: str) -> str:
+    """
+    A suggestion corrects the words in context; it never decides the thought is over. When the
+    user has not ended the sentence, any full stop (or ! ? ...) the checker added at the end goes.
+    """
+    if original.rstrip().endswith(tuple(_SENTENCE_END)):
+        return suggested
+    trimmed = suggested.rstrip()
+    closing = ""
+    while trimmed and trimmed[-1] in "\"')\u201d\u2019":
+        closing = trimmed[-1] + closing
+        trimmed = trimmed[:-1]
+    stripped = trimmed.rstrip(_SENTENCE_END)
+    if stripped == trimmed:
+        return suggested
+    return stripped + closing
+
+
 class InputSessionManager:
     """
     Stateful, single-threaded automaton processing keystrokes, mouse clicks,
@@ -639,6 +661,7 @@ class InputSessionManager:
         current_clause = self.active_clause_for_ai()
         if not current_clause or current_clause != original_clause:
             return False
+        suggested_clause = keep_sentence_open(original_clause, suggested_clause)
         if suggested_clause == original_clause or not suggested_clause.strip():
             return False
 

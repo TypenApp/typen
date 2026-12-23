@@ -31,6 +31,7 @@ Releases up to 2.1.0 were published as `-beta` pre-releases; from 3.0.0 on, ever
   words into fragments ('bruh' into 'br uh', 'innit' into 'inn it').
 - **Suggestions no longer assume a new sentence.** A finished word is not stretched into a rarer one or a proper
   noun ('was' into 'Washington', 'and' into 'Andrew', 'hey' into 'Heyday').
+- **A suggested rewrite no longer ends your sentence.** The pause suggestion fixes the words in context and leaves the full stop to you: if the checker added a full stop, question mark or exclamation mark you had not typed, it is dropped, and a suggestion that only added one is not shown.
 - **The live demo no longer leaves the original word behind.** When you typed quickly, a correction could be applied at the wrong place in the field because the keys typed while the engine was still answering were not counted, so the old word stayed (or the text was scrambled). Corrections are now applied in front of everything typed ahead.
 - **The live demo on the website behaves like the app.** It underlines doubtful words with a red wavy line,
   right-click shows the suggestion (Tab applies, Delete ignores), and inline suggestions are accepted with Tab
