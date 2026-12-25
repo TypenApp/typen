@@ -198,6 +198,7 @@ def _daemon_stub(book: IssueBook, probe: Any, issue: Any) -> Any:
     calls: dict[str, Any] = {"passed": [], "resync": 0, "nudged": 0, "insights": [], "hidden": 0, "rejected": []}
     stub = SimpleNamespace(
         _issue_pill=issue,
+        _issue_pill_rects=((100, 200, 60, 18),),
         session=SimpleNamespace(issues=book),
         ghost_overlay=SimpleNamespace(hide=lambda: calls.__setitem__("hidden", calls["hidden"] + 1)),
         caret_probe=probe,
@@ -235,16 +236,49 @@ def test_tab_replaces_the_word_in_place_and_puts_the_caret_back() -> None:
     assert stub.calls["resync"] == 1
 
 
-def test_stale_text_leaves_the_field_alone_and_hands_tab_back() -> None:
+def test_stale_text_leaves_the_field_alone_and_keeps_tab_from_the_app() -> None:
     book = IssueBook()
     issue = book.add("skateboardingly", "skateboarding", "spelling", "the")
     assert issue is not None
-    probe = SimpleNamespace(select_issue_range=lambda i: None)
+    probe = SimpleNamespace(select_issue_range=lambda i: None, select_issue_at=lambda i, r: False)
     stub = _daemon_stub(book, probe, issue)
     TypenDaemon._resolve_issue_pill(stub, _tab(), fix=True)
     assert stub.injector.replacements == []
-    assert stub.calls["passed"] == ["Tab"]
+    assert stub.calls["passed"] == []
     assert len(book) == 0
+
+
+def test_tab_after_a_right_click_finds_the_word_where_it_was_underlined() -> None:
+    # The right-click moved the caret into the word, so reading back from the caret fails.
+    book = IssueBook()
+    issue = book.add("teh", "the", "spelling", "")
+    assert issue is not None
+    asked: list[Any] = []
+
+    def at(i: Any, rects: Any) -> bool:
+        asked.append(rects)
+        return True
+
+    probe = SimpleNamespace(select_issue_range=lambda i: None, select_issue_at=at)
+    stub = _daemon_stub(book, probe, issue)
+    TypenDaemon._resolve_issue_pill(stub, _tab(), fix=True)
+    assert asked == [((100, 200, 60, 18),)]
+    assert stub.injector.replacements == [(0, "the")]
+    assert stub.injector.keys == []
+    assert stub.calls["passed"] == []
+    assert len(book) == 0
+
+
+def test_word_at_finds_the_whole_word_under_the_point() -> None:
+    from typen.adapters.windows.caret_probe import word_at
+
+    assert word_at("we saw teh cat", "teh", 8) == 7
+    assert word_at("we saw teh cat", "teh", 10) == 7
+    assert word_at("we saw teh cat", "teh", 2) is None
+    assert word_at("tehran and teh", "teh", 12) == 11
+    assert word_at("tehran and teh", "teh", 1) is None
+    assert word_at("(teh, ok", "teh", 2) == 1
+    assert word_at("the cat", "teh", 1) is None
 
 
 def test_delete_ignores_the_word_and_remembers_it() -> None:
