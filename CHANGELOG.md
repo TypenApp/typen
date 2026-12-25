@@ -14,6 +14,11 @@ Each release is tagged `vMAJOR.MINOR.PATCH` and published on
 Releases up to 2.1.0 were published as `-beta` pre-releases; from 3.0.0 on, every release is a plain
 `MAJOR.MINOR.PATCH` version.
 
+## [3.3.2] - 2026-12-25
+
+### Fixed
+- **Tab applies the suggestion you right-clicked for.** Right-clicking a word moves the caret into it (some apps select the word), so Typen could no longer find the word from the caret, and the Tab went to the app instead. The word is now found where it is underlined on screen, selected exactly and replaced, and while the pill is showing Tab never reaches the app: if the word was changed in the meantime, nothing happens.
+
 ## [3.3.1] - 2026-12-23
 
 ### Fixed

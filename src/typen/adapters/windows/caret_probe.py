@@ -239,6 +239,21 @@ class CaretContext:
 EMPTY_CHECK_CHARS: Final[int] = 256
 
 
+def word_at(text: str, word: str, offset: int) -> int | None:
+    """
+    Where `word` starts in `text` as a whole word covering `offset` (the point that was hit,
+    which may sit on the word's last edge), or None when no such occurrence exists.
+    """
+    start = text.find(word)
+    while start >= 0:
+        end = start + len(word)
+        whole = (start == 0 or not text[start - 1].isalnum()) and (end == len(text) or not text[end].isalnum())
+        if whole and start <= offset <= end:
+            return start
+        start = text.find(word, start + 1)
+    return None
+
+
 def classify_caret_read(before: str, head: str | None) -> tuple[bool, bool]:
     """
     `(is_empty_field, caret_known)` for a caret read that found `before` ahead of the caret in a
@@ -626,6 +641,56 @@ class WindowsCaretProbe:
         if str(rng.GetText(len(word) + 2) or "") != word:
             return None
         return rng, span.chars_after
+
+    def select_issue_at(self, issue: FlaggedIssue, rects: Sequence[tuple[int, int, int, int]]) -> bool:
+        """
+        Select the flagged word found at its underline's position on screen. A right-click moves
+        the caret (or selects the word under the pointer), so the word cannot be found from the
+        caret afterwards; its position still finds it. Only an exact match is selected.
+        Worker thread.
+        """
+        if not rects or sys.platform != "win32" or not self._uia_gate.acquire(timeout=UIA_GATE_WAIT_S):
+            return False
+        try:
+            uia = self._ensure_uia()
+            if uia is None:
+                return False
+            import comtypes  # type: ignore[import-not-found]
+
+            self._init_com(comtypes)
+            element = self._focused_element(uia)
+            if element is None:
+                return False
+            pattern = element.GetCurrentPattern(UIA_TextPatternId)
+            if pattern is None:
+                return False
+            tp = pattern.QueryInterface(self._uia_mod.IUIAutomationTextPattern)
+            reach = len(issue.word) + 8
+            for x, y, w, h in rects:
+                # Word units are not reliable across apps (RichEdit expands to the line), so
+                # characters around the point are read and the word is found in them.
+                span = tp.RangeFromPoint(self._uia_mod.tagPOINT(int(x + w / 2), int(y + h / 2)))
+                if span is None:
+                    continue
+                back = -int(span.MoveEndpointByUnit(TextPatternRangeEndpoint_Start, TextUnit_Character, -reach))
+                span.MoveEndpointByUnit(TextPatternRangeEndpoint_End, TextUnit_Character, reach)
+                start = word_at(str(span.GetText(2 * reach + 2) or ""), issue.word, back)
+                if start is None:
+                    continue
+                rng = span.Clone()
+                if start:
+                    rng.MoveEndpointByUnit(TextPatternRangeEndpoint_Start, TextUnit_Character, start)
+                rng.MoveEndpointByRange(TextPatternRangeEndpoint_End, rng, TextPatternRangeEndpoint_Start)
+                rng.MoveEndpointByUnit(TextPatternRangeEndpoint_End, TextUnit_Character, len(issue.word))
+                if str(rng.GetText(len(issue.word) + 2) or "") != issue.word:
+                    continue
+                rng.Select()
+                return True
+            return False
+        except Exception:
+            return False
+        finally:
+            self._uia_gate.release()
 
     def select_issue_range(self, issue: FlaggedIssue, max_after: int = 200) -> int | None:
         """

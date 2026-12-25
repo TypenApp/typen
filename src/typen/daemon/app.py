@@ -297,6 +297,7 @@ class TypenDaemon:
             threading.Thread(target=warm_up_context_menus, name="typen-menu-warmup", daemon=True).start()
         # The word whose suggestion pill is showing (set on the worker, read by the hook thread).
         self._issue_pill: FlaggedIssue | None = None
+        self._issue_pill_rects: tuple[tuple[int, int, int, int], ...] = ()
 
         # Dedicated background worker for UIA caret-text resync so focus/mouse/Tab
         # events NEVER block `typen-input-dispatcher` (even if an external
@@ -1625,6 +1626,7 @@ class TypenDaemon:
         self.session.drop_prediction()
         f = self.session.features
         self._issue_pill = issue
+        self._issue_pill_rects = tuple(rects)
         overlay.show_at(
             issue.suggestion,
             anchor,
@@ -1641,6 +1643,7 @@ class TypenDaemon:
     def _resolve_issue_pill(self, event: KeyEvent, *, fix: bool) -> None:
         """Worker: Tab fixes the flagged word in place, Delete ignores it. Both keys were consumed."""
         issue = self._issue_pill
+        rects = self._issue_pill_rects
         self._issue_pill = None
         if self.ghost_overlay is not None:
             self.ghost_overlay.hide()
@@ -1652,11 +1655,20 @@ class TypenDaemon:
             self._ignore_issue(issue)
             return
         probe = self.caret_probe
-        chars_after = probe.select_issue_range(issue) if probe is not None else None
+        chars_after: int | None = None
+        if probe is not None:
+            # The right-click moved the caret, so the word is found where it was underlined first.
+            selector = getattr(probe, "select_issue_at", None)
+            if callable(selector) and selector(issue, rects):
+                chars_after = 0
+            else:
+                chars_after = probe.select_issue_range(issue)
         if chars_after is None:
-            # The text moved or changed: nothing is touched and the key goes to the app.
+            # The word is gone or changed: nothing is touched, and the key, meant for the pill,
+            # is not handed to the app.
             self.session.issues.remove(issue.issue_id)
-            self._pass_key_through(event)
+            if self._issue_underlines is not None:
+                self._issue_underlines.nudge()
             return
         self.injector.execute_replacement(0, issue.suggestion)
         sender = getattr(self.injector, "send_key", None)
