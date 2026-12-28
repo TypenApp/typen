@@ -108,7 +108,16 @@ Page {
 
     onYearChanged: go(0)
     onShapeChanged: elapsed = 0
-    onVisibleChanged: if (visible) viewer.forceActiveFocus()
+    onVisibleChanged: {
+        if (visible) {
+            viewer.forceActiveFocus()
+            return
+        }
+        // Coming back to Wrapped starts the show from the first card again.
+        userPaused = false
+        held = false
+        go(0)
+    }
 
     Timer {
         interval: 50

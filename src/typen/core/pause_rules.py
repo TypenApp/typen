@@ -54,6 +54,25 @@ _COMPOUND_COLLECTIVES: Final[frozenset[str]] = frozenset(
 _GERUND_VERBS: Final[str] = r"enjoy|enjoys|enjoyed|enjoying|avoid|avoids|avoided|avoiding|dislike|dislikes|disliked|postpone|postpones|postponed|finish|finishes|finished"
 
 
+# Who usually owns something, and what they usually own: 'my mums house', 'the dogs bone'.
+# Kept to people and animals so plural compounds ('the sales team', 'a sports car') stay.
+_OWNERS: Final[frozenset[str]] = frozenset(
+    {"mum", "mom", "dad", "mother", "father", "brother", "sister", "friend", "boss", "teacher", "doctor",
+     "dog", "cat", "wife", "husband", "son", "daughter", "uncle", "aunt", "cousin", "grandma", "grandad",
+     "grandpa", "grandmother", "grandfather", "nan", "neighbour", "neighbor", "partner", "boyfriend",
+     "girlfriend", "baby", "girl", "boy", "customer", "client", "manager", "owner", "colleague", "coworker",
+     "landlord", "driver", "author", "artist", "horse", "bird", "puppy", "kitten", "parent"}
+)
+_OWNED: Final[str] = (
+    r"house|home|car|bike|room|bedroom|bed|desk|laptop|computer|bag|wallet|keys|birthday|wedding|party|"
+    r"funeral|name|fault|idea|opinion|advice|mother|father|mum|mom|dad|brother|sister|son|daughter|wife|"
+    r"husband|boyfriend|girlfriend|family|kids|children|boss|dog|cat|tail|bone|toys?|bowl|collar|office|"
+    r"job|garden|kitchen|place|money|life|homework|shoes|clothes|coat|hat|jacket|passport|number|address|"
+    r"account|password|career|mood|problem|mistake|decision|turn|side|phone(?!\s+(?:me|him|her|us|them|you|back)\b)"
+)
+_TITLES: Final[frozenset[str]] = frozenset({"mr", "mrs", "ms", "miss", "dr", "prof", "st", "saint", "sir"})
+
+
 def _forms(base: str) -> tuple[str, str]:
     if base.endswith("y"):
         return base[:-1] + "ier", base[:-1] + "iest"
@@ -206,6 +225,33 @@ def fix_on_pause(text: str, explanations: list[str], *, is_word: Callable[[str],
         ),
         r"\1 threw ",
         "Confused word ('He through the ball' -> 'He threw the ball')",
+    )
+
+    def _possessive(m: re.Match[str]) -> str:
+        owner = m.group(2)
+        stem = owner[:-1]
+        if stem.lower() not in _OWNERS:
+            return m.group(0)
+        mark = f"{owner}'" if stem.lower() == "parent" else f"{stem}'s"
+        return f"{m.group(1)} {mark} {m.group(3)}"
+
+    step(
+        re.compile(rf"\b((?i:my|your|his|her|our|their|the|a|this|that))\s+([A-Za-z]+s)\s+({_OWNED})\b"),
+        _possessive,
+        "Possessive apostrophe ('my mums house' -> 'my mum's house')",
+    )
+
+    def _name_possessive(m: re.Match[str]) -> str:
+        before, name = m.group(1), m.group(2)
+        stem = name[:-1]
+        if before[:1].isupper() or before.lower().rstrip(".") in _TITLES or not is_word(stem.lower()):
+            return m.group(0)
+        return f"{before} {stem}'s {m.group(3)}"
+
+    step(
+        re.compile(rf"\b([A-Za-z.]+)\s+([A-Z][a-z]{{2,}}s)\s+({_OWNED})\b"),
+        _name_possessive,
+        "Possessive apostrophe ('Toms bike' -> 'Tom's bike')",
     )
 
     def _plural_question(m: re.Match[str]) -> str:

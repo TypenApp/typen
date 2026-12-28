@@ -40,6 +40,7 @@ CONTRACTION_ONLY_FOLLOWERS: Final[frozenset[str]] = frozenset(
         # determiners / articles / pronouns (a possessive cannot be followed by these)
         "a", "an", "the", "this", "that", "these", "those", "my", "your", "our", "his", "her",
         "their", "me", "you", "him", "us", "them", "it", "he", "she", "they", "we", "i",
+        "mine", "yours", "hers", "ours", "theirs",
         "something", "nothing", "everything", "anything", "someone", "nobody", "everyone",
         # negation / auxiliaries / progressive
         "not", "no", "been", "being", "going", "getting", "coming", "raining", "snowing",

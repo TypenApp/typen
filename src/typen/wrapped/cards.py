@@ -603,6 +603,8 @@ class _Composer:
         label_font = _mono_font(self.px(0.026 if self.story else 0.024))
         rows_n = -(-len(cells) // cols)
         col_w = self.max_w / cols
+        # The value sits right under its own label; the rest of the cell is the gap to the next row.
+        value_top = 18 + _text_height(label_font) + self.px(0.012)
 
         def paint(y: int) -> None:
             for i, cell in enumerate(cells):
@@ -612,7 +614,7 @@ class _Composer:
                 draw.text((cx, cy + 18), str(cell["label"]).upper(), font=label_font, fill=tone["muted"], anchor="la")
                 value = str(cell["value"])
                 font = _fit(draw, value, start, col_w - 30, floor=max(16, self.px(0.025)))
-                draw.text((cx, cy + round(cell_h * 0.8)), value, font=font, fill=tone["accent"], anchor="ls")
+                draw.text((cx, cy + value_top), value, font=font, fill=tone["accent"], anchor="la")
 
         self.add(rows_n * cell_h, self.px(0.02), paint)
 

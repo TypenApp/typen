@@ -95,6 +95,18 @@ UNAMBIGUOUS_CONTRACTIONS: Final[dict[str, str]] = {
     "wouldntve": "wouldn't've",
     "yallve": "y'all've",
     "maam": "ma'am",
+    # Possessives of words that never take a plural 's'.
+    "todays": "today's",
+    "tomorrows": "tomorrow's",
+    "yesterdays": "yesterday's",
+    "tonights": "tonight's",
+    "everyones": "everyone's",
+    "everybodys": "everybody's",
+    "someones": "someone's",
+    "somebodys": "somebody's",
+    "anyones": "anyone's",
+    "anybodys": "anybody's",
+    "nobodys": "nobody's",
     "neer": "ne'er",
     "oer": "o'er",
 }
@@ -295,6 +307,53 @@ AMBIGUOUS_CONTRACTIONS: Final[dict[str, tuple[str, frozenset[str]]]] = {
     ),
 }
 
+# Everyday verbs in their base form: what follows "I'll", "he'll", "we'd" ('ill text you',
+# 'hell explain'). With one of these (or an adverb before one) right after a fused form at the
+# start of a clause, the contraction reading is near-certain.
+EVERYDAY_BASE_VERBS: Final[frozenset[str]] = frozenset(
+    {
+    "accept", "add", "admit", "agree", "allow", "answer", "apologise", "apologize", "apply", "arrange",
+    "arrive", "ask", "attend", "avoid", "bake", "be", "become", "begin", "believe", "book", "borrow", "bother",
+    "bring", "build", "buy", "call", "cancel", "care", "carry", "catch", "change", "charge", "chat", "check",
+    "choose", "clean", "clear", "close", "collect", "come", "confirm", "consider", "contact", "cook", "copy",
+    "count", "cover", "create", "cry", "cut", "dance", "deal", "decide", "deliver", "describe", "die", "do",
+    "download", "draw", "dream", "drink", "drive", "drop", "eat", "email", "end", "enjoy", "enter", "explain",
+    "fall", "feed", "feel", "fetch", "fight", "figure", "fill", "find", "finish", "fix", "fly", "follow",
+    "forget", "forgive", "forward", "get", "give", "go", "grab", "grow", "guess", "handle", "hang", "happen",
+    "hate", "have", "hear", "help", "hide", "hit", "hold", "hope", "hurry", "hurt", "imagine", "install",
+    "invite", "join", "jump", "keep", "kill", "kiss", "knock", "know", "learn", "leave", "lend", "let", "lie",
+    "like", "listen", "live", "lock", "look", "lose", "love", "make", "manage", "mark", "marry", "meet",
+    "mention", "message", "mind", "miss", "move", "need", "notice", "offer", "open", "order", "organise",
+    "organize", "own", "pack", "pass", "pay", "phone", "pick", "plan", "play", "pop", "post", "practice",
+    "practise", "pray", "prefer", "prepare", "print", "promise", "prove", "pull", "push", "put", "quit",
+    "reach", "read", "realise", "realize", "remember", "remind", "rent", "repair", "repeat", "reply", "report",
+    "rest", "return", "ring", "run", "save", "say", "see", "sell", "send", "set", "settle", "share", "shoot",
+    "shop", "show", "shut", "sign", "sing", "sit", "sleep", "smile", "sort", "speak", "spend", "stand",
+    "start", "stay", "steal", "stick", "stop", "study", "suggest", "support", "swim", "take", "talk", "teach",
+    "tell", "text", "thank", "think", "throw", "tidy", "touch", "travel", "try", "turn", "understand",
+    "update", "upload", "use", "visit", "wait", "wake", "walk", "want", "warn", "wash", "watch", "wear", "win",
+    "wish", "wonder", "work", "worry", "write",
+    }
+)
+# Adverbs that sit between the contraction and its verb ("I'll just", "he'd probably").
+CONTRACTION_ADVERBS: Final[frozenset[str]] = frozenset(
+    {
+        "never", "just", "really", "always", "definitely", "still", "also", "probably", "soon",
+        "actually", "certainly", "surely", "gladly", "happily", "only", "even", "maybe", "then",
+        "already", "rather", "better", "obviously", "honestly", "totally", "absolutely", "simply",
+    }
+)
+# Words that follow the real word, not the contraction ('well put', 'shell shock', 'ID check').
+# 'Well never mind', 'Well put': after 'well' only a verb counts, never an adverb.
+_REAL_WORD_FOLLOWERS: Final[dict[str, frozenset[str]]] = {
+    "well": CONTRACTION_ADVERBS | frozenset({"thank", "say", "put", "read", "mean", "mind"}),
+    "ill": frozenset({"fit", "treat", "use", "will", "health"}),
+    "hell": frozenset({"fire", "break", "raise"}),
+    "shell": frozenset({"shock", "suit", "out"}),
+    "id": frozenset({"check", "card", "number", "scan", "match", "verify", "tag", "code", "photo"}),
+    "shed": frozenset({"light", "load", "tears", "weight", "skin"}),
+}
+
 CLOSING_CLAUSE_PUNCTUATION: Final[frozenset[str]] = frozenset({",", ".", ";", ":", "!", "?"})
 
 # High-confidence missing-space corrections: the fused token is not a valid
@@ -417,6 +476,21 @@ def lookup_ambiguous_contraction(word_lower: str, next_word_lower: str) -> str |
     contraction, followers = entry
     if followers and next_word_lower in followers:
         return contraction
+    return None
+
+
+def lookup_contraction_by_verb(word_lower: str, next_word_lower: str) -> str | None:
+    """
+    The contraction for a fused form that is also a real word when the next word is any everyday
+    verb or a pre-verbal adverb ('ill text', 'hell probably'), short of the real word's own
+    followers. Weaker evidence than `lookup_ambiguous_contraction`: callers also require the
+    phrase to start a clause.
+    """
+    entry = AMBIGUOUS_CONTRACTIONS.get(word_lower)
+    if entry is None or next_word_lower in _REAL_WORD_FOLLOWERS.get(word_lower, frozenset()):
+        return None
+    if next_word_lower in EVERYDAY_BASE_VERBS or next_word_lower in CONTRACTION_ADVERBS:
+        return entry[0]
     return None
 
 

@@ -137,3 +137,39 @@ def test_ai_rewrite_is_not_applied_when_the_screen_text_changed(rm: ResourceMana
 def test_screen_match_ignores_trailing_space_and_curly_quotes() -> None:
     assert screen_ends_with("Hello. They \u2019re going ", "They 're going")
     assert not screen_ends_with("Hello. They are going", "They is going ")
+
+
+class _Screen:
+    """A text field that, like the Windows injector, can only hand back keys it knows."""
+
+    def __init__(self) -> None:
+        self.text = ""
+
+    def execute_replacement(self, backspaces: int, text: str) -> None:
+        self.text = (self.text[:-backspaces] if backspaces else self.text) + text
+
+    def send_key(self, key_name: str, *, ctrl: bool = False) -> None:
+        from typen.adapters.windows.win32_injector import _NAV_VK
+
+        if key_name in _NAV_VK and not ctrl:
+            self.text += {"Space": " ", "Tab": "\t"}.get(key_name, "")
+
+
+def test_every_key_the_hook_may_take_can_be_handed_back() -> None:
+    from typen.adapters.windows.win32_injector import _NAV_VK
+
+    assert {"Space", "Tab", "Right", "Delete"} <= set(_NAV_VK)
+
+
+def test_a_space_taken_while_typen_lagged_still_splits_the_word_correctly(daemon: Any) -> None:
+    screen = _Screen()
+    daemon.injector = screen
+    ts = 100.0
+    for ch in "I like thegame":
+        ts += 30.0
+        screen.text += ch
+        daemon._handle_key_on_worker(KeyEvent(key_name="Space" if ch == " " else ch, char=ch, timestamp_ms=ts))
+    # The hook took this Space against an older state (a suggestion showing); on the worker it no
+    # longer applies, so it is handed back to the app and then corrected like any other Space.
+    daemon._accept_or_pass_on_worker(KeyEvent(key_name="Space", char=" ", timestamp_ms=ts + 30.0))
+    assert screen.text == "I like the game "

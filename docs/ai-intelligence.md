@@ -17,7 +17,7 @@
 Typen strictly separates real-time keystroke correction from heavy neural inference so typing latency never degrades:
 
 - Layer 1 (Always-On, < 0.4ms): Deterministic mmap Lexicon + SymSpell + Trigram Context Model + Confusion Sets.
-- Layer 2 (Local AI, On-Device): a grammar model (T5-mini, ONNX, about 58 MB) built into Typen checks a sentence in about 40 ms after a >= 400ms pause at a sentence boundary (non-focus-stealing Pause Pill) or via the explicit Ctrl+Shift+R hotkey. Each of its changes is scored on its own, and only the ones it clearly prefers are kept. Narrow rules for common errors the model misses (pronoun case such as 'Me and him went' or 'between you and I', 'Who's book', 'more easier', 'enjoys to swim', 'don't have no') run in the same check. The optional accuracy boost adds a small language model on top.
+- Layer 2 (Local AI, On-Device): a grammar model (T5-mini, ONNX, about 58 MB) built into Typen checks a sentence in about 40 ms after a >= 400ms pause at a sentence boundary (non-focus-stealing Pause Pill) or via the explicit Ctrl+Shift+R hotkey. Each of its changes is scored on its own, and only the ones it clearly prefers are kept. Narrow rules for common errors the model misses (pronoun case such as 'Me and him went' or 'between you and I', 'Who's book', 'more easier', 'enjoys to swim', 'don't have no', a missing possessive apostrophe as in 'my mums house') run in the same check. The optional accuracy boost adds a small language model on top.
 - Layer 3 (BYOK Cloud AI, Explicit Invocation Only): Direct HTTPS calls to OpenAI, Anthropic, Gemini, or custom OpenAI-compatible endpoints using your own API key stored in OS Keyring.
 
 <a id="layer2-hardware-selection"></a>
