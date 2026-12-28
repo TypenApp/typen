@@ -20,7 +20,8 @@ INPUT_KEYBOARD: Final[int] = w32.INPUT_KEYBOARD
 KEYEVENTF_KEYUP: Final[int] = w32.KEYEVENTF_KEYUP
 KEYEVENTF_UNICODE: Final[int] = w32.KEYEVENTF_UNICODE
 # Keys Typen may swallow (to accept a suggestion) and must hand back when it turns out not to apply.
-_NAV_VK: Final[dict[str, int]] = {"Tab": 0x09, "Right": 0x27, "Left": 0x25, "Up": 0x26, "Down": 0x28, "Delete": 0x2E, "Escape": 0x1B}
+# A key missing here is lost: the session would still count it as typed and delete one character too many.
+_NAV_VK: Final[dict[str, int]] = {"Space": 0x20, "Tab": 0x09, "Right": 0x27, "Left": 0x25, "Up": 0x26, "Down": 0x28, "Delete": 0x2E, "Escape": 0x1B}
 _EXTENDED_VK: Final[frozenset[int]] = frozenset({0x25, 0x26, 0x27, 0x28, 0x2E})
 
 if w32.IS_WINDOWS:
@@ -119,7 +120,7 @@ class Win32UnicodeInjector:
         return [_key(vk_control, 0), _key(vk_c, 0), _key(vk_c, KEYEVENTF_KEYUP), _key(vk_control, KEYEVENTF_KEYUP)]
 
     def send_key(self, key_name: str, *, ctrl: bool = False) -> None:
-        """Press and release a navigation key (Tab / Right / ...) so an intercepted key still reaches the app."""
+        """Press and release an intercepted key (Space / Tab / Right / ...) so it still reaches the app."""
         prefix = "ctrl+" if ctrl else ""
         self.history.append((0, "<key:" + prefix + key_name + ">"))
         vk = _NAV_VK.get(key_name)

@@ -14,6 +14,13 @@ Each release is tagged `vMAJOR.MINOR.PATCH` and published on
 Releases up to 2.1.0 were published as `-beta` pre-releases; from 3.0.0 on, every release is a plain
 `MAJOR.MINOR.PATCH` version.
 
+## [3.5.1] - 2026-12-28
+
+### Fixed
+- **Splitting joined words no longer eats a letter.** When Typen was briefly behind your typing, the Space after a run-together word could be held back and then lost, so 'thegame' became 'th game' instead of 'the game'. The Space now always reaches the app.
+- **The last Wrapped card reads clearly.** Each number sits right under its own label instead of next to the label below it.
+- **Wrapped starts over when you come back.** Leaving the Wrapped page and returning plays the cards from the first one again.
+
 ## [3.5.0] - 2026-12-28
 
 ### Added
