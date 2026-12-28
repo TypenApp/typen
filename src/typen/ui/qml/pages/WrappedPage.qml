@@ -21,6 +21,7 @@ Page {
     readonly property var sealed: wrapped.sealed || ({})
     readonly property var current: cardList.length > 0 ? cardList[Math.min(cardIndex, cardList.length - 1)] : ({})
     readonly property string shapeLabel: shape === "story" ? "Story" : "Square"
+    readonly property string name: String(wrapped.name || "")
 
     // ------------------------------------------------------------- autoplay
     // Like a status update: each card plays for a few seconds, then the next one starts.
@@ -46,7 +47,7 @@ Page {
     function cardSource(i) {
         if (i < 0 || i >= cardList.length)
             return ""
-        return "image://wrapped/" + year + "/" + String(cardList[i].id) + "/" + shape
+        return "image://wrapped/" + year + "/" + String(cardList[i].id) + "/" + shape + "?n=" + encodeURIComponent(name)
     }
 
     function go(i) {
@@ -318,7 +319,7 @@ Page {
             Layout.fillWidth: false
             horizontalAlignment: Text.AlignHCenter
             font.pixelSize: Theme.fsSmall
-            text: page.atEnd ? "That's your year. Press Space to watch it again."
+            text: page.atEnd ? (page.name !== "" ? "That's your year, " + page.name + ". " : "That's your year. ") + "Press Space to watch it again."
                              : "Click the right side for the next card, the left side to go back, and hold to pause. Arrow keys and Space work too."
         }
 
@@ -432,6 +433,22 @@ Page {
         Body { text: "Typen counts words and habits, never sentences or word order: how often you use each dictionary word, when you type, and how often a fix was needed. Names, passwords and anything not in the dictionary are never recorded. It is encrypted on your disk and nothing is sent anywhere." }
         Body { text: "The year still being collected stays sealed, even from you, until its reveal at the start of the Monday of New Year's Eve week (midnight UTC). Past years can be revisited here and exported. No part of Typen can delete or change Wrapped; uninstalling Typen is the only thing that erases it, and it asks first." }
         Body { visible: page.nextWrapped !== ""; text: page.nextWrapped; muted: false }
+        SettingRow {
+            label: "What Typen calls you"
+            description: "Shown on the first card, the persona card and the recap, so it travels with any card you share. Leave it empty to stay nameless."
+            Field {
+                id: nameField
+                width: 220
+                maximumLength: 24
+                placeholderText: "Your name or nickname"
+                text: String(bridge.settings.user_nickname || "")
+                onEditingFinished: {
+                    var v = text.trim()
+                    if (v !== String(bridge.settings.user_nickname || ""))
+                        bridge.setSettings(JSON.stringify({ user_nickname: v, nickname_asked: true }))
+                }
+            }
+        }
         ToggleRow {
             key: "wrapped_enabled"
             label: "Keep counting for Wrapped"

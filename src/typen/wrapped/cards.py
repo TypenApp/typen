@@ -85,6 +85,19 @@ _TONE_CYCLE: Final[tuple[str, ...]] = ("ink", "paper", "ink", "proof")
 DECOS: Final[tuple[str, ...]] = ("circle", "stripes", "rings", "dots", "blob", "squiggle")
 
 
+NICKNAME_MAX = 24
+
+
+def clean_nickname(raw: object) -> str:
+    """The nickname as it may appear on a card: printable, single-spaced, at most `NICKNAME_MAX` characters."""
+    text = "".join(ch for ch in str(raw or "") if ch.isprintable())
+    return " ".join(text.split())[:NICKNAME_MAX].strip()
+
+
+def _possessive(name: str) -> str:
+    return f"{name}'" if name.endswith(("s", "S")) else f"{name}'s"
+
+
 def _card(cid: str, eyebrow: str, headline: str, big: str = "", sub: str = "", **extra: Any) -> dict[str, Any]:
     card: dict[str, Any] = {"id": cid, "eyebrow": eyebrow, "headline": headline}
     if big:
@@ -134,15 +147,18 @@ def _accuracy_sub(accuracy_pct: float) -> str:
     return f"of your words. Typen quietly fixed the other {rest:.1f}%."
 
 
-def card_specs(report: dict[str, Any]) -> list[dict[str, Any]]:
+def card_specs(report: dict[str, Any], name: str = "") -> list[dict[str, Any]]:
     """
     The story deck for a report: one hero stat per card, so each one can be shared on its own,
-    then a recap card at the end. Cards the data cannot support are skipped.
+    then a recap card at the end. Cards the data cannot support are skipped. `name` is the
+    user's nickname; the intro, persona and recap cards address them by it.
     """
     year = report["year"]
+    name = clean_nickname(name)
     cards: list[dict[str, Any]] = [
-        _card("intro", f"Typen Wrapped {year}", "Your year in words", str(year),
-              "Here's how you typed. Sit back, it plays by itself."),
+        _card("intro", f"Typen Wrapped {year}", f"{_possessive(name)} year in words" if name else "Your year in words",
+              str(year), f"Here's how you typed, {name}. Sit back, it plays by itself." if name
+              else "Here's how you typed. Sit back, it plays by itself."),
     ]
     total = report["total_words"]
     days = int(report.get("active_days") or 0)
@@ -239,7 +255,8 @@ def card_specs(report: dict[str, Any]) -> list[dict[str, Any]]:
         cards.append(_card("spelling", "Spelling", "Your spelling is", regional["label"],
                            f"{uk}% colour, {100 - uk}% color."))
     persona = report["persona"]
-    cards.append(_card("persona", f"Typen Wrapped {year}", "You are a", persona["title"], persona["blurb"]))
+    cards.append(_card("persona", f"Typen Wrapped {year}", f"{name}, you are a" if name else "You are a",
+                       persona["title"], persona["blurb"]))
 
     summary = [{"label": "Words", "value": _n(total)}]
     if report["wpm_avg"]:
@@ -253,7 +270,8 @@ def card_specs(report: dict[str, Any]) -> list[dict[str, Any]]:
     if report["top_words"]:
         summary.append({"label": "Top word", "value": report["top_words"][0]["word"]})
     if total:
-        cards.append(_card("recap", f"Typen Wrapped {year}", f"My {year} in words", sub=persona["title"],
+        cards.append(_card("recap", f"Typen Wrapped {year}", f"{_possessive(name)} {year} in words" if name else f"My {year} in words",
+                           sub=persona["title"],
                            grid=summary[:6]))
 
     cards[0]["tone"] = "proof"
@@ -794,11 +812,12 @@ def export_cards(
     shapes: tuple[str, ...] = ("story", "square"),
     progress: Callable[[int, int], None] | None = None,
     render: Callable[[dict[str, Any], str], bytes] = card_png,
+    name: str = "",
 ) -> list[Path]:
     """Write every card in every requested shape as PNG; returns the paths. `progress(done, total)`."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    specs = card_specs(report)
+    specs = card_specs(report, name)
     total = len(specs) * len(shapes)
     written: list[Path] = []
     if progress is not None:

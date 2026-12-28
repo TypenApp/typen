@@ -30,6 +30,34 @@ Page {
         lead: "Typen corrects as you type, everywhere. Here is what it is doing right now."
     }
 
+    // --- Nickname (asked once) -----------------------------------------------
+    Card {
+        visible: bridge.settings.nickname_asked !== true && String(bridge.settings.user_nickname || "") === ""
+        SectionTitle {
+            title: "What should Typen call you?"
+            description: "A first name or nickname. Typen Wrapped, your year-end recap, greets you by it. It stays on this computer unless you share a card. You can change it later on the Wrapped page."
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+            Field {
+                id: nicknameField
+                Layout.preferredWidth: 260
+                maximumLength: 24
+                placeholderText: "Your name or nickname"
+                onAccepted: if (text.trim() !== "") saveNickname.clicked()
+            }
+            PrimaryButton {
+                id: saveNickname
+                text: "Save"
+                enabled: nicknameField.text.trim() !== ""
+                onClicked: bridge.setSettings(JSON.stringify({ user_nickname: nicknameField.text.trim(), nickname_asked: true }))
+            }
+            GhostButton { text: "Not now"; onClicked: bridge.setSetting("nickname_asked", true) }
+            Item { Layout.fillWidth: true }
+        }
+    }
+
     // --- Status -----------------------------------------------------------
     Card {
         RowLayout {

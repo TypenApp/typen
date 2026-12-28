@@ -79,6 +79,7 @@ from typen.updates.coordinator import AppUpdateCoordinator
 from typen.updates.language_resource_updater import LanguageResourceUpdater
 from typen.updates.model_updater import ModelUpdater
 from typen.version import APP_VERSION as APP_VERSION_STR
+from typen.wrapped.cards import clean_nickname
 from typen.wrapped.recorder import WrappedRecorder
 from typen.wrapped.service import WrappedService, make_lookup
 
@@ -474,7 +475,11 @@ class TypenDaemon:
         if year is None or year in self._wrapped_reveal_launched or self.on_wrapped_reveal is None:
             return None
         self._wrapped_reveal_launched.add(year)
-        self._notify(f"Your {year} Typen Wrapped is here", "Open Typen to see your year in words.")
+        name = clean_nickname(self.preference_store.get_typed("user_nickname"))
+        self._notify(
+            f"{name}, your {year} Typen Wrapped is here" if name else f"Your {year} Typen Wrapped is here",
+            "Open Typen to see your year in words.",
+        )
         if self.on_wrapped_reveal is not None:
             try:
                 self.on_wrapped_reveal(year)

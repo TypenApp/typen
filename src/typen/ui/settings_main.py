@@ -410,10 +410,21 @@ class SettingsController:
     # =========================================================================
     def get_wrapped_state(self) -> dict[str, Any]:
         """Revealed years only; the year still being collected is never included before its UTC reveal."""
+        from typen.wrapped.cards import card_specs
+
         ipc_res = self._call_ipc_if_online("wrapped.get_state")
-        state = ipc_res if ipc_res is not None else self._wrapped.state()
+        name = self._wrapped_name()
+        state = ipc_res if ipc_res is not None else self._wrapped.state(name=name)
+        if ipc_res is not None:
+            state["cards"] = {year: card_specs(report, name) for year, report in state.get("reports", {}).items()}
         state["enabled"] = bool(self._prefs.get_typed("wrapped_enabled"))
+        state["name"] = name
         return state
+
+    def _wrapped_name(self) -> str:
+        from typen.wrapped.cards import clean_nickname
+
+        return clean_nickname(self._prefs.get_typed("user_nickname"))
 
     def acknowledge_wrapped_reveal(self, year: int) -> dict[str, Any]:
         """Remember that the reveal overlay for `year` was shown (so it appears once per year)."""
@@ -457,7 +468,9 @@ class SettingsController:
         base = Path(directory) if directory else _default_share_dir()
         out = base / f"Typen Wrapped {int(year)}"
         try:
-            files = self._wrapped.export(int(year), out, tuple(shapes), progress=progress, render=self._wrapped_render)
+            files = self._wrapped.export(
+                int(year), out, tuple(shapes), progress=progress, render=self._wrapped_render, name=self._wrapped_name()
+            )
         except WrappedSealed as exc:
             raise PermissionError(str(exc)) from exc
         return {"directory": str(out), "count": len(files), "files": [str(f) for f in files]}
@@ -469,7 +482,7 @@ class SettingsController:
         report = self._wrapped_report(year)
         if report is None or shape not in SHAPES:
             return b""
-        for spec in card_specs(report):
+        for spec in card_specs(report, self._wrapped_name()):
             if spec["id"] == card_id:
                 return self._wrapped_render(spec, shape)
         return b""
@@ -494,9 +507,10 @@ class SettingsController:
                 old.unlink()
             except OSError:
                 pass
+        name = self._wrapped_name()
         if card_id is None:
-            return export_cards(report, out, (shape,), progress=progress, render=self._wrapped_render)
-        for index, spec in enumerate(card_specs(report), start=1):
+            return export_cards(report, out, (shape,), progress=progress, render=self._wrapped_render, name=name)
+        for index, spec in enumerate(card_specs(report, name), start=1):
             if spec["id"] == card_id:
                 if progress is not None:
                     progress(0, 1)

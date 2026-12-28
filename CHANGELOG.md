@@ -14,6 +14,11 @@ Each release is tagged `vMAJOR.MINOR.PATCH` and published on
 Releases up to 2.1.0 were published as `-beta` pre-releases; from 3.0.0 on, every release is a plain
 `MAJOR.MINOR.PATCH` version.
 
+## [3.7.0] - 2026-12-28
+
+### Added
+- **Typen asks what to call you.** The Overview page asks once for a first name or nickname, and Wrapped greets you by it: 'Ada's year in words' on the first card, 'Ada, you are a Night Owl', and 'Ada's 2026 in words' on the recap. The reveal notification uses it too. Change or clear it any time on the Wrapped page. It stays on this computer unless you share a card.
+
 ## [3.6.0] - 2026-12-28
 
 ### Improved
