@@ -89,7 +89,7 @@ CALLABLE_METHODS: frozenset[str] = frozenset(
         "check_for_updates",
         "apply_app_update",
         "try_text",
-        "open_sponsors_page",
+        "open_donate_page",
         "open_source_repository",
     }
 )

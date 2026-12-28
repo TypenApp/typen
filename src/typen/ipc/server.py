@@ -33,7 +33,6 @@ from typen.ipc.protocol import (
 from typen.licensing.entitlement_manager import (
     DONATE_URL,
     GITHUB_REPO_URL,
-    GITHUB_SPONSORS_URL,
 )
 from typen.preferences import settings_schema
 from typen.preferences.system_locale import detect_english_region
@@ -1030,7 +1029,6 @@ class LocalIPCServer:
                 "licence": "MIT",
                 "source_url": GITHUB_REPO_URL,
                 "donate_url": DONATE_URL,
-                "sponsors_url": GITHUB_SPONSORS_URL,
             }
 
         raise ValueError(f"Unknown IPC method: '{method}'")

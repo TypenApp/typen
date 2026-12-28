@@ -41,7 +41,6 @@ from typen.ipc.server import AVAILABLE_DOMAIN_PACK_METADATA
 from typen.licensing.entitlement_manager import (
     DONATE_URL,
     GITHUB_REPO_URL,
-    GITHUB_SPONSORS_URL,
     EntitlementManager,
 )
 from typen.preferences import settings_schema
@@ -1319,11 +1318,10 @@ class SettingsController:
             "licence": "MIT",
             "source_url": GITHUB_REPO_URL,
             "donate_url": DONATE_URL,
-            "sponsors_url": GITHUB_SPONSORS_URL,
         }
 
-    def open_sponsors_page(self) -> str:
-        """Open the official Typen GitHub Sponsors page in the user's default browser."""
+    def open_donate_page(self) -> str:
+        """Open the Typen donate page in the user's default browser."""
         import webbrowser
 
         url = str(self.get_about_state().get("donate_url") or DONATE_URL)
@@ -1418,14 +1416,14 @@ def _launch_native_fallback_ui(controller: SettingsController) -> int:
             ).pack(anchor="w", pady=(0, 4))
             ttk.Label(
                 tab,
-                text=f"GitHub Sponsors: {about.get('donate_url')}",
+                text=f"Donate: {about.get('donate_url')}",
             ).pack(anchor="w", pady=(0, 12))
             btn_row = ttk.Frame(tab)
             btn_row.pack(anchor="w")
             ttk.Button(
                 btn_row,
-                text="Sponsor Typen on GitHub Sponsors",
-                command=controller.open_sponsors_page,
+                text="Donate to Typen",
+                command=controller.open_donate_page,
             ).pack(side="left", padx=(0, 8))
             ttk.Button(
                 btn_row,

@@ -32,7 +32,7 @@ Page {
             Layout.fillWidth: true
             spacing: 8
             SecondaryButton { text: "Source on GitHub"; onClicked: bridge.call("open_source_repository", "{}") }
-            SecondaryButton { text: "Sponsor"; onClicked: bridge.call("open_sponsors_page", "{}") }
+            SecondaryButton { text: "Donate"; onClicked: bridge.call("open_donate_page", "{}") }
             GhostButton { text: "Website"; onClicked: bridge.openUrl("https://typen.org") }
         }
     }

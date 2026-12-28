@@ -9,7 +9,7 @@ trials or licence keys: every feature is available to everyone.
 - Website: <https://typen.org> (live demo runs the real engine)
 - Organisation: <https://github.com/TypenApp>
 - Downloads: GitHub Releases (<https://github.com/TypenApp/typen/releases>)
-- Donate: <https://github.com/sponsors/TypenApp>
+- Donate: <https://typen.org/donate>
 - Current version: `3.7.0` / `v3.7.0` (see [CHANGELOG.md](CHANGELOG.md) for what each release changes)
 
 ## Official `TypenApp` repositories
@@ -131,7 +131,7 @@ Code signing is environment-gated and off by default:
 ## Supporting the project
 
 Typen has no paid tier and never will. If it saves you time and enhances your typing experience, consider a donation at
-<https://github.com/sponsors/TypenApp>. Bug reports and pull requests are equally welcome.
+<https://typen.org/donate>. Bug reports and pull requests are equally welcome.
 
 ## Licence
 

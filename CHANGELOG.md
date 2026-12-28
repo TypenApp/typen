@@ -17,6 +17,7 @@ Releases up to 2.1.0 were published as `-beta` pre-releases; from 3.0.0 on, ever
 ## [3.7.0] - 2026-12-28
 
 ### Added
+- **Donations go to typen.org/donate.** The donate page lists Typen's Bitcoin, EVM and Solana wallets, with the coins and networks each one accepts, and a rounded QR code with the Typen mark in the centre. Each wallet card can be collapsed. The tray, the About page, the website and the repository funding button all open that page.
 - **Typen asks what to call you.** The Overview page asks once for a first name or nickname, and Wrapped greets you by it: 'Ada's year in words' on the first card, 'Ada, you are a Night Owl', and 'Ada's 2026 in words' on the recap. The reveal notification uses it too. Change or clear it any time on the Wrapped page. It stays on this computer unless you share a card.
 
 ## [3.6.0] - 2026-12-28

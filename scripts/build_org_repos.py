@@ -174,7 +174,7 @@ Typen is one small background service that fixes typos, homophones, punctuation,
 - **Website & Live Engine Demo**: <https://typen.org>
 - **Download Installers**: <https://github.com/TypenApp/typen/releases>
 - **Documentation**: <https://typen.org/docs>
-- **Sponsor Typen**: <https://github.com/sponsors/TypenApp>
+- **Donate**: <https://typen.org/donate>
 
 ---
 
