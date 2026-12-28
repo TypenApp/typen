@@ -2,8 +2,8 @@
 Flagged issues: words Typen is not sure enough about to change on its own.
 
 A low-confidence spelling decision (no candidate clears the threshold), a grammar finding
-('their is' / 'are -> is') or an omission found by the sentence checker is kept here as a
-`FlaggedIssue` instead of being applied. The overlay draws a red wavy underline under the word
+('their is' / 'are -> is'), an omission or a word to remove ('discussed about') found by the
+sentence checker is kept here as a `FlaggedIssue` instead of being applied. The overlay draws a red wavy underline under the word
 (only where its exact position is known) and the user can right-click it to see the
 suggestion. Everything in this module is pure so it can be tested without a window.
 """
@@ -21,7 +21,7 @@ from typing import Final, Literal
 
 from typen.core.models import CorrectionDecision, CorrectionReason
 
-IssueKind = Literal["spelling", "grammar", "omission"]
+IssueKind = Literal["spelling", "grammar", "omission", "removal"]
 
 MAX_ISSUES: Final[int] = 24
 _WORD_RE: Final[re.Pattern[str]] = re.compile(r"[A-Za-z][A-Za-z'\u2019-]*")
@@ -41,7 +41,7 @@ class FlaggedIssue:
 
     issue_id: int
     word: str
-    suggestion: str
+    suggestion: str  # empty for a removal
     kind: IssueKind
     before_word: str  # the word typed just before it (lower case), to tell repeats apart
     confidence: float = 0.0
@@ -115,7 +115,7 @@ class IssueBook:
         if (
             len(clean) < (_MIN_WORD_LEN if kind == "spelling" else 1)
             or not _WORD_RE.fullmatch(clean)
-            or not suggestion.strip()
+            or (not suggestion.strip()) != (kind == "removal")
             or suggestion.strip().lower() == clean.lower()
         ):
             return None
@@ -249,7 +249,7 @@ def match_case(original: str, suggestion: str) -> str:
 # Closed-class words: a grammar slip swaps one of these for another ('is' / 'are', 'their' /
 # 'there', 'a' / 'an') or leaves one out. A rewrite that swaps ordinary words is style, not a
 # mistake, and is never underlined.
-_FUNCTION_WORDS: Final[frozenset[str]] = frozenset(
+FUNCTION_WORDS: Final[frozenset[str]] = frozenset(
     """a an the this that these those my your his her its our their me him us them i you he she it we they
     is are was were be been being am do does did done have has had having will would shall should can
     could may might must to too two of off on in at by for from with without than then there theirs
@@ -258,6 +258,7 @@ _FUNCTION_WORDS: Final[frozenset[str]] = frozenset(
     don't doesn't didn't isn't aren't wasn't weren't haven't hasn't hadn't won't wouldn't can't couldn't
     i'm i've i'll i'd we're we've we'll they've they'll he's she's that's there's let's""".split()
 )
+_FUNCTION_WORDS = FUNCTION_WORDS
 
 
 def _agreement_forms(word: str) -> set[str]:
@@ -288,16 +289,20 @@ def _is_grammar_swap(word: str, replacement: str) -> bool:
     return b in _agreement_forms(a)
 
 
+is_grammar_swap = _is_grammar_swap
+
+
 def diff_clause_issues(original: str, suggested: str) -> list[tuple[str, str, IssueKind, str]]:
     """
     Compare a clause with the sentence checker's rewrite and return
     `(word, suggestion, kind, before_word)` for each word it would change:
 
-    * a word swapped for another ('are' -> 'is') is a grammar issue on that word;
+    * a word swapped for another ('are' -> 'is', 'now' -> 'know') is a grammar issue on that word;
     * a word added ('I going' -> 'I am going') is an omission, flagged on the word after the
-      gap with the missing word placed in front of it ('going' -> 'am going').
+      gap with the missing word placed in front of it ('going' -> 'am going');
+    * a closed-class word dropped mid-sentence ('discussed about the') is a removal.
 
-    Pure deletions are not flagged. Case-only differences are ignored.
+    Case-only differences are ignored. Whether a change is trustworthy is the caller's call.
     """
     a: Sequence[str] = original.split()
     b: Sequence[str] = suggested.split()
@@ -310,13 +315,18 @@ def diff_clause_issues(original: str, suggested: str) -> list[tuple[str, str, Is
         if tag == "replace" and (i2 - i1) == (j2 - j1):
             for k in range(i2 - i1):
                 word = a[i1 + k]
-                if not _is_grammar_swap(word, b[j1 + k]):
+                low_new = _strip_edge(b[j1 + k]).lower()
+                if not low_new or low_new == _strip_edge(word).lower():
                     continue
                 prev = _strip_edge(a[i1 + k - 1]).lower() if i1 + k > 0 else ""
                 out.append((word, match_case(word, _strip_edge(b[j1 + k])), "grammar", prev))
         elif tag == "replace" and (i2 - i1) == 1:
             if all(_strip_edge(w).lower() in _FUNCTION_WORDS for w in b[j1:j2]):
                 out.append((a[i1], " ".join(b[j1:j2]), "grammar", before))
+        elif tag == "delete" and (i2 - i1) == 1 and 0 < i1 and i2 < len(a):
+            word = a[i1]
+            if _strip_edge(word).lower() in _FUNCTION_WORDS | {"more", "most"}:
+                out.append((word, "", "removal", before))
         elif tag == "insert":
             inserted = " ".join(b[j1:j2])
             if not all(_strip_edge(w).lower() in _FUNCTION_WORDS for w in b[j1:j2]):

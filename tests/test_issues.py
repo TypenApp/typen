@@ -176,7 +176,15 @@ def test_omission_is_flagged_on_the_word_after_the_gap() -> None:
 
 def test_case_only_and_deletions_are_ignored() -> None:
     assert diff_clause_issues("We are here", "we are here") == []
-    assert diff_clause_issues("it is is fine", "it is fine") == []
+    assert diff_clause_issues("it is is fine", "it is fine") == [("is", "", "removal", "is")]
+    assert diff_clause_issues("it is fine today", "it is fine") == []
+
+
+def test_only_a_removal_has_no_suggestion() -> None:
+    book = IssueBook()
+    assert book.add("about", "", "removal", "discussed") is not None
+    assert book.add("about", "", "grammar", "talked") is None
+    assert book.add("about", "on", "removal", "spoke") is None
 
 
 def test_session_flags_clause_findings(session: InputSessionManager) -> None:

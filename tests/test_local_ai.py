@@ -60,6 +60,19 @@ class FakeGec:
         return text.replace("teh", "the")
 
 
+class ScoringGec:
+    """A grammar model that pads its rewrite and scores every target as given."""
+
+    def __init__(self, rewrite: str, scores: dict[str, float]) -> None:
+        self.rewrite, self.scores = rewrite, scores
+
+    def correct(self, text: str) -> str:
+        return self.rewrite
+
+    def score_targets(self, source: str, targets: list[str]) -> list[float]:
+        return [self.scores.get(t, -50.0) for t in targets]
+
+
 def _install(tmp_path: Path, spec: ModelSpec) -> ModelStore:
     store = ModelStore(tmp_path, opener=_opener())
     store.install(spec.model_id, background=False)
@@ -105,6 +118,76 @@ def test_cancelled_download_leaves_nothing_installed(tmp_path: Path, catalog: Mo
 
     store.install(catalog.model_id, on_progress=cancel_immediately, background=False)
     assert not store.is_installed(catalog.model_id)
+
+
+def _bundle(tmp_path: Path, spec: ModelSpec) -> Path:
+    shipped = tmp_path / "shipped"
+    ModelStore(shipped, opener=_opener()).install(spec.model_id, background=False)
+    return shipped
+
+
+def test_a_model_shipped_with_the_app_counts_as_installed_and_cannot_be_removed(
+    tmp_path: Path, catalog: ModelSpec
+) -> None:
+    shipped = _bundle(tmp_path, catalog)
+    store = ModelStore(tmp_path / "user", opener=_opener(b"never fetched"), bundled_dir=shipped)
+    assert store.is_bundled(catalog.model_id) and store.is_installed(catalog.model_id)
+    assert store.model_dir(catalog.model_id) == shipped / catalog.model_id
+    assert store.install(catalog.model_id, background=False).state == "installed"
+    assert not (tmp_path / "user" / catalog.model_id).exists()
+    store.remove(catalog.model_id)
+    assert (shipped / catalog.model_id / "model.bin").read_bytes() == PAYLOAD
+    assert store.state(catalog.model_id).state == "installed"
+
+
+def test_an_incomplete_shipped_copy_is_ignored(tmp_path: Path, catalog: ModelSpec) -> None:
+    shipped = _bundle(tmp_path, catalog)
+    (shipped / catalog.model_id / "model.bin").write_bytes(b"short")
+    store = ModelStore(tmp_path / "user", opener=_opener(), bundled_dir=shipped)
+    assert not store.is_bundled(catalog.model_id) and not store.is_installed(catalog.model_id)
+    assert store.install(catalog.model_id, background=False).state == "installed"
+    assert store.model_dir(catalog.model_id) == tmp_path / "user" / catalog.model_id
+
+
+def test_a_download_of_a_shipped_model_is_dropped(tmp_path: Path, catalog: ModelSpec) -> None:
+    _install(tmp_path / "user", catalog)
+    store = ModelStore(tmp_path / "user", opener=_opener(), bundled_dir=_bundle(tmp_path, catalog))
+    assert store.drop_unneeded_downloads() == [catalog.model_id]
+    assert not (tmp_path / "user" / catalog.model_id).exists()
+    assert store.is_installed(catalog.model_id) and store.drop_unneeded_downloads() == []
+
+
+def test_a_download_of_a_retired_model_is_dropped(tmp_path: Path) -> None:
+    retired = tmp_path / model_catalog.RETIRED_MODEL_IDS[0]
+    retired.mkdir()
+    (retired / "model.gguf").write_bytes(b"old")
+    (tmp_path / "unrelated").mkdir()
+    assert ModelStore(tmp_path).drop_unneeded_downloads() == [model_catalog.RETIRED_MODEL_IDS[0]]
+    assert not retired.exists() and (tmp_path / "unrelated").exists()
+    assert not set(model_catalog.RETIRED_MODEL_IDS) & set(CATALOG)
+
+
+def test_a_shipped_grammar_model_loads_and_reports_as_built_in(
+    tmp_path: Path, catalog: ModelSpec, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("typen.ai.local_model_manager.DEFAULT_GEC_MODEL_ID", catalog.model_id)
+    shipped = _bundle(tmp_path, catalog)
+    folders: list[Path] = []
+    ai = LocalModelManager(
+        is_pro_entitled=True,
+        models_dir=tmp_path / "user",
+        bundled_models_dir=shipped,
+        gec_factory=lambda folder: folders.append(folder) or FakeGec(),
+    )
+    assert ai.load_model() == catalog.model_id
+    assert folders == [shipped / catalog.model_id]
+    entry = next(m for m in ai.status()["models"] if m["id"] == catalog.model_id)
+    assert entry["state"] == "loaded" and entry["bundled"] is True
+
+
+def test_the_grammar_model_is_the_one_that_ships() -> None:
+    assert model_catalog.BUNDLED_MODEL_IDS == (model_catalog.DEFAULT_GEC_MODEL_ID,)
+    assert all(CATALOG[mid].kind == KIND_GEC_ONNX for mid in model_catalog.BUNDLED_MODEL_IDS)
 
 
 def test_remove_deletes_files(tmp_path: Path, catalog: ModelSpec) -> None:
@@ -214,6 +297,46 @@ def test_remove_model_unloads_it(tmp_path: Path, catalog: ModelSpec, monkeypatch
     ai.remove_model(catalog.model_id)
     assert not ai.is_model_loaded
     assert not store.is_installed(catalog.model_id)
+
+
+def test_vetted_model_edits_are_trusted_and_the_padding_is_dropped(
+    tmp_path: Path, catalog: ModelSpec, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("typen.ai.local_model_manager.DEFAULT_GEC_MODEL_ID", catalog.model_id)
+    store = _install(tmp_path, catalog)
+    typed = "I now what you mean."
+    gec = ScoringGec("I know what you really mean.", {typed: -20.0, "I know what you mean.": -10.0})
+    ai = LocalModelManager(is_pro_entitled=True, models_dir=tmp_path, store=store, gec_factory=lambda f: gec)
+    ai.load_model()
+    suggestion = ai.evaluate_sentence(typed, pause_elapsed_ms=450.0)
+    assert suggestion is not None
+    assert suggestion.suggested_sentence == "I know what you mean."
+    assert suggestion.trusted_sentence == "I know what you mean."
+
+
+def test_a_model_edit_without_a_score_is_not_trusted(
+    tmp_path: Path, catalog: ModelSpec, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("typen.ai.local_model_manager.DEFAULT_GEC_MODEL_ID", catalog.model_id)
+    store = _install(tmp_path, catalog)
+    ai = LocalModelManager(is_pro_entitled=True, models_dir=tmp_path, store=store, gec_factory=lambda f: FakeGec())
+    ai.load_model()
+    suggestion = ai.evaluate_sentence("I saw teh dog yesterday.", pause_elapsed_ms=450.0)
+    assert suggestion is not None
+    assert suggestion.suggested_sentence == "I saw the dog yesterday."
+    assert suggestion.trusted_sentence == "I saw teh dog yesterday."
+
+
+def test_an_edit_the_model_barely_prefers_is_dropped(
+    tmp_path: Path, catalog: ModelSpec, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("typen.ai.local_model_manager.DEFAULT_GEC_MODEL_ID", catalog.model_id)
+    store = _install(tmp_path, catalog)
+    typed = "The build is green again."
+    gec = ScoringGec("The building is green again.", {typed: -20.0, "The building is green again.": -19.0})
+    ai = LocalModelManager(is_pro_entitled=True, models_dir=tmp_path, store=store, gec_factory=lambda f: gec)
+    ai.load_model()
+    assert ai.evaluate_sentence(typed, pause_elapsed_ms=450.0) is None
 
 
 # ------------------------------------------------------------------ safety gate and workers

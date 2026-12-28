@@ -271,6 +271,38 @@ def test_correct_prose_is_untouched(session: InputSessionManager, sentence: str)
     assert _type_string(session, sentence + " ") == sentence + " "
 
 
+@pytest.mark.parametrize(
+    ("typed", "expected"),
+    [
+        ("I'll be their in five minutes. ", "I'll be there in five minutes. "),
+        ("We got their at six. ", "We got there at six. "),
+        ("It will be their turn next. ", "It will be their turn next. "),
+        ("I have two kids. ", "I have two kids. "),
+        ("I need two tickets and want two more. ", "I need two tickets and want two more. "),
+        ("I have two child. ", "I have two children. "),
+        ("Let's meet at the café. ", "Let's meet at the café. "),
+        ("That was a naïve plan. ", "That was a naïve plan. "),
+        ("This are my friends. ", "These are my friends. "),
+        ("That are mine. ", "Those are mine. "),
+        ("It are fine. ", "It is fine. "),
+        ("I like the books that are here. ", "I like the books that are here. "),
+    ],
+)
+def test_benchmark_regressions(session: InputSessionManager, typed: str, expected: str) -> None:
+    assert _type_string(session, typed) == expected
+
+
+@pytest.mark.parametrize(("word", "base"), [("datas", "data"), ("informations", "information")])
+def test_an_over_inflected_word_is_underlined_not_respelled(session: InputSessionManager, word: str, base: str) -> None:
+    assert _type_string(session, f"The {word} are wrong. ") == f"The {word} are wrong. "
+    assert [(i.word, i.suggestion) for i in session.issues.items()] == [(word, base)]
+
+
+def test_a_typo_of_an_inflection_is_still_corrected(session: InputSessionManager) -> None:
+    assert _type_string(session, "He gose home. ") == "He goes home. "
+    assert _type_string(session, "Two dogz barked. ") == "Two dogs barked. "
+
+
 def test_title_case_unknown_word_mid_sentence_is_treated_as_a_name(engine: TypenEngine) -> None:
     dec = engine.evaluate_token("Priya", EvaluationContext(is_sentence_start=False, prev1_word="with"))
     assert not dec.should_replace

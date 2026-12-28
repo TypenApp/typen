@@ -28,14 +28,17 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final
 
 from typen.ai.gec_onnx import ModelUnavailable, OnnxGecModel, is_safe_correction
-from typen.ai.llm_worker import LlamaCppWorker, LlmUnavailable, llama_cpp_available
+from typen.ai.gec_vetting import Judge, WordEdit, apply_edits, merge_edits, screened_edits, vetted_edits
+from typen.ai.llm_worker import LlamaCppWorker, LlmUnavailable, find_llama_server, llama_cpp_available
 from typen.ai.model_catalog import (
     CATALOG,
     DEFAULT_GEC_MODEL_ID,
     KIND_GEC_ONNX,
+    KIND_LLM_GGUF,
+    llama_runtime_file,
     recommended_llm_id,
 )
-from typen.ai.model_store import ModelStore
+from typen.ai.model_store import RUNTIME_DIR, ModelStore
 from typen.core.clause_rules import (
     SINGULAR_DISTRIBUTIVE_HEADS,
     fix_clause,
@@ -53,6 +56,8 @@ log = logging.getLogger(__name__)
 
 PAUSE_PILL_MIN_IDLE_MS: Final[float] = 400.0
 MODEL_IDLE_UNLOAD_SECONDS: Final[float] = 300.0
+# A pause check gives the LLM this long; a slower answer is dropped (and the next check skips it while busy).
+LLM_PAUSE_TIMEOUT_S: Final[float] = 4.0
 
 _ARTICLE_PAIR_RE: Final[re.Pattern[str]] = re.compile(r"\b(a|an|A|An)\s+([A-Za-z][A-Za-z'\-]{1,})\b")
 
@@ -115,9 +120,10 @@ class SentenceSuggestion:
     explanation: str
     confidence: float
     presentation_mode: str  # 'PAUSE_PILL' | 'HOTKEY_REWRITE'
-    # The sentence after the high-precision rules only, before any model edit. Underlines trust
-    # these changes; a model-only change has to prove itself (see `flag_clause_issues`).
-    rules_sentence: str = ""
+    # The sentence with only the changes underlines can trust: the high-precision rules' and the
+    # grammar model's edits that passed `vet_model_output`. Any other change has to prove itself
+    # (see `flag_clause_issues`).
+    trusted_sentence: str = ""
 
 
 class LocalModelManager:
@@ -142,13 +148,16 @@ class LocalModelManager:
         gec_factory: Callable[[Path], Any] | None = None,
         llm_factory: Callable[..., Any] | None = None,
         store: ModelStore | None = None,
+        bundled_models_dir: Path | None = None,
     ) -> None:
         self._is_pro = is_pro_entitled
         self._models_dir = models_dir
         self._resource_manager = resource_manager
         self._gec_factory = gec_factory
         self._llm_factory = llm_factory
-        self._store: ModelStore | None = store or (ModelStore(models_dir) if models_dir is not None else None)
+        self._store: ModelStore | None = store or (
+            ModelStore(models_dir, bundled_dir=bundled_models_dir) if models_dir is not None else None
+        )
         self._lock = threading.RLock()
         self._engine_ready = False
         self._explicitly_unloaded = False
@@ -162,7 +171,9 @@ class LocalModelManager:
         self._failures: dict[str, str] = {}
         # Heavy models the user asked for; re-loaded on demand after an idle unload.
         self._wanted_models: set[str] = set()
+        self._loading: set[str] = set()
         self._last_inference_time: float = 0.0
+        self._context_judge: Judge | None = None
 
     # ------------------------------------------------------------------ state
 
@@ -202,6 +213,10 @@ class LocalModelManager:
 
     def set_resource_manager(self, resource_manager: ResourceManager | None) -> None:
         self._resource_manager = resource_manager
+
+    def set_context_judge(self, judge: Judge | None) -> None:
+        """The n-gram second opinion on borderline grammar-model edits (`TypenEngine.swap_margin`)."""
+        self._context_judge = judge
 
     def set_pro_entitled(self, entitled: bool) -> None:
         self._is_pro = entitled
@@ -257,6 +272,7 @@ class LocalModelManager:
                 "fits_this_machine": spec.min_ram_mb <= hw.total_ram_mb,
                 "progress": 0.0,
                 "error": "",
+                "bundled": self._store is not None and self._store.is_bundled(spec.model_id),
             }
             if self._is_loaded(spec.model_id):
                 entry["state"] = "loaded"
@@ -284,7 +300,7 @@ class LocalModelManager:
             "active_model_id": self._active_model_id,
             "runtime": {
                 "onnx": _module_available("onnxruntime") and _module_available("tokenizers"),
-                "llama_cpp": llama_cpp_available(),
+                "llama_cpp": llama_cpp_available() or llama_runtime_file() is not None,
                 "packaged": bool(getattr(sys, "frozen", False)),
             },
             "recommended_llm_id": recommended_llm_id(hw.total_ram_mb),
@@ -339,6 +355,13 @@ class LocalModelManager:
                 self._load_heavy(target)
             elif model_id is not None and model_id in CATALOG:
                 self._failures[model_id] = "Download this model first."
+            if model_id is None and self._store is not None:
+                # A downloaded LLM is the accuracy boost: on whenever it is installed.
+                for llm_id in self._store.installed_ids():
+                    if CATALOG[llm_id].kind == KIND_LLM_GGUF and not self._is_loaded(llm_id):
+                        self._wanted_models.add(llm_id)
+                        self._load_in_background(llm_id)
+                        break
             self._active_model_id = self._gec_id or self._llm_id
             return self._active_model_id or "context-engine"
 
@@ -375,7 +398,8 @@ class LocalModelManager:
                     self._gec_id = model_id
                 else:
                     gguf = folder / spec.files[0].name
-                    worker = LlamaCppWorker(gguf, factory=self._llm_factory)
+                    server = None if self._llm_factory is not None else find_llama_server(folder / RUNTIME_DIR)
+                    worker = LlamaCppWorker(gguf, factory=self._llm_factory, server=server)
                     worker.start()
                     self._llm, self._llm_id = worker, model_id
             except (ModelUnavailable, LlmUnavailable) as exc:
@@ -449,29 +473,63 @@ class LocalModelManager:
 
     # ------------------------------------------------------------------ inference
 
-    def _run_models(self, sentence: str, *, hotkey: bool) -> str | None:
-        """Run the loaded grammar model (and, for hotkey rewrites, the LLM); None if no safe edit."""
+    def _run_models(self, sentence: str, *, hotkey: bool) -> tuple[str | None, bool]:
+        """
+        Run the loaded grammar model (and, for hotkey rewrites, the LLM). Returns the edited
+        sentence (None if no safe edit) and whether its edits were vetted one by one.
+        """
         if not self._is_pro or self._explicitly_unloaded:
-            return None
-        # Re-load models the user asked for that were released by the idle timer.
+            return None, False
+        # Re-load models the user asked for that were released by the idle timer. The LLM takes
+        # seconds to load, so a pause check starts that in the background and goes on without it.
         for wanted in sorted(self._wanted_models):
             if not self._is_loaded(wanted) and self._store is not None and self._store.is_installed(wanted):
-                spec = CATALOG[wanted]
-                if spec.kind == KIND_GEC_ONNX or hotkey:
+                if CATALOG[wanted].kind == KIND_GEC_ONNX or hotkey:
                     self._load_heavy(wanted)
-        result: str | None = None
+                else:
+                    self._load_in_background(wanted)
+        gec_edits: list[WordEdit] = []
+        scorer: Any = None
         if self._gec is not None:
             try:
                 candidate = self._gec.correct(sentence)
-                if is_safe_correction(sentence, candidate):
-                    result = candidate.strip()
+                scorer = getattr(self._gec, "score_targets", None)
+                if candidate.strip() != sentence.strip() and callable(scorer):
+                    gec_edits = vetted_edits(sentence, candidate, scorer, self._context_judge)
+                elif candidate.strip() != sentence.strip() and is_safe_correction(sentence, candidate):
+                    self._last_inference_time = time.monotonic()
+                    return candidate.strip(), False
             except Exception:
                 log.debug("grammar model inference failed", exc_info=True)
-        if result is None and hotkey and self._llm is not None and self._llm.is_ready:
-            result = self._llm.rewrite(sentence)
-        if result is not None:
-            self._last_inference_time = time.monotonic()
-        return result
+        llm_edits: list[WordEdit] = []
+        llm = self._llm
+        if llm is not None and llm.is_ready and (hotkey or not llm.busy):
+            proofread = llm.rewrite(
+                sentence, timeout=20.0 if hotkey else LLM_PAUSE_TIMEOUT_S, whole_answer_check=False
+            )
+            if proofread:
+                llm_edits = screened_edits(sentence, proofread, scorer if callable(scorer) else None)
+        edits = merge_edits(llm_edits, gec_edits)
+        if not edits:
+            return None, False
+        self._last_inference_time = time.monotonic()
+        result = apply_edits(sentence, edits).strip()
+        return (result, True) if result != sentence.strip() else (None, False)
+
+    def _load_in_background(self, model_id: str) -> None:
+        with self._lock:
+            if model_id in self._loading:
+                return
+            self._loading.add(model_id)
+
+        def load() -> None:
+            try:
+                self._load_heavy(model_id)
+            finally:
+                with self._lock:
+                    self._loading.discard(model_id)
+
+        threading.Thread(target=load, name=f"typen-load-{model_id}", daemon=True).start()
 
     def _clause_subject_number_bias(self, clause_tokens: tuple[str, ...], cand_low: str) -> float:
         """
@@ -644,10 +702,12 @@ class LocalModelManager:
 
         # 5. On-device models (only when genuinely loaded): the grammar model for everyone, the
         # LLM for explicit rewrite requests. Their output is accepted only as a small, safe edit.
-        rules_text = updated
-        model_text = self._run_models(updated, hotkey=triggered_by_hotkey)
+        trusted = updated
+        model_text, vetted = self._run_models(updated, hotkey=triggered_by_hotkey)
         if model_text is not None and model_text != updated:
             updated = model_text
+            if vetted:
+                trusted = updated
             explanations.append("On-device language model")
 
         if updated == sentence:
@@ -662,5 +722,5 @@ class LocalModelManager:
             explanation="; ".join(unique_reasons),
             confidence=0.95,
             presentation_mode=mode,
-            rules_sentence=rules_text,
+            trusted_sentence=trusted,
         )

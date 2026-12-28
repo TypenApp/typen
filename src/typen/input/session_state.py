@@ -44,6 +44,7 @@ from typen.input.issues import (
     IssueBook,
     IssueKind,
     diff_clause_issues,
+    is_grammar_swap,
     issue_from_decision,
     match_case,
     strip_edge,
@@ -215,8 +216,8 @@ class SessionEventOutcome:
 _SENTENCE_END = ".!?\u2026"
 # How many earlier words of the clause the as-you-type clause rules look at.
 CLAUSE_RULE_WINDOW: Final[int] = 7
-# A language-model edit the rules did not make is underlined only when the n-gram model
-# prefers it by at least this much (log-probability) between its neighbours.
+# A sentence-checker edit nobody vouched for is underlined only when the n-gram model prefers
+# it by at least this much (log-probability) between its neighbours.
 CLAUSE_LM_MARGIN: Final[float] = 0.5
 # Distinct words remembered per field for "typed it again, so it is meant" (spelling flags).
 SEEN_WORDS_CAP: Final[int] = 4000
@@ -674,12 +675,12 @@ class InputSessionManager:
         return " ".join(self._current_sentence_tokens)
 
     def arm_ai_clause_suggestion(
-        self, original_clause: str, suggested_clause: str, rules_clause: str | None = None
+        self, original_clause: str, suggested_clause: str, trusted_clause: str | None = None
     ) -> bool:
         """
         Arm a non-intrusive Layer-2 On-Device AI clause suggestion in `_active_prediction`
-        if the session still holds `original_clause` followed by a space. `rules_clause` is the
-        checker's text after its rules only (see `flag_clause_issues`).
+        if the session still holds `original_clause` followed by a space. `trusted_clause` holds
+        only the checker's changes that need no further proof (see `flag_clause_issues`).
         """
         current_clause = self.active_clause_for_ai()
         if not current_clause or current_clause != original_clause:
@@ -701,7 +702,7 @@ class InputSessionManager:
         if not orig_tail_words or not sugg_tail_words:
             return False
 
-        self.flag_clause_issues(original_clause, suggested_clause, rules_clause)
+        self.flag_clause_issues(original_clause, suggested_clause, trusted_clause)
         self._active_prediction = PredictionCandidate(
             mode="AI_REWRITE",
             display_text=display_words,
@@ -756,20 +757,20 @@ class InputSessionManager:
         self._issues.add(word, suggestion, "spelling", before_word=prev_word, confidence=found[1])
 
     def _clause_findings(
-        self, original: str, suggested: str, rules: str | None
+        self, original: str, suggested: str, trusted: str | None
     ) -> list[tuple[str, str, IssueKind, str]]:
         """
-        The changes worth underlining. Changes the high-precision rules made (`rules`) are
-        trusted. A change only the language model made must be a closed-class or agreement swap
-        that the n-gram model prefers by `CLAUSE_LM_MARGIN`. In a clause that is still open, the
-        last word is left alone: the word after it may make it right.
+        The changes worth underlining. Changes also in `trusted` (the high-precision rules' and
+        the grammar model's vetted edits) are kept. Any other change must be a closed-class or
+        agreement swap that the n-gram model prefers by `CLAUSE_LM_MARGIN`. In a clause that is
+        still open, the last word is left alone: the word after it may make it right.
         """
         words = [strip_edge(w) for w in original.split()]
         lows = [w.lower() for w in words]
         is_open = original.rstrip()[-1:] not in _SENTENCE_END
-        trusted = (
-            {(strip_edge(w).lower(), s.lower(), b) for w, s, _k, b in diff_clause_issues(original, rules)}
-            if rules
+        vouched = (
+            {(strip_edge(w).lower(), s.lower(), b) for w, s, _k, b in diff_clause_issues(original, trusted)}
+            if trusted
             else set()
         )
         out: list[tuple[str, str, IssueKind, str]] = []
@@ -781,8 +782,8 @@ class InputSessionManager:
             )
             if is_open and idx == len(lows) - 1:
                 continue
-            if (low, suggestion.lower(), before) not in trusted:
-                if kind != "grammar" or " " in suggestion.strip():
+            if (low, suggestion.lower(), before) not in vouched:
+                if kind != "grammar" or " " in suggestion.strip() or not is_grammar_swap(word, suggestion):
                     continue
                 after = words[idx + 1] if 0 <= idx < len(words) - 1 else ""
                 context = tuple(words[max(0, idx - 2) : idx]) if idx > 0 else ()
@@ -792,7 +793,7 @@ class InputSessionManager:
         return out
 
     def reconcile_clause_issues(
-        self, original_clause: str, suggested_clause: str | None, rules_clause: str | None = None
+        self, original_clause: str, suggested_clause: str | None, trusted_clause: str | None = None
     ) -> list[FlaggedIssue]:
         """
         A fresh check of `original_clause` (None: nothing to change) retracts the grammar and
@@ -803,7 +804,7 @@ class InputSessionManager:
             return []
         in_clause = {(w, lows[i - 1] if i else "") for i, w in enumerate(lows)}
         still = (
-            {(strip_edge(w).lower(), b) for w, _s, _k, b in self._clause_findings(original_clause, suggested_clause, rules_clause)}
+            {(strip_edge(w).lower(), b) for w, _s, _k, b in self._clause_findings(original_clause, suggested_clause, trusted_clause)}
             if suggested_clause
             else set()
         )
@@ -816,13 +817,13 @@ class InputSessionManager:
 
         return self._issues.retract(keep)
 
-    def flag_clause_issues(self, original_clause: str, suggested_clause: str, rules_clause: str | None = None) -> int:
-        """Flag the words the sentence checker would change (grammar swaps, omissions)."""
+    def flag_clause_issues(self, original_clause: str, suggested_clause: str, trusted_clause: str | None = None) -> int:
+        """Flag the words the sentence checker would change (swaps, omissions, removals)."""
         if not self._issue_flagging_allowed():
             return 0
         prefs = self._engine.preferences
         added = 0
-        for word, suggestion, kind, before in self._clause_findings(original_clause, suggested_clause, rules_clause):
+        for word, suggestion, kind, before in self._clause_findings(original_clause, suggested_clause, trusted_clause):
             if prefs is not None and (
                 prefs.is_custom_word(word.lower())
                 or prefs.is_rejected_pair(word.lower(), suggestion.lower(), before)

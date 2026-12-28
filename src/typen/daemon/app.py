@@ -40,6 +40,7 @@ from typen.adapters.windows.issue_underline import create_issue_underline_overla
 from typen.adapters.windows.win32_hook import Win32HookError, Win32KeyboardMouseHook
 from typen.ai.api_key_manager import ApiKeyManager
 from typen.ai.local_model_manager import LocalModelManager
+from typen.ai.model_store import BUNDLED_MODELS_DIR
 from typen.ai.provider_manager import BYOKProviderManager
 from typen.ai.spending_controls import SpendingController
 from typen.ai.usage_tracker import UsageTracker
@@ -223,11 +224,14 @@ class TypenDaemon:
             is_pro_entitled=True,
             models_dir=self._data_dir / "models",
             resource_manager=self.resource_manager,
+            bundled_models_dir=BUNDLED_MODELS_DIR,
         )
         self._model_idle_stop = threading.Event()
         self._model_idle_thread: threading.Thread | None = None
         if hasattr(self.engine, "set_local_ai"):
             self.engine.set_local_ai(self.local_ai)
+        if hasattr(self.engine, "swap_margin"):
+            self.local_ai.set_context_judge(self.engine.swap_margin)
         self.api_key_manager = ApiKeyManager(use_memory_backend=dry_run_hooks)
         self.usage_tracker = UsageTracker(self._data_dir / "ai_usage.sqlite3")
         self.spending_controller = SpendingController(usage_tracker=self.usage_tracker)
@@ -412,6 +416,13 @@ class TypenDaemon:
         snapshot = self.entitlement_manager.evaluate()
         self._snapshot = snapshot
         self.local_ai.set_pro_entitled(snapshot.pro_features_enabled)
+        store = self.local_ai.store
+        if store is not None:
+            try:
+                for model_id in store.drop_unneeded_downloads():
+                    log.info("removed the downloaded %s: built in or no longer offered", model_id)
+            except Exception:
+                log.debug("could not drop unneeded model downloads", exc_info=True)
         if snapshot.pro_features_enabled:
             try:
                 self.local_ai.load_model()
@@ -1632,7 +1643,7 @@ class TypenDaemon:
         self._issue_pill = issue
         self._issue_pill_rects = tuple(rects)
         overlay.show_at(
-            issue.suggestion,
+            issue.suggestion if issue.kind != "removal" else f"Remove \u201c{issue.word}\u201d",
             anchor,
             96,
             display_style="pill",
@@ -1659,8 +1670,9 @@ class TypenDaemon:
             self._ignore_issue(issue)
             return
         probe = self.caret_probe
+        sender = getattr(self.injector, "send_key", None)
         chars_after: int | None = None
-        if probe is not None:
+        if probe is not None and (issue.kind != "removal" or callable(sender)):
             # The right-click moved the caret, so the word is found where it was underlined first.
             selector = getattr(probe, "select_issue_at", None)
             if callable(selector) and selector(issue, rects):
@@ -1674,8 +1686,13 @@ class TypenDaemon:
             if self._issue_underlines is not None:
                 self._issue_underlines.nudge()
             return
-        self.injector.execute_replacement(0, issue.suggestion)
-        sender = getattr(self.injector, "send_key", None)
+        if issue.kind == "removal" and callable(sender):
+            # The word is selected: one Delete removes it, a second the space after it.
+            sender("Delete")
+            sender("Delete")
+            chars_after = max(0, chars_after - 1)
+        else:
+            self.injector.execute_replacement(0, issue.suggestion)
         if callable(sender) and chars_after:
             for _ in range(chars_after):
                 sender("Right")
@@ -1789,14 +1806,14 @@ class TypenDaemon:
             return
         changed = sugg is not None and sugg.suggested_sentence != clause
         suggested = sugg.suggested_sentence if sugg is not None and changed else None
-        rules = (sugg.rules_sentence or None) if sugg is not None else None
+        trusted = (sugg.trusted_sentence or None) if sugg is not None else None
 
         def _apply_pill() -> None:
             with self._pause_pill_lock:
                 if seq != self._pause_pill_seq:
                     return
             # Every re-check, including one that finds nothing, withdraws underlines it no longer backs.
-            retracted = self.session.reconcile_clause_issues(clause, suggested, rules)
+            retracted = self.session.reconcile_clause_issues(clause, suggested, trusted)
             if retracted:
                 pill = self._issue_pill
                 if pill is not None and any(i.issue_id == pill.issue_id for i in retracted):
@@ -1805,7 +1822,7 @@ class TypenDaemon:
                         self.ghost_overlay.hide()
                 if self._issue_underlines is not None:
                     self._issue_underlines.nudge(typed=False)
-            if suggested is not None and self.session.arm_ai_clause_suggestion(clause, suggested, rules):
+            if suggested is not None and self.session.arm_ai_clause_suggestion(clause, suggested, trusted):
                 self._sync_ghost_overlay()
 
         self.dispatcher.post_call(_apply_pill)

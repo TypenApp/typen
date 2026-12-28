@@ -1120,6 +1120,8 @@ def evaluate_contextual_grammar(
             return None
 
         if subj_head in ("it", "this", "that") and prev_before_subj not in PREPOSITIONS_AND_PARTITIVES:
+            if subj_head != "it" and token_lower in ("are", "were"):
+                return None  # 'This are my friends' means 'These are' as often as 'This is'
             if (
                 len(subj_tokens) == 1
                 or prev_before_subj in CLAUSE_BOUNDARY_TOKENS

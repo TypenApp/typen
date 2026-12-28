@@ -121,3 +121,35 @@ class OnnxGecModel:
         lead = text[: len(text) - len(text.lstrip())]
         trail = text[len(text.rstrip()) :]
         return f"{lead}{decoded}{trail}"
+
+    def _ids(self, text: str) -> list[int]:
+        ids = list(self._tok.encode(text.strip()).ids[:MAX_INPUT_TOKENS])
+        if not ids or ids[-1] != 1:
+            ids = [*ids[:-1], 1] if len(ids) >= MAX_INPUT_TOKENS else [*ids, 1]
+        return ids
+
+    def score_targets(self, source: str, targets: list[str]) -> list[float]:
+        """
+        Log-probability of producing each of `targets` as the correction of `source`. Comparing
+        the score of `source` itself with a variant tells how strongly the model wants that edit.
+        """
+        import numpy as np
+
+        input_ids = np.array([self._ids(source)], dtype=np.int64)
+        mask = np.ones_like(input_ids)
+        (hidden,) = self._enc.run(None, {"input_ids": input_ids, "attention_mask": mask})
+        scores: list[float] = []
+        for target in targets:
+            tgt = self._ids(target)
+            logits = self._dec.run(
+                ["logits"],
+                {
+                    "input_ids": np.array([[0, *tgt[:-1]]], dtype=np.int64),
+                    "encoder_attention_mask": mask,
+                    "encoder_hidden_states": hidden,
+                },
+            )[0][0].astype(np.float64)
+            logits -= logits.max(axis=-1, keepdims=True)
+            log_probs = logits - np.log(np.exp(logits).sum(axis=-1, keepdims=True))
+            scores.append(float(log_probs[np.arange(len(tgt)), tgt].sum()))
+        return scores

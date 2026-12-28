@@ -41,7 +41,7 @@ def _underlines(engine: TypenEngine, checker: LocalModelManager, sentence: str) 
     typed = _type_string(session, sentence + " ").rstrip()
     sugg = checker.evaluate_sentence(typed, triggered_by_hotkey=True)
     if sugg is not None and sugg.suggested_sentence != typed:
-        session.flag_clause_issues(typed, sugg.suggested_sentence, sugg.rules_sentence)
+        session.flag_clause_issues(typed, sugg.suggested_sentence, sugg.trusted_sentence)
     return typed, [(i.word, i.suggestion) for i in session.issues.items()]
 
 
@@ -94,6 +94,22 @@ def test_model_swap_the_ngram_model_backs_is_underlined(engine: TypenEngine) -> 
     session = InputSessionManager(engine=engine)
     assert session.flag_clause_issues("We is ready.", "We are ready.", "We is ready.") == 1
     assert [(i.word, i.suggestion, i.kind) for i in session.issues.items()] == [("is", "are", "grammar")]
+
+
+def test_vetted_model_findings_are_trusted(engine: TypenEngine) -> None:
+    session = InputSessionManager(engine=engine)
+    fixed = "I know what you mean."
+    assert session.flag_clause_issues("I now what you mean.", fixed, fixed) == 1
+    assert [(i.word, i.suggestion) for i in session.issues.items()] == [("now", "know")]
+    removed = "We discussed the plan."
+    assert session.flag_clause_issues("We discussed about the plan.", removed, removed) == 1
+    issue = next(i for i in session.issues.items() if i.kind == "removal")
+    assert (issue.word, issue.suggestion) == ("about", "")
+
+
+def test_an_unvouched_content_swap_is_not_underlined(engine: TypenEngine) -> None:
+    session = InputSessionManager(engine=engine)
+    assert session.flag_clause_issues("I now what you mean.", "I know what you mean.", "I now what you mean.") == 0
 
 
 def test_rules_findings_are_trusted(engine: TypenEngine) -> None:

@@ -2,8 +2,9 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-// One downloadable on-device model: honest state (not installed / downloading / installed /
-// loaded / failed), a progress bar while downloading, and actions that go to the Typen daemon.
+// One on-device model: honest state (not installed / downloading / installed / loaded / failed),
+// a progress bar while downloading, and actions that go to the Typen daemon. A model that ships
+// with the app (`info.bundled`) is never downloaded or removed.
 ColumnLayout {
     id: row
     property var info: ({})
@@ -34,14 +35,14 @@ ColumnLayout {
                 Layout.fillWidth: true
             }
             Body {
-                text: (info.size_mb ? info.size_mb + " MB  ·  " : "") + String(info.license || "") + (info.fits_this_machine === false ? "  ·  needs more memory than this PC has" : "")
+                text: (info.size_mb && !info.bundled ? info.size_mb + " MB  ·  " : "") + String(info.license || "") + (info.fits_this_machine === false ? "  ·  needs more memory than this PC has" : "")
                 font.family: Theme.mono
                 font.pixelSize: 11
             }
         }
         Pill {
-            label: row.state === "loaded" ? "loaded in memory"
-                : row.state === "installed" ? "downloaded, not loaded"
+            label: row.state === "loaded" ? (info.bundled ? "built in, loaded" : "loaded in memory")
+                : row.state === "installed" ? (info.bundled ? "built in, not loaded" : "downloaded, not loaded")
                 : row.state === "downloading" ? "downloading " + Math.round((info.progress || 0) * 100) + "%"
                 : row.state === "failed" ? "failed"
                 : row.state === "unavailable" ? "unavailable"
@@ -71,7 +72,7 @@ ColumnLayout {
             onClicked: row.action("update_ai_settings", { unload_local_model: true })
         }
         GhostButton {
-            visible: row.state === "installed" || row.state === "loaded"
+            visible: (row.state === "installed" || row.state === "loaded") && !info.bundled
             text: "Remove"
             onClicked: row.action("remove_local_model", { model_id: info.id })
         }

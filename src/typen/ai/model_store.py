@@ -4,6 +4,9 @@ On-disk store and verified downloader for optional on-device models.
 Layout: `<models_dir>/<model_id>/<file>` plus an `.installed` marker written only after
 every file has been downloaded and matched its pinned SHA-256. A half-finished or
 tampered model is therefore never reported as installed.
+
+A model can also ship inside the app (`resources/models/<model_id>`, same layout). That copy
+is read-only: it counts as installed, is always the one used, and is never removed.
 """
 
 from __future__ import annotations
@@ -11,17 +14,29 @@ from __future__ import annotations
 import hashlib
 import logging
 import shutil
+import tarfile
 import threading
 import urllib.request
+import zipfile
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from typen.ai.model_catalog import CATALOG, ModelSpec
+from typen.ai.model_catalog import CATALOG, RETIRED_MODEL_IDS, ModelSpec
 
 log = logging.getLogger(__name__)
 
+
+def _resolve_bundled_models_dir() -> Path:
+    from typen.intelligence.resource_manager import DEFAULT_BUNDLED_DIR
+
+    return DEFAULT_BUNDLED_DIR.parent / "models"
+
+
+BUNDLED_MODELS_DIR: Path = _resolve_bundled_models_dir()
+
 INSTALLED_MARKER = ".installed"
+RUNTIME_DIR = "runtime"
 _CHUNK = 1024 * 256
 
 ProgressFn = Callable[[int, int], None]
@@ -43,6 +58,23 @@ class InstallState:
     error: str = ""
 
 
+def extract_archive(archive: Path, dest: Path) -> None:
+    """Unpack a verified .zip or .tar.gz into `dest`, refusing any member that would land outside it."""
+    if dest.exists():
+        shutil.rmtree(dest)
+    dest.mkdir(parents=True)
+    root = dest.resolve()
+    if archive.name.endswith(".zip"):
+        with zipfile.ZipFile(archive) as zf:
+            for member in zf.namelist():
+                if not (root / member).resolve().is_relative_to(root):
+                    raise ValueError(f"{archive.name}: unsafe path {member!r}")
+            zf.extractall(dest)  # noqa: S202 (every member checked above)
+    else:
+        with tarfile.open(archive) as tf:
+            tf.extractall(dest, filter="data")
+
+
 def sha256_of(path: Path) -> str:
     digest = hashlib.sha256()
     with open(path, "rb") as handle:
@@ -60,9 +92,11 @@ class ModelStore:
         *,
         opener: Callable[..., object] | None = None,
         catalog: Mapping[str, ModelSpec] | None = None,
+        bundled_dir: Path | None = None,
     ) -> None:
         self._catalog: Mapping[str, ModelSpec] = catalog if catalog is not None else CATALOG
         self._dir = models_dir
+        self._bundled_dir = bundled_dir
         self._opener = opener or urllib.request.urlopen
         self._lock = threading.Lock()
         self._active: dict[str, tuple[threading.Thread, threading.Event]] = {}
@@ -74,16 +108,24 @@ class ModelStore:
         return self._dir
 
     def model_dir(self, model_id: str) -> Path:
+        """Where `model_id` is read from: the copy shipped with the app, else the user's download."""
+        if self._bundled_dir is not None and self.is_bundled(model_id):
+            return self._bundled_dir / model_id
         return self._dir / model_id
 
     # ------------------------------------------------------------------ queries
 
     def is_installed(self, model_id: str) -> bool:
+        return self._complete(self._dir / model_id, model_id) or self.is_bundled(model_id)
+
+    def is_bundled(self, model_id: str) -> bool:
+        return self._bundled_dir is not None and self._complete(self._bundled_dir / model_id, model_id)
+
+    def _complete(self, folder: Path, model_id: str) -> bool:
         spec = self._catalog.get(model_id)
-        if spec is None:
+        if spec is None or not (folder / INSTALLED_MARKER).exists():
             return False
-        folder = self.model_dir(model_id)
-        if not (folder / INSTALLED_MARKER).exists():
+        if any(f.extract for f in spec.files) and not (folder / RUNTIME_DIR).is_dir():
             return False
         return all((folder / f.name).exists() and (folder / f.name).stat().st_size == f.size for f in spec.files)
 
@@ -116,6 +158,8 @@ class ModelStore:
         spec = self._catalog.get(model_id)
         if spec is None:
             raise KeyError(f"Unknown model id: {model_id}")
+        if self.is_bundled(model_id):
+            return InstallState(model_id, "installed", 1.0)
         with self._lock:
             existing = self._active.get(model_id)
             if existing is not None and existing[0].is_alive():
@@ -141,11 +185,26 @@ class ModelStore:
         if entry is not None:
             entry[1].set()
 
+    def drop_unneeded_downloads(self) -> list[str]:
+        """
+        Delete downloads of models the app now ships with (the bytes are pinned, so identical)
+        and of models Typen no longer offers.
+        """
+        dropped = [mid for mid in self._catalog if self.is_bundled(mid) and (self._dir / mid).exists()]
+        for mid in dropped:
+            self.remove(mid)
+        for mid in RETIRED_MODEL_IDS:
+            folder = self._dir / mid
+            if mid not in self._catalog and folder.is_dir():
+                shutil.rmtree(folder, ignore_errors=True)
+                dropped.append(mid)
+        return dropped
+
     def remove(self, model_id: str) -> bool:
         if model_id not in self._catalog:
             return False
         self.cancel(model_id)
-        folder = self.model_dir(model_id)
+        folder = self._dir / model_id
         if folder.exists():
             shutil.rmtree(folder, ignore_errors=True)
         with self._lock:
@@ -156,7 +215,7 @@ class ModelStore:
     # ------------------------------------------------------------------ internals
 
     def _run_install(self, spec: ModelSpec, cancel: threading.Event, on_progress: ProgressFn | None) -> None:
-        folder = self.model_dir(spec.model_id)
+        folder = self._dir / spec.model_id
         total = spec.total_bytes
         done_before = 0
         try:
@@ -168,10 +227,14 @@ class ModelStore:
                     if sha256_of(target) == model_file.sha256:
                         done_before += model_file.size
                         self._report(spec.model_id, done_before, total, on_progress)
+                        if model_file.extract:
+                            extract_archive(target, folder / RUNTIME_DIR)
                         continue
                     target.unlink(missing_ok=True)
                 self._download_file(spec, model_file.url, model_file.sha256, target, cancel, done_before, total, on_progress)
                 done_before += model_file.size
+                if model_file.extract:
+                    extract_archive(target, folder / RUNTIME_DIR)
             (folder / INSTALLED_MARKER).write_text(spec.model_id, encoding="utf-8")
             self._report(spec.model_id, total, total, on_progress)
         except DownloadCancelled:

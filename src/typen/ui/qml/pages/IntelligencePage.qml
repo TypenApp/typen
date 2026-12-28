@@ -85,16 +85,16 @@ Page {
 
     Card {
         SectionTitle {
-            title: "Downloadable models"
-            description: "Optional. Each model is downloaded straight to this computer, checked against a fixed SHA-256 fingerprint, and only ever used locally. A model counts as loaded only while it is really in memory; it is released again after a few idle minutes."
+            title: "On-device models"
+            description: "The grammar model is built into Typen. Any other model is an optional download, straight to this computer and checked against a fixed SHA-256 fingerprint. Every model is only ever used locally, counts as loaded only while it is really in memory, and is released again after a few idle minutes."
         }
         Body {
             visible: modelStatus.runtime && (!modelStatus.runtime.onnx || !modelStatus.runtime.llama_cpp)
             text: modelStatus.runtime && modelStatus.runtime.packaged
                 ? (!modelStatus.runtime.onnx ? "This copy of Typen doesn't include ONNX Runtime, so the grammar model can't run yet; updating Typen adds it. " : "")
-                    + (!modelStatus.runtime.llama_cpp ? "Language models (llama.cpp) aren't included in the downloadable app yet." : "")
+                    + (!modelStatus.runtime.llama_cpp ? "The accuracy boost can't run on this kind of computer yet." : "")
                 : (modelStatus.runtime && !modelStatus.runtime.onnx ? "ONNX Runtime isn't installed (pip install \"typen[local-ai]\"), so the grammar model can't run here. " : "")
-                    + (modelStatus.runtime && !modelStatus.runtime.llama_cpp ? "The llama.cpp runtime isn't installed (pip install \"typen[local-llm]\"), so language models can't run here." : "")
+                    + (modelStatus.runtime && !modelStatus.runtime.llama_cpp ? "The accuracy boost can't run on this kind of computer yet." : "")
             font.pixelSize: Theme.fsSmall
         }
         Repeater {

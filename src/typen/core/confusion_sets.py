@@ -433,6 +433,21 @@ _QUANTIFIER_FILLERS: Final[frozenset[str]] = frozenset(
 )
 
 
+_BEFORE_ADVERB_THERE: Final[frozenset[str]] = frozenset(
+    {
+        "be", "been", "being", "get", "gets", "got", "getting", "go", "goes", "went", "going",
+        "stay", "stays", "stayed", "staying", "arrive", "arrived", "back", "over", "out", "up", "down",
+    }
+)
+_AFTER_ADVERB_THERE: Final[frozenset[str]] = frozenset(
+    {
+        "in", "at", "on", "by", "for", "with", "soon", "tomorrow", "today", "tonight", "later",
+        "early", "now", "already", "yet", "before", "after", "around", "until", "when", "yesterday",
+        "again", "too", "first", "together", "alone", "anyway", "and", "but", "so", "right",
+    }
+)
+
+
 def score_confusion_context(
     candidate_lower: str,
     prev1_lower: str | None,
@@ -699,6 +714,13 @@ def evaluate_retroactive_two_word_confusion(
             return "is"
         if p_low == "were" and c_low in ("one", "nobody", "nothing"):
             return "was"
+
+    # 'be their in five minutes', 'got their at six': after 'be' or a verb of motion, a place or
+    # time word makes it the adverb 'there' (but 'be their turn' keeps the possessive).
+    if p_low in ("their", "they're") and p2_low in _BEFORE_ADVERB_THERE:
+        if c_low in _AFTER_ADVERB_THERE:
+            return "there"
+        return None
 
     # Scored possessive / contraction pairs beyond its/it's ('your going' -> "you're going",
     # "they're house" -> 'their house', 'whose coming' -> "who's coming").
