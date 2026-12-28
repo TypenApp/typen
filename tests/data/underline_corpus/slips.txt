@@ -1,0 +1,123 @@
+# Sentences with one slip each: <slip sentence> | <the word that should be underlined>
+# The underline checker should catch as many as it can; the test only guards the floor.
+The results is clear. | is
+The reports was sent yesterday. | was
+My friends is coming over tonight. | is
+The children was playing outside. | was
+The files has been uploaded. | has
+The emails needs to go out today. | needs
+The students is ready for the test. | is
+The prices was higher than last year. | was
+The doors was left open. | was
+The keys is on the table. | is
+The users has asked for this feature. | has
+The tickets was sold out. | was
+These problems is easy to fix. | is
+Those cars was parked badly. | was
+The teams was ready to start. | was
+The apples was bruised. | was
+The cats is asleep. | is
+The windows was dirty. | was
+The changes was approved. | was
+The questions was difficult. | was
+He go to the gym every day. | go
+She like the new design. | like
+It work on my machine. | work
+The app crash when I open it. | crash
+My brother live in Manchester. | live
+The printer need more paper. | need
+He don't know the answer. | don't
+She don't want to come. | don't
+It don't matter. | don't
+The manager have approved it. | have
+My mum have a cold. | have
+He have finished the report. | have
+She are my best friend. | are
+He were late again. | were
+It were a long day. | were
+The server are down. | are
+The meeting are at noon. | are
+The book are on the shelf. | are
+There is many reasons to stay. | is
+There is three options. | is
+There was many people at the event. | was
+There's many ways to do it. | There's
+I could of finished earlier. | of
+You should of told me. | of
+We would of come if we'd known. | of
+They might of left already. | of
+She must of forgotten. | of
+I'm suppose to be there at nine. | suppose
+We were use to the noise. | use
+He is use to working late. | use
+I want to loose some weight. | loose
+Your welcome to stay. | Your
+Your going to love it. | Your
+Their going to be late. | Their
+Their is a problem with the build. | Their
+There car is outside. | There
+I like there house. | there
+They're house is lovely. | They're
+Its going to rain. | Its
+I think its broken. | its
+The company lost it's biggest client. | it's
+The dog wagged it's tail. | it's
+I'm taller then my brother. | then
+It's better then nothing. | then
+She is smarter then him. | then
+Who's book is this? | Who's
+I need a hour to finish. | a
+She is a honest person. | a
+He ate a apple. | a
+It was a excellent idea. | a
+We waited a hour. | a
+I bought an new phone. | an
+It was an big mistake. | an
+He is an good friend. | an
+She gave me an book. | an
+We had an long meeting. | an
+I sent the the file. | the
+We went to to the park. | to
+It is is broken. | is
+Can you you call me? | you
+I will will be late. | will
+He go to school yesterday. | go
+I have went there before. | went
+She has went home. | went
+They have ate already. | ate
+I seen it yesterday. | seen
+We was there all day. | was
+You was right. | was
+They was late. | was
+I were tired. | were
+He have to leave. | have
+Everyone are here. | are
+Nobody know the answer. | know
+Each of them have a key. | have
+The list of items are long. | are
+One of the reasons are cost. | are
+This is a advantage. | a
+That was an mistake. | an
+Me and him went to the shop. | Me
+I does my homework. | does
+He can goes now. | goes
+She will comes tomorrow. | comes
+They should leaves now. | leaves
+I am agree with you. | am
+He is knowing the answer. | is
+We discussed about the plan. | about
+She told to me the truth. | to
+The informations are wrong. | informations
+I need some advices. | advices
+I has a question. | has
+You is late. | is
+We is ready. | is
+This are my friends. | are
+These is my notes. | is
+That are a good idea. | are
+Those is mine. | is
+I am going to the cinema yesterday. | am
+Its been a long week. | Its
+He don't care. | don't
+The datas are ready. | datas
+Alot of people came. | Alot

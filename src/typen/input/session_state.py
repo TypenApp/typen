@@ -39,7 +39,15 @@ from typen.core.punctuation import (
 )
 from typen.core.text_norm import apostrophe_style, normalize_apostrophes, restyle_apostrophes
 from typen.input.diff_planner import ReplacementPlan, SuffixDiffPlanner
-from typen.input.issues import IssueBook, diff_clause_issues, issue_from_decision, match_case
+from typen.input.issues import (
+    FlaggedIssue,
+    IssueBook,
+    IssueKind,
+    diff_clause_issues,
+    issue_from_decision,
+    match_case,
+    strip_edge,
+)
 from typen.input.ports import FocusContext, KeyAction, KeyEvent, TextInjectorPort
 from typen.input.transaction_ledger import TransactionLedger
 from typen.input.word_buffer import (
@@ -195,6 +203,8 @@ class SessionEventOutcome:
     replacement_plan: ReplacementPlan | None = None
     decision: CorrectionDecision | None = None
     reverted_word: str | None = None
+    # A reverted word the user then finished with a delimiter: they meant it, so it can be learned.
+    committed_revert: str | None = None
     sentence_completed_text: str | None = None  # Populated for Pro Layer 2 async trigger
     # Why a plan without a CorrectionDecision was produced (punctuation assist,
     # snippet expansion); `decision.reason` covers word corrections.
@@ -205,6 +215,11 @@ class SessionEventOutcome:
 _SENTENCE_END = ".!?\u2026"
 # How many earlier words of the clause the as-you-type clause rules look at.
 CLAUSE_RULE_WINDOW: Final[int] = 7
+# A language-model edit the rules did not make is underlined only when the n-gram model
+# prefers it by at least this much (log-probability) between its neighbours.
+CLAUSE_LM_MARGIN: Final[float] = 0.5
+# Distinct words remembered per field for "typed it again, so it is meant" (spelling flags).
+SEEN_WORDS_CAP: Final[int] = 4000
 
 
 def keep_sentence_open(original: str, suggested: str) -> str:
@@ -275,6 +290,8 @@ class InputSessionManager:
         self._empty_backspace_streak: int = 0
         self._pending_revert_pair: tuple[str, str] | None = None
         self._pending_revert_context: str = ""
+        self._committed_revert: str | None = None
+        self._seen_words: dict[str, int] = {}
         self._current_sentence_tokens: list[str] = []
         # While True, `prime_from_text` is replaying text that is already in the
         # field: the state machine advances (context ring, sentence state, last
@@ -656,10 +673,13 @@ class InputSessionManager:
             return ""
         return " ".join(self._current_sentence_tokens)
 
-    def arm_ai_clause_suggestion(self, original_clause: str, suggested_clause: str) -> bool:
+    def arm_ai_clause_suggestion(
+        self, original_clause: str, suggested_clause: str, rules_clause: str | None = None
+    ) -> bool:
         """
         Arm a non-intrusive Layer-2 On-Device AI clause suggestion in `_active_prediction`
-        if the session still holds `original_clause` followed by a space.
+        if the session still holds `original_clause` followed by a space. `rules_clause` is the
+        checker's text after its rules only (see `flag_clause_issues`).
         """
         current_clause = self.active_clause_for_ai()
         if not current_clause or current_clause != original_clause:
@@ -681,7 +701,7 @@ class InputSessionManager:
         if not orig_tail_words or not sugg_tail_words:
             return False
 
-        self.flag_clause_issues(original_clause, suggested_clause)
+        self.flag_clause_issues(original_clause, suggested_clause, rules_clause)
         self._active_prediction = PredictionCandidate(
             mode="AI_REWRITE",
             display_text=display_words,
@@ -702,16 +722,30 @@ class InputSessionManager:
             and not fc.is_excluded_app
         )
 
-    def _flag_doubtful_word(self, decision: CorrectionDecision, prev_word: str, leading_prefix: str) -> None:
+    def _flag_doubtful_word(
+        self, decision: CorrectionDecision, prev_word: str, leading_prefix: str, sentence_start: bool = True
+    ) -> None:
         """Keep a low-confidence spelling decision as an underline candidate instead of dropping it."""
         if leading_prefix or not self._issue_flagging_allowed():
+            return
+        word = decision.original_token
+        low = strip_edge(word).lower()
+        seen = self._seen_words.get(low, 0) + 1
+        if len(self._seen_words) < SEEN_WORDS_CAP or low in self._seen_words:
+            self._seen_words[low] = seen
+        if seen >= 2:
+            # Typed twice: the user means it. Drop any underline it already has.
+            self._issues.retract(lambda i: not (i.kind == "spelling" and i.word.lower() == low))
             return
         found = issue_from_decision(decision)
         if found is None:
             return
-        word = decision.original_token
         if len(word) < self._features.min_correction_length or word.isupper():
             return
+        if self._engine.resolve_word_id(low) > 0:
+            return  # a real word: a wrong-word slip is the sentence checker's call, not a spelling flag
+        if word[:1].isupper() and not sentence_start:
+            return  # capitalised mid-sentence: a name or a term, not a slip
         suggestion = match_case(word, found[0])
         prefs = self._engine.preferences
         if prefs is not None and (
@@ -721,13 +755,74 @@ class InputSessionManager:
             return
         self._issues.add(word, suggestion, "spelling", before_word=prev_word, confidence=found[1])
 
-    def flag_clause_issues(self, original_clause: str, suggested_clause: str) -> int:
+    def _clause_findings(
+        self, original: str, suggested: str, rules: str | None
+    ) -> list[tuple[str, str, IssueKind, str]]:
+        """
+        The changes worth underlining. Changes the high-precision rules made (`rules`) are
+        trusted. A change only the language model made must be a closed-class or agreement swap
+        that the n-gram model prefers by `CLAUSE_LM_MARGIN`. In a clause that is still open, the
+        last word is left alone: the word after it may make it right.
+        """
+        words = [strip_edge(w) for w in original.split()]
+        lows = [w.lower() for w in words]
+        is_open = original.rstrip()[-1:] not in _SENTENCE_END
+        trusted = (
+            {(strip_edge(w).lower(), s.lower(), b) for w, s, _k, b in diff_clause_issues(original, rules)}
+            if rules
+            else set()
+        )
+        out: list[tuple[str, str, IssueKind, str]] = []
+        for word, suggestion, kind, before in diff_clause_issues(original, suggested):
+            low = strip_edge(word).lower()
+            idx = next(
+                (i for i in range(len(lows) - 1, -1, -1) if lows[i] == low and (lows[i - 1] if i else "") == before),
+                -1,
+            )
+            if is_open and idx == len(lows) - 1:
+                continue
+            if (low, suggestion.lower(), before) not in trusted:
+                if kind != "grammar" or " " in suggestion.strip():
+                    continue
+                after = words[idx + 1] if 0 <= idx < len(words) - 1 else ""
+                context = tuple(words[max(0, idx - 2) : idx]) if idx > 0 else ()
+                if self._engine.swap_margin(low, suggestion.lower(), context, after) < CLAUSE_LM_MARGIN:
+                    continue
+            out.append((word, suggestion, kind, before))
+        return out
+
+    def reconcile_clause_issues(
+        self, original_clause: str, suggested_clause: str | None, rules_clause: str | None = None
+    ) -> list[FlaggedIssue]:
+        """
+        A fresh check of `original_clause` (None: nothing to change) retracts the grammar and
+        omission underlines in that clause it no longer finds. Returns what was retracted.
+        """
+        lows = [strip_edge(w).lower() for w in original_clause.split()]
+        if not lows:
+            return []
+        in_clause = {(w, lows[i - 1] if i else "") for i, w in enumerate(lows)}
+        still = (
+            {(strip_edge(w).lower(), b) for w, _s, _k, b in self._clause_findings(original_clause, suggested_clause, rules_clause)}
+            if suggested_clause
+            else set()
+        )
+
+        def keep(issue: FlaggedIssue) -> bool:
+            if issue.kind == "spelling":
+                return True
+            here = issue.key in in_clause or issue.word.lower() == lows[0]
+            return not here or issue.key in still
+
+        return self._issues.retract(keep)
+
+    def flag_clause_issues(self, original_clause: str, suggested_clause: str, rules_clause: str | None = None) -> int:
         """Flag the words the sentence checker would change (grammar swaps, omissions)."""
         if not self._issue_flagging_allowed():
             return 0
         prefs = self._engine.preferences
         added = 0
-        for word, suggestion, kind, before in diff_clause_issues(original_clause, suggested_clause):
+        for word, suggestion, kind, before in self._clause_findings(original_clause, suggested_clause, rules_clause):
             if prefs is not None and (
                 prefs.is_custom_word(word.lower())
                 or prefs.is_rejected_pair(word.lower(), suggestion.lower(), before)
@@ -1088,6 +1183,8 @@ class InputSessionManager:
         smart = self._smart_quote_for(event) if self._features.smart_quotes else None
         outcome = self._handle_key_event_inner(event, suppress_delimiter_on_replace)
         self._update_prediction_state()
+        if self._committed_revert is not None:
+            outcome.committed_revert, self._committed_revert = self._committed_revert, None
         if (
             smart is not None
             and outcome.action == KeyAction.PASS_THROUGH
@@ -1324,6 +1421,13 @@ class InputSessionManager:
         # Any non-Backspace key interrupts and cancels any armed double-Backspace undo!
         self._tx_ledger.clear_active()
         self._empty_backspace_streak = 0
+        if self._pending_revert_pair is not None:
+            restored = self._pending_revert_pair[0].rsplit(" ", 1)[-1]
+            closes_word = event.key_name in ("Return", "Enter", "Space", "Tab") or (
+                bool(event.char) and not event.char.isalnum() and event.char not in "'-’"
+            )
+            if closes_word and self._word_buffer.current_word == restored:
+                self._committed_revert = self._pending_revert_pair[0]
         self._pending_revert_pair = None
 
         # 7. Return / Enter key: evaluate completed word + reset sentence state to SENTENCE_START
@@ -2124,7 +2228,9 @@ class InputSessionManager:
         )
 
         decision = self._engine.evaluate_token(token, eval_ctx)
-        self._flag_doubtful_word(decision, p1.normalized_in_vocab_word if p1 else "", leading_prefix)
+        self._flag_doubtful_word(
+            decision, p1.normalized_in_vocab_word if p1 else "", leading_prefix, eval_ctx.is_sentence_start
+        )
 
         # One-shot suppression: only if the user just restored THIS token
         # instance via double-Backspace and is immediately re-completing it.

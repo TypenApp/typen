@@ -100,7 +100,7 @@ Write-Host "==> Typen $FullVersion (win64, release $ReleaseTag)" -ForegroundColo
 python -c "import PyInstaller" 2>$null
 if ($LASTEXITCODE -ne 0) { python -m pip install --quiet pyinstaller }
 # The Settings window is PySide6/QML; without it the frozen app would ship the tkinter fallback.
-python -c "import PySide6.QtQml, comtypes" 2>$null
+python -c "import PySide6.QtQml, comtypes, winrt.windows.applicationmodel.datatransfer.interop" 2>$null
 if ($LASTEXITCODE -ne 0) { python -m pip install --quiet -e ".[ui,local-ai,speech]" "comtypes>=1.4.0" }
 
 # 1. Icon

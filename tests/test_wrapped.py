@@ -10,7 +10,16 @@ import pytest
 
 from typen.wrapped import reveal
 from typen.wrapped.accumulator import YearAccumulator
-from typen.wrapped.cards import DECOS, SHAPES, card_specs, export_cards, render_card
+from typen.wrapped.cards import (
+    DECOS,
+    SHAPES,
+    card_file_name,
+    card_png,
+    card_specs,
+    export_cards,
+    layout_card,
+    render_card,
+)
 from typen.wrapped.keys import WrappedKeyManager
 from typen.wrapped.metrics import build_report, longest_streak, vocabulary_age
 from typen.wrapped.recorder import WordInfo, WrappedRecorder
@@ -382,17 +391,24 @@ def _report() -> dict:
 def test_cards_follow_the_data_and_never_contain_a_sentence() -> None:
     specs = card_specs(_report())
     assert [s["id"] for s in specs] == [
-        "intro", "words", "unique", "books", "speed", "burst", "accuracy", "rescued", "keystrokes",
+        "intro", "days", "words", "unique", "books", "speed", "burst", "accuracy", "rescued", "keystrokes",
         "timeback", "predictions", "snippets", "topwords", "longest", "rhythm", "streak", "bigday",
         "vocab", "app", "pack", "spelling", "persona", "recap",
     ]
     by_id = {s["id"]: s for s in specs}
     assert by_id["words"]["big"] == "48,213"
+    assert by_id["days"]["big"] == "2" and by_id["days"]["headline"] == "You typed with Typen on"
+    assert by_id["words"]["sub"] == "words across those days. About 24,106 a day."
     assert by_id["keystrokes"]["big"] == "9,000" and by_id["keystrokes"]["keycaps"] is True
     assert "paperback pages" in by_id["keystrokes"]["sub"]
     assert by_id["books"]["big"] == "6.4" and by_id["books"]["sub"].startswith("short stories")
     assert by_id["longest"]["big"] == "extraordinarily"
-    assert by_id["bigday"]["big"] == "14 Mar"
+    assert by_id["bigday"]["big"] == "4,210"
+    assert by_id["bigday"]["calendar"] == {"day": "14", "month": "MAR", "weekday": "SATURDAY"}
+    assert by_id["books"]["headline"] == "Your 48,213 words would fill"
+    assert "at about" in by_id["books"]["sub"] and "words each" in by_id["books"]["sub"]
+    assert by_id["accuracy"]["sub"].startswith("of your words. Typen quietly fixed the other ")
+    assert by_id["intro"]["sub"] == "Here's how you typed. Sit back, it plays by itself."
     labels = [cell["label"] for cell in by_id["recap"]["grid"]]
     assert labels[:4] == ["Words", "Avg WPM", "Accuracy", "Keys saved"]
     assert all(s.get("deco") in DECOS for s in specs)
@@ -411,6 +427,164 @@ def test_every_card_renders_at_the_share_size(shape: str) -> None:
 
 def test_export_writes_both_shapes(tmp_path: Path) -> None:
     paths = export_cards(_report(), tmp_path / "cards")
-    assert len(paths) == 23 * 2
+    assert len(paths) == 24 * 2
     assert all(p.suffix == ".png" and p.stat().st_size > 5_000 for p in paths)
     assert any("story" in p.name for p in paths) and any("square" in p.name for p in paths)
+
+
+def _extreme_report() -> dict:
+    acc = YearAccumulator(year=2026, total_words=2_400_000)
+    acc.words = {f"longfavouriteword{i}": [90_000 - i, 18] for i in range(5)}
+    acc.words |= {f"w{i}": [3, 12] for i in range(200)} | {"incomprehensibilities": [2, 21]}
+    acc.timed_words, acc.active_seconds, acc.peak_wpm = 2_000_000, 1_200_000.0, 180.0
+    acc.spelling_fixes, acc.contextual_fixes, acc.snippets_used, acc.keystrokes_saved = 24_000, 9_000, 9_999, 1_234_567
+    acc.corrected_words = {"incomprehensibilities": 9_999, "definitely": 8_000}
+    acc.hours[1] = 90_000
+    acc.weekdays[2] = 80_000
+    acc.days = {f"2026-{m:02d}-{d:02d}" for m in range(1, 13) for d in range(1, 29)}
+    acc.day_words = {"2026-12-23": 123_456}
+    acc.predictions_accepted = 99_999
+    acc.apps = {"averyveryverylongapplicationname.exe": 10}
+    acc.packs = {"african_names_places": 100}
+    return build_report(acc, final=True)
+
+
+@pytest.mark.parametrize("shape", sorted(SHAPES))
+@pytest.mark.parametrize("make", [_report, _extreme_report], ids=["typical", "extreme"])
+def test_no_card_overflows_in_either_shape(shape: str, make) -> None:
+    for spec in card_specs(make()):
+        layout = layout_card(spec, shape)
+        assert layout.fits, f"{spec['id']} overflows the {shape} card at scale {layout.scale}"
+        assert layout.content_h <= layout.available_h
+
+
+def test_square_cards_keep_every_top_word_and_six_recap_cells() -> None:
+    by_id = {s["id"]: s for s in card_specs(_report())}
+    assert len(by_id["topwords"]["list"]) == 5
+    assert len(by_id["recap"]["grid"]) >= 6
+    assert layout_card(by_id["topwords"], "square").fits and layout_card(by_id["recap"], "square").fits
+
+
+def test_accuracy_states_the_remaining_share() -> None:
+    from typen.wrapped.cards import _accuracy_sub
+
+    assert _accuracy_sub(93.3) == "of your words. Typen quietly fixed the other 6.7%."
+    assert _accuracy_sub(100.0) == "of your words. Typen had nothing to fix."
+
+
+def test_export_reports_progress_for_every_image(tmp_path: Path) -> None:
+    calls: list[tuple[int, int]] = []
+    paths = export_cards(_report(), tmp_path / "cards", progress=lambda d, t: calls.append((d, t)))
+    assert calls[0] == (0, 48) and calls[-1] == (48, 48) and len(calls) == 49
+    assert [d for d, _ in calls] == list(range(49))
+    assert len(paths) == 48
+
+
+def test_card_png_is_the_exported_file() -> None:
+    spec = card_specs(_report())[3]
+    assert card_png(spec, "square") == card_png(spec, "square")  # deterministic
+
+
+# ------------------------------------------------- one renderer: viewer, save, copy, share
+
+
+def _controller(tmp_path: Path):
+    from typen.ui.settings_main import SettingsController
+
+    ctrl = SettingsController(data_dir=tmp_path / "data", use_memory_keyring=True)
+    acc = YearAccumulator(year=2025, total_words=48213)
+    acc.words = {f"word{i}": [5, 12] for i in range(80)} | {"definitely": [400, 14]}
+    acc.days = {"2025-01-01", "2025-01-02"}
+    acc.day_words = {"2025-03-14": 4210}
+    ctrl._wrapped.store.write_year(2025, acc)
+    return ctrl
+
+
+def test_viewer_bytes_equal_the_saved_file(tmp_path: Path) -> None:
+    from typen.ui.qml_bridge import parse_wrapped_image_id
+
+    ctrl = _controller(tmp_path)
+    progress: list[tuple[int, int]] = []
+    res = ctrl.export_wrapped_cards(2025, str(tmp_path / "out"), progress=lambda d, t: progress.append((d, t)))
+    assert res["count"] == len(progress) - 1 and progress[-1] == (res["count"], res["count"])
+    saved = {Path(f).name: Path(f).read_bytes() for f in res["files"]}
+    specs = ctrl.get_wrapped_state()["cards"]["2025"]
+    for index, spec in enumerate(specs, start=1):
+        for shape in ("story", "square"):
+            year, card_id, shp = parse_wrapped_image_id(f"2025/{spec['id']}/{shape}?v=1") or (0, "", "")
+            assert ctrl.wrapped_card_png(year, card_id, shp) == saved[card_file_name(2025, index, spec["id"], shape)]
+
+
+def test_image_ids_are_parsed_strictly() -> None:
+    from typen.ui.qml_bridge import parse_wrapped_image_id
+
+    assert parse_wrapped_image_id("2026/books/story") == (2026, "books", "story")
+    assert parse_wrapped_image_id("/2026/books/square?x") == (2026, "books", "square")
+    assert parse_wrapped_image_id("books/story") is None
+    assert parse_wrapped_image_id("x/books/story") is None
+
+
+def test_share_deck_uses_only_the_selected_shape(tmp_path: Path) -> None:
+    ctrl = _controller(tmp_path)
+    deck = ctrl.wrapped_share_files(2025, "square")
+    count = len(ctrl.get_wrapped_state()["cards"]["2025"])
+    assert len(deck) == count and all(p.name.endswith("-square.png") for p in deck)
+    one = ctrl.wrapped_share_files(2025, "story", card_id="intro")
+    assert [p.name for p in one] == [card_file_name(2025, 1, "intro", "story")]
+    assert sorted(p.name for p in one[0].parent.glob("*.png")) == [one[0].name]  # the old deck is cleared
+    assert ctrl.wrapped_share_files(2025, "poster") == []
+
+
+def test_sealed_years_are_never_rendered(tmp_path: Path) -> None:
+    ctrl = _controller(tmp_path)
+    with pytest.raises(PermissionError):
+        ctrl.wrapped_card_png(2099, "intro", "story")
+    with pytest.raises(PermissionError):
+        ctrl.wrapped_share_files(2099, "story")
+
+
+def test_share_sheet_refuses_cleanly_without_a_window(tmp_path: Path) -> None:
+    from typen.adapters.windows.share_sheet import share_files
+
+    png = tmp_path / "card.png"
+    png.write_bytes(b"x")
+    assert share_files(0, [png], "Typen Wrapped") is False
+    assert share_files(123, [], "Typen Wrapped") is False
+
+
+def test_wrapped_page_has_no_fixed_dates() -> None:
+    import re
+
+    qml = (Path(__file__).resolve().parents[1] / "src/typen/ui/qml/pages/WrappedPage.qml").read_text(encoding="utf-8")
+    assert not re.search(r"\b(19|20)\d\d\b", qml)
+    months = "January|February|March|April|May|June|July|August|September|October|November|December"
+    assert not re.search(rf"\b\d{{1,2}} ({months})\b", qml)
+    assert "sealed.label" not in qml
+
+
+@pytest.mark.parametrize(
+    ("days", "text"),
+    [
+        (3, "Every one of them counted."),
+        (6, "Every one of them counted."),
+        (9, "That's about a week of your year."),
+        (14, "That's about 2 weeks of your year."),
+        (30, "That's about a month of your year."),
+        (214, "That's about 7 months of your year."),
+        (360, "That's practically the whole year."),
+    ],
+)
+def test_days_are_estimated_in_months(days: int, text: str) -> None:
+    from typen.wrapped.cards import _days_as_months
+
+    assert _days_as_months(days) == text
+
+
+@pytest.mark.parametrize(
+    ("minutes", "text"),
+    [(12.5, "12.5 min"), (60, "1 hour"), (90, "1.5 hours"), (5144, "86 hours"), (90_000, "1,500 hours")],
+)
+def test_time_back_reads_in_hours_once_it_is_an_hour(minutes: float, text: str) -> None:
+    from typen.wrapped.cards import _duration
+
+    assert _duration(minutes) == text

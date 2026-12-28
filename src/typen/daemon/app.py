@@ -83,6 +83,9 @@ from typen.wrapped.service import WrappedService, make_lookup
 
 log = logging.getLogger(__name__)
 
+# Set once the 3.4.0 revert-learning change (one undo teaches a word) has been applied.
+PREF_KEY_REVERT_LEARNING_MIGRATED = "revert_learning_migrated_v1"
+
 # After a right-click on a flagged word: how long to wait for the app's own context menu before
 # showing the pill, how long to keep watching for a late one, and how often to look.
 ISSUE_MENU_WAIT_S = 0.3
@@ -339,6 +342,7 @@ class TypenDaemon:
             ),
             on_hold_progress=self._on_hold_progress,
         )
+        self._migrate_revert_learning()
 
         # 11b. Read aloud (Kokoro neural voice, or the OS voice as a fallback).
         self._copy_capture: Callable[[int], str | None] | None = None
@@ -1709,6 +1713,10 @@ class TypenDaemon:
                 adder(issue.word, issue.suggestion, issue.before_word)
             else:
                 self.preference_store.add_rejected_correction(issue.word, issue.suggestion)
+            word = issue.word.strip()
+            if issue.kind == "spelling" and word.isalpha() and not self._is_known_word(word):
+                # Ignoring a spelling flag means "this is a word": learn it, not just the pair.
+                self._learn_word(word)
         except Exception:
             log.debug("could not remember the ignored word", exc_info=True)
         if self._issue_underlines is not None:
@@ -1779,14 +1787,25 @@ class TypenDaemon:
             sugg = self.local_ai.evaluate_sentence(clause, pause_elapsed_ms=450.0)
         except Exception:
             return
-        if sugg is None or sugg.suggested_sentence == clause:
-            return
+        changed = sugg is not None and sugg.suggested_sentence != clause
+        suggested = sugg.suggested_sentence if sugg is not None and changed else None
+        rules = (sugg.rules_sentence or None) if sugg is not None else None
 
         def _apply_pill() -> None:
             with self._pause_pill_lock:
                 if seq != self._pause_pill_seq:
                     return
-            if self.session.arm_ai_clause_suggestion(clause, sugg.suggested_sentence):
+            # Every re-check, including one that finds nothing, withdraws underlines it no longer backs.
+            retracted = self.session.reconcile_clause_issues(clause, suggested, rules)
+            if retracted:
+                pill = self._issue_pill
+                if pill is not None and any(i.issue_id == pill.issue_id for i in retracted):
+                    self._issue_pill = None
+                    if self.ghost_overlay is not None:
+                        self.ghost_overlay.hide()
+                if self._issue_underlines is not None:
+                    self._issue_underlines.nudge(typed=False)
+            if suggested is not None and self.session.arm_ai_clause_suggestion(clause, suggested, rules):
                 self._sync_ghost_overlay()
 
         self.dispatcher.post_call(_apply_pill)
@@ -1861,8 +1880,9 @@ class TypenDaemon:
             self.wrapped.on_undo()
             if outcome.replacement_plan is not None and not outcome.replacement_plan.is_noop:
                 self._inject_with_compensation(outcome.replacement_plan, outcome)
-            self._after_revert(outcome.reverted_word)
             return
+        if outcome.committed_revert is not None:
+            self._after_revert(outcome.committed_revert)
 
         plan = outcome.replacement_plan
         if plan is None or plan.is_noop:
@@ -1889,11 +1909,56 @@ class TypenDaemon:
                 log.exception("on_correction raised")
         self._announce_first_correction(original, replacement)
 
+    def _migrate_revert_learning(self) -> None:
+        """
+        Once per install (3.4.0): reverts now teach a word after one undo instead of two, and
+        "Never change these" pairs whose original is not a dictionary word become learned words,
+        since refusing the fix was the user saying the word is real.
+        """
+        prefs = self.preference_store
+        try:
+            if prefs.get_setting(PREF_KEY_REVERT_LEARNING_MIGRATED, "false") == "true":
+                return
+            prefs.set_setting(PREF_KEY_REVERT_LEARNING_MIGRATED, "true")
+            if prefs.get_setting("auto_learn_after_reverts", None) == "2":
+                prefs.set_setting("auto_learn_after_reverts", "1")
+            for pair in prefs.list_rejected_corrections():
+                word = pair["original"].strip()
+                if len(word) >= 2 and word.isalpha() and not self._is_known_word(word):
+                    prefs.add_custom_word(word, category="learned")
+        except Exception:
+            log.debug("revert-learning migration skipped", exc_info=True)
+
+    def _is_known_word(self, word: str) -> bool:
+        """In the dictionary, a domain pack or the user's own words."""
+        low = word.lower()
+        try:
+            bundle = self.resource_manager.active_bundle
+            if bundle.lexicon.lookup(low) is not None:
+                return True
+            if any(low in p.words for p in bundle.domain_packs.values()):
+                return True
+        except Exception:
+            log.debug("dictionary lookup failed", exc_info=True)
+        return bool(self.preference_store.overlay.is_custom_word(low))
+
+    def _learn_word(self, word: str) -> None:
+        """Add a word the user insisted on to the dictionary and the personal model."""
+        prefs = self.preference_store
+        prefs.add_custom_word(word, category="learned")
+        self.wrapped.on_learned_word()
+        prefs.dismiss_suggested_word(word)
+        try:
+            self.adaptive_lm.record_word_sequence(word)
+        except Exception:
+            log.debug("adaptive model did not take the learned word", exc_info=True)
+
     def _after_revert(self, word: str) -> None:
         """
-        Revert-driven learning: once a word has been reverted `suggest_after_reverts`
-        times it is surfaced (and optionally announced); at `auto_learn_after_reverts`
-        (0 = never) it goes straight into the custom dictionary.
+        Revert-driven learning, run once the restored word is finished with a delimiter (not
+        mid-edit): once a word has been reverted `suggest_after_reverts` times it is surfaced
+        (and optionally announced); at `auto_learn_after_reverts` (0 = never) a word the
+        dictionary does not know goes straight into it.
         """
         word = word.strip()
         if not word or " " in word:
@@ -1903,10 +1968,8 @@ class TypenDaemon:
         if count <= 0:
             return
         auto_at = int(prefs.get_typed("auto_learn_after_reverts"))
-        if auto_at > 0 and count >= auto_at:
-            prefs.add_custom_word(word, category="learned")
-            self.wrapped.on_learned_word()
-            prefs.dismiss_suggested_word(word)
+        if auto_at > 0 and count >= auto_at and not self._is_known_word(word):
+            self._learn_word(word)
             if prefs.get_typed("notify_suggested_word"):
                 self._notify("Added to your dictionary", f"'{word}' will not be corrected again.")
             return

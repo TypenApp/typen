@@ -30,6 +30,7 @@ a commercial release and keep the provenance record below up to date.
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import math
 import os
@@ -87,6 +88,13 @@ class ExternalWord:
     can_suggest: bool
     level: int
     dialects: str = ""  # raw ESDB variant tags ("A Z", "B C D", ...) when present
+
+
+def _merge_dialects(a: str, b: str) -> str:
+    """ESDB marks for a form found in two rows: unmarked (universal) in either wins, else the union."""
+    if not a.split() or not b.split() or "_" in a.split() or "_" in b.split():
+        return ""
+    return " ".join(dict.fromkeys(a.split() + b.split()))
 
 
 def region_flags_from_dialects(dialects: str) -> RegionFlag:
@@ -239,8 +247,13 @@ def _parse_esdb(path: Path, max_level: int) -> dict[str, ExternalWord]:
         if len(cleaned) <= 3 and level > 60:
             return
         existing = words.get(cleaned)
-        if existing is not None and existing.level <= level:
-            return
+        if existing is not None:
+            # A form listed in several rows ('nights' is both an American adverb and the plural
+            # of 'night') is valid in every region any of its rows allows.
+            dialects = _merge_dialects(existing.dialects, dialects)
+            if existing.level <= level:
+                words[cleaned] = dataclasses.replace(existing, dialects=dialects)
+                return
         rank = ranks.get(cleaned)
         if has_ranks:
             # Suggestible only when attested inside SCOWL's standard spell-checker range (<= 70)
@@ -295,7 +308,8 @@ def _parse_esdb(path: Path, max_level: int) -> dict[str, ExternalWord]:
                 continue
             is_proper = last_is_proper
             level = last_level
-            dialects = last_dialects
+            # A continuation row with its own marks ('A B: - <n>: nights') keeps them.
+            dialects = dialects or last_dialects
         else:
             is_proper = ("upper" in flags) or (headword[:1].isupper())
             last_headword = headword

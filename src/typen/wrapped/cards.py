@@ -1,15 +1,23 @@
 """
-Wrapped story cards: one spec list drives both the in-app story view (QML) and the shareable
-PNGs, so what you see is exactly what you share.
+Wrapped story cards: one spec list drives the shareable PNGs, and the in-app viewer shows those
+same PNGs, so what you see is exactly what you share.
 
 `card_specs(report)` is pure. `render_card` draws a spec with Pillow in Typen's own look: ink,
 paper and proof-red, Syne display type, the Aa_ mark and the squiggle. Two shapes are exported:
 `story` (1080x1920) and `square` (1080x1080). A card only ever contains numbers and dictionary
 words the user typed often enough to be a favourite; never a sentence.
+
+Every card is laid out before it is painted: when its content does not fit between the header
+and the footer squiggle, the whole layout is scaled down until it does, so nothing overflows
+and nothing is cut.
 """
 
 from __future__ import annotations
 
+import io
+import math
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Final
 
@@ -20,6 +28,9 @@ from typen.branding import _load_font, _squiggle_points, _stroke_polyline, draw_
 SHAPES: Final[dict[str, tuple[int, int]]] = {"story": (1080, 1920), "square": (1080, 1080)}
 SITE_URL: Final[str] = "typen.org"
 PRIVACY_LINE: Final[str] = "Counts only. Never your sentences."
+MAX_SPINES: Final[int] = 14
+# Layout scales tried in order until the content fits.
+FIT_SCALES: Final[tuple[float, ...]] = (1.0, 0.94, 0.88, 0.82, 0.76, 0.7, 0.64, 0.58, 0.52)
 
 _INK = (10, 10, 10)
 _PAPER = (255, 255, 255)
@@ -84,6 +95,45 @@ def _card(cid: str, eyebrow: str, headline: str, big: str = "", sub: str = "", *
     return card
 
 
+def _bookshelf_sub(shelf: dict[str, Any]) -> str:
+    label = str(shelf["label"])
+    size = _n(int(shelf.get("unit_words") or 0))
+    each = f"of about {size} words" if shelf["count"] == 1 else f"at about {size} words each"
+    return f"{label}, {each}. {_BOOK_QUIPS.get(label, '')}".strip()
+
+
+def _days_as_months(days: int) -> str:
+    """The days Typen was used, as a rough share of the year."""
+    months = days / 30.44
+    if months >= 11.5:
+        return "That's practically the whole year."
+    if months >= 1.5:
+        return f"That's about {round(months)} months of your year."
+    if months >= 0.75:
+        return "That's about a month of your year."
+    if days < 7:
+        return "Every one of them counted."
+    weeks = round(days / 7)
+    return "That's about a week of your year." if weeks == 1 else f"That's about {weeks} weeks of your year."
+
+
+def _duration(minutes: float) -> str:
+    """Saved time in the unit that reads best: '12 min', '1.5 hours', '86 hours'."""
+    if minutes < 60:
+        return f"{minutes:g} min"
+    hours = minutes / 60
+    if hours < 10:
+        return f"{hours:.1f}".removesuffix(".0") + (" hour" if round(hours, 1) == 1 else " hours")
+    return f"{_n(round(hours))} hours"
+
+
+def _accuracy_sub(accuracy_pct: float) -> str:
+    rest = round(100.0 - accuracy_pct, 1)
+    if rest <= 0:
+        return "of your words. Typen had nothing to fix."
+    return f"of your words. Typen quietly fixed the other {rest:.1f}%."
+
+
 def card_specs(report: dict[str, Any]) -> list[dict[str, Any]]:
     """
     The story deck for a report: one hero stat per card, so each one can be shared on its own,
@@ -91,18 +141,26 @@ def card_specs(report: dict[str, Any]) -> list[dict[str, Any]]:
     """
     year = report["year"]
     cards: list[dict[str, Any]] = [
-        _card("intro", f"Typen Wrapped {year}", "Your year in words", str(year), "Here's how you typed. Tap through."),
+        _card("intro", f"Typen Wrapped {year}", "Your year in words", str(year),
+              "Here's how you typed. Sit back, it plays by itself."),
     ]
     total = report["total_words"]
+    days = int(report.get("active_days") or 0)
+    if total and days:
+        cards.append(_card("days", "Days with Typen", "You typed with Typen on", _n(days),
+                           f"{_plural(days, 'day')}. {_days_as_months(days)}"))
     if total:
-        cards.append(_card("words", "Words", "This year you typed", _n(total), "words. Every single one counted."))
+        per_day = round(total / days) if days else 0
+        words_sub = (f"words across those days. About {_n(per_day)} a day."
+                     if days > 1 else "words. Every single one counted.")
+        cards.append(_card("words", "Words", "In that time you typed", _n(total), words_sub))
     if report["unique_words"] >= 25:
         cards.append(_card("unique", "Vocabulary", "You used", _n(report["unique_words"]),
                            "different words. That's range."))
     shelf = report.get("bookshelf")
     if shelf:
-        cards.append(_card("books", "Bookshelf", "That's the same as writing", f"{shelf['count']:g}",
-                           f"{shelf['label']}. {_BOOK_QUIPS.get(shelf['label'], '')}".strip(), books=shelf["spines"]))
+        cards.append(_card("books", "Bookshelf", f"Your {_n(total)} words would fill", f"{shelf['count']:g}",
+                           _bookshelf_sub(shelf), books=float(shelf["count"])))
     if report["wpm_avg"]:
         cards.append(_card("speed", "Speed", "Your fingers clocked", f"{report['wpm_avg']:.0f}",
                            f"words per minute. {_speed_quip(report['wpm_avg'])}"))
@@ -110,9 +168,8 @@ def card_specs(report: dict[str, Any]) -> list[dict[str, Any]]:
         cards.append(_card("burst", "Top speed", "Your fastest burst hit", str(report["wpm_peak"]),
                            "words per minute. Somebody had a deadline."))
     if report["accuracy_pct"] is not None:
-        fixes = report["spelling_fixes"] + report["contextual_fixes"]
         cards.append(_card("accuracy", "Accuracy", "Right first time", f"{report['accuracy_pct']:.1f}%",
-                           f"of your words. Typen quietly fixed the other {_n(fixes)}."))
+                           _accuracy_sub(float(report["accuracy_pct"]))))
     mc = report["most_corrected"]
     if mc and mc["count"] >= 2:
         cards.append(_card("rescued", "Most rescued", "The word Typen saved most", mc["word"],
@@ -124,7 +181,7 @@ def card_specs(report: dict[str, Any]) -> list[dict[str, Any]]:
         cards.append(_card("keystrokes", "Keystrokes saved", "Typen pressed the keys for you", _n(keys),
                            f"{_plural(keys, 'keystroke')} {sub}", keycaps=True))
         if report["time_saved_minutes"] >= 1:
-            cards.append(_card("timeback", "Time back", "That gave you back", f"{report['time_saved_minutes']:g} min",
+            cards.append(_card("timeback", "Time back", "That gave you back", _duration(float(report["time_saved_minutes"])),
                                "of your life. Spend it on something good."))
     if report.get("predictions_accepted"):
         n = report["predictions_accepted"]
@@ -157,12 +214,13 @@ def card_specs(report: dict[str, Any]) -> list[dict[str, Any]]:
     streak = report["longest_streak"]
     if streak >= 2:
         cards.append(_card("streak", "Streak", "Your longest streak", f"{streak} days",
-                           f"in a row. You showed up on {_n(report['active_days'])} days this year."))
+                           "in a row without missing a day. That's a habit."))
     big_day = report.get("biggest_day")
     if big_day and big_day["words"] >= 50:
-        cards.append(_card("bigday", "Biggest day", "Your biggest day", big_day["label"],
-                           f"{_n(big_day['words'])} words on a single {big_day['weekday']}. What happened?",
-                           calendar=True))
+        day, _, month = str(big_day["label"]).partition(" ")
+        cards.append(_card("bigday", "Biggest day", "Your biggest day", _n(big_day["words"]),
+                           f"words on a single {big_day['weekday']}. What happened?",
+                           calendar={"day": day, "month": month.upper(), "weekday": str(big_day["weekday"]).upper()}))
     vocab = report["vocabulary"]
     if vocab["ready"]:
         cards.append(_card("vocab", "Vocabulary age", "You write like someone", str(vocab["age"]),
@@ -210,6 +268,29 @@ def card_specs(report: dict[str, Any]) -> list[dict[str, Any]]:
 
 # ---------------------------------------------------------------------------- rendering
 
+Paint = Callable[[int], None]
+
+
+@dataclass(slots=True)
+class _Block:
+    height: int
+    gap: int
+    paint: Paint
+
+
+@dataclass(frozen=True, slots=True)
+class CardLayout:
+    """How a card's content sits between the header and the footer."""
+
+    scale: float
+    content_h: int
+    available_h: int
+    top: int
+
+    @property
+    def fits(self) -> bool:
+        return self.content_h <= self.available_h
+
 
 def _body_font(px: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
     for name in ("segoeui.ttf", "SegoeUI.ttf", "Helvetica.ttc", "Arial.ttf", "arial.ttf", "DejaVuSans.ttf"):
@@ -229,6 +310,24 @@ def _mono_font(px: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
     return ImageFont.load_default(size=px)
 
 
+def _text_height(font: Any) -> int:
+    """Ascent + descent: the full height a line of this font needs."""
+    metrics = getattr(font, "getmetrics", None)
+    if callable(metrics):
+        ascent, descent = metrics()
+        return int(ascent + descent)
+    return int(getattr(font, "size", 32) * 1.2)
+
+
+def _ink_box(font: Any, text: str) -> tuple[int, int]:
+    """(offset of the first inked row below the text origin, inked height) for big display text."""
+    getbbox = getattr(font, "getbbox", None)
+    if callable(getbbox):
+        _, y0, _, y1 = getbbox(text, anchor="la")
+        return int(y0), max(1, int(y1 - y0))
+    return 0, _text_height(font)
+
+
 def _wrap(draw: ImageDraw.ImageDraw, text: str, font: Any, max_w: float) -> list[str]:
     lines: list[str] = []
     line = ""
@@ -245,161 +344,12 @@ def _wrap(draw: ImageDraw.ImageDraw, text: str, font: Any, max_w: float) -> list
 
 
 def _fit(draw: ImageDraw.ImageDraw, text: str, start_px: int, max_w: float, *, floor: int = 40) -> Any:
-    px = start_px
+    px = max(start_px, floor)
     font = _load_font(px)
     while px > floor and draw.textlength(text, font=font) > max_w:
-        px -= 6
+        px -= 4
         font = _load_font(px)
     return font
-
-
-def _add_keycaps(
-    draw: ImageDraw.ImageDraw,
-    blocks: list[tuple[int, Any]],
-    text: str,
-    tone: dict[str, tuple[int, int, int]],
-    m: int,
-    max_w: float,
-    width: int,
-    story: bool,
-) -> None:
-    """Draw a number as a row of keyboard keycaps (commas sit between the caps)."""
-    digits = [c for c in text if c != ","]
-    gap = round(width * 0.018)
-    comma_w = round(width * 0.03)
-    commas = text.count(",")
-    cap = min(width * (0.17 if story else 0.14), (max_w - comma_w * commas - gap * (len(digits) - 1)) / max(1, len(digits)))
-    cap = int(cap)
-    lip = max(6, cap // 9)
-    cap_h = int(cap * 1.08)
-    font = _load_font(int(cap * 0.62))
-    comma_font = _load_font(int(cap * 0.5))
-
-    def paint(y: int) -> None:
-        x = m
-        for ch in text:
-            if ch == ",":
-                draw.text((x + comma_w // 2, y + cap_h), ",", font=comma_font, fill=tone["fg"], anchor="ms")
-                x += comma_w
-                continue
-            radius = max(8, cap // 6)
-            draw.rounded_rectangle((x, y + lip, x + cap, y + cap_h + lip), radius=radius, fill=tone["muted"])
-            draw.rounded_rectangle((x, y, x + cap, y + cap_h), radius=radius, fill=tone["fg"])
-            inset = max(4, cap // 12)
-            draw.rounded_rectangle(
-                (x + inset, y + inset, x + cap - inset, y + cap_h - inset * 2),
-                radius=max(6, radius - inset), outline=tone["bg"], width=max(2, cap // 40),
-            )
-            draw.text((x + cap // 2, y + cap_h // 2 - inset // 2), ch, font=font, fill=tone["bg"], anchor="mm")
-            x += cap + gap
-
-    blocks.append((cap_h + lip + round(width * 0.05), paint))
-
-
-def _add_tiles(
-    draw: ImageDraw.ImageDraw,
-    blocks: list[tuple[int, Any]],
-    word: str,
-    tone: dict[str, tuple[int, int, int]],
-    m: int,
-    max_w: float,
-    width: int,
-    story: bool,
-) -> None:
-    """Spell a word in letter tiles, each with its Scrabble value, wrapping onto more rows."""
-    gap = round(width * 0.014)
-    per_row_max = 7 if story else 9
-    row_count = -(-len(word) // per_row_max)
-    per_row = -(-len(word) // row_count)
-    tile = int(min(width * 0.13, (max_w - gap * (per_row - 1)) / per_row))
-    lip = max(5, tile // 10)
-    rows = [word[i : i + per_row] for i in range(0, len(word), per_row)]
-    letter_font = _load_font(int(tile * 0.6))
-    point_font = _mono_font(max(10, int(tile * 0.2)))
-    row_h = tile + lip + gap
-
-    def paint(y: int) -> None:
-        for r, chunk in enumerate(rows):
-            for i, ch in enumerate(chunk):
-                x = m + i * (tile + gap)
-                ty = y + r * row_h
-                radius = max(6, tile // 8)
-                draw.rounded_rectangle((x, ty + lip, x + tile, ty + tile + lip), radius=radius, fill=tone["accent"])
-                draw.rounded_rectangle((x, ty, x + tile, ty + tile), radius=radius, fill=tone["fg"])
-                draw.text((x + tile // 2, ty + tile // 2), ch.upper(), font=letter_font, fill=tone["bg"], anchor="mm")
-                pts = str(_TILE_POINTS.get(ch, 0))
-                draw.text((x + tile - tile // 8, ty + tile - tile // 7), pts, font=point_font, fill=tone["bg"],
-                          anchor="rs")
-
-    blocks.append((row_h * len(rows) + round(width * 0.03), paint))
-
-
-def _add_calendar(
-    draw: ImageDraw.ImageDraw,
-    blocks: list[tuple[int, Any]],
-    label: str,
-    tone: dict[str, tuple[int, int, int]],
-    m: int,
-    width: int,
-    story: bool,
-) -> None:
-    """A tear-off desk calendar page for a '14 Mar' label."""
-    day, _, month = label.partition(" ")
-    w = round(width * (0.42 if story else 0.3))
-    h = round(w * 1.05)
-    band = round(h * 0.26)
-    radius = round(w * 0.08)
-    month_font = _load_font(round(band * 0.55))
-    day_font = _load_font(round((h - band) * 0.62))
-
-    band_fill = tone["accent"] if tone["accent"] != tone["fg"] else _INK
-
-    def paint(y0: int) -> None:
-        y = y0 + 24  # room for the binder rings above the page
-        draw.rounded_rectangle((m + 10, y + 12, m + w + 10, y + h + 12), radius=radius, fill=tone["muted"])
-        draw.rounded_rectangle((m, y, m + w, y + h), radius=radius, fill=tone["fg"])
-        draw.rounded_rectangle((m, y, m + w, y + band), radius=radius, fill=band_fill)
-        draw.rectangle((m, y + band - radius, m + w, y + band), fill=band_fill)
-        for rx in (m + w // 3, m + 2 * w // 3):
-            draw.ellipse((rx - 10, y - 14, rx + 10, y + 14), fill=tone["bg"], outline=tone["fg"], width=4)
-        draw.text((m + w // 2, y + band // 2), month.upper(), font=month_font, fill=tone["fg"], anchor="mm")
-        draw.text((m + w // 2, y + band + (h - band) // 2), day, font=day_font, fill=tone["bg"], anchor="mm")
-
-    blocks.append((h + 36 + round(width * 0.05), paint))
-
-
-def _add_bookshelf(
-    draw: ImageDraw.ImageDraw,
-    blocks: list[tuple[int, Any]],
-    spines: int,
-    tone: dict[str, tuple[int, int, int]],
-    m: int,
-    max_w: float,
-    width: int,
-    story: bool,
-) -> None:
-    """A little shelf of book spines, one per novel (or story, or essay)."""
-    shelf_h = round(width * (0.34 if story else 0.22))
-    heights = (0.92, 0.78, 1.0, 0.85, 0.7, 0.95, 0.82, 0.9, 0.74, 1.0, 0.88, 0.8, 0.96, 0.76)
-    colours = (tone["accent"], tone["fg"], tone["muted"])
-    spine_w = min(width * 0.085, (max_w - 10 * (spines - 1)) / max(1, spines))
-
-    def paint(y: int) -> None:
-        x = float(m)
-        for i in range(spines):
-            h = round(shelf_h * heights[i % len(heights)])
-            colour = colours[i % len(colours)]
-            top = y + shelf_h - h
-            draw.rounded_rectangle((x, top, x + spine_w, y + shelf_h), radius=6, fill=colour)
-            band_y = top + round(h * 0.18)
-            draw.rectangle((x + 6, band_y, x + spine_w - 6, band_y + max(4, round(width * 0.006))), fill=tone["bg"])
-            draw.rectangle((x + 6, y + shelf_h - round(h * 0.2), x + spine_w - 6,
-                            y + shelf_h - round(h * 0.2) + max(4, round(width * 0.006))), fill=tone["bg"])
-            x += spine_w + 10
-        draw.rectangle((m - 10, y + shelf_h, width - m + 10, y + shelf_h + max(6, round(width * 0.01))),
-                       fill=tone["fg"])
-
-    blocks.append((shelf_h + round(width * 0.07), paint))
 
 
 def _blend(a: tuple[int, int, int], b: tuple[int, int, int], amount: float) -> tuple[int, int, int]:
@@ -408,6 +358,319 @@ def _blend(a: tuple[int, int, int], b: tuple[int, int, int], amount: float) -> t
         round(a[1] + (b[1] - a[1]) * amount),
         round(a[2] + (b[2] - a[2]) * amount),
     )
+
+
+class _Composer:
+    """Measures and queues the content blocks of one card at one scale."""
+
+    def __init__(self, draw: ImageDraw.ImageDraw, spec: dict[str, Any], shape: str, k: float) -> None:
+        self.draw = draw
+        self.spec = spec
+        self.width, self.height = SHAPES[shape]
+        self.story = shape == "story"
+        self.k = k
+        self.m = round(self.width * 0.08)
+        self.max_w = self.width - 2 * self.m
+        self.tone = _TONES[spec["tone"]]
+        self.blocks: list[_Block] = []
+
+    def px(self, fraction: float) -> int:
+        return max(1, round(self.width * fraction * self.k))
+
+    def add(self, height: int, gap: int, paint: Paint) -> None:
+        self.blocks.append(_Block(int(height), int(gap), paint))
+
+    # ----------------------------------------------------------------- text
+
+    def text(self, text: str, font: Any, fill: tuple[int, int, int], gap: int, line_gap: float = 1.12) -> None:
+        lines = _wrap(self.draw, text, font, self.max_w)
+        line_h = round(getattr(font, "size", 32) * line_gap)
+        height = line_h * (len(lines) - 1) + _text_height(font)
+        m, draw = self.m, self.draw
+
+        def paint(y: int) -> None:
+            for i, ln in enumerate(lines):
+                draw.text((m, y + i * line_h), ln, font=font, fill=fill, anchor="la")
+
+        self.add(height, gap, paint)
+
+    def big(self, text: str) -> None:
+        start = self.px(0.34 if self.story else 0.27)
+        if len(text) > 8:
+            start = self.px(0.14)  # a persona title or app name rather than a number
+        font = _fit(self.draw, text, start, self.max_w, floor=max(20, self.px(0.04)))
+        m, draw, fill = self.m, self.draw, self.tone["accent"]
+        lead, ink_h = _ink_box(font, text)
+
+        def paint(y: int) -> None:
+            draw.text((m, y - lead), text, font=font, fill=fill, anchor="la")
+
+        self.add(ink_h, self.px(0.045), paint)
+
+    # ----------------------------------------------------------------- drawn heroes
+
+    def keycaps(self, text: str) -> None:
+        """A number as a row of keyboard keycaps (commas sit between the caps)."""
+        width, tone, draw, m = self.width, self.tone, self.draw, self.m
+        digits = [c for c in text if c != ","]
+        gap = self.px(0.018)
+        comma_w = self.px(0.03)
+        commas = text.count(",")
+        room = (self.max_w - comma_w * commas - gap * (len(digits) - 1)) / max(1, len(digits))
+        cap = int(min(width * (0.17 if self.story else 0.14) * self.k, room))
+        lip = max(4, cap // 9)
+        cap_h = int(cap * 1.08)
+        font = _load_font(max(8, int(cap * 0.62)))
+        comma_font = _load_font(max(8, int(cap * 0.5)))
+
+        def paint(y: int) -> None:
+            x = m
+            for ch in text:
+                if ch == ",":
+                    draw.text((x + comma_w // 2, y + cap_h), ",", font=comma_font, fill=tone["fg"], anchor="ms")
+                    x += comma_w
+                    continue
+                radius = max(6, cap // 6)
+                draw.rounded_rectangle((x, y + lip, x + cap, y + cap_h + lip), radius=radius, fill=tone["muted"])
+                draw.rounded_rectangle((x, y, x + cap, y + cap_h), radius=radius, fill=tone["fg"])
+                inset = max(3, cap // 12)
+                draw.rounded_rectangle(
+                    (x + inset, y + inset, x + cap - inset, y + cap_h - inset * 2),
+                    radius=max(4, radius - inset), outline=tone["bg"], width=max(2, cap // 40),
+                )
+                draw.text((x + cap // 2, y + cap_h // 2 - inset // 2), ch, font=font, fill=tone["bg"], anchor="mm")
+                x += cap + gap
+
+        self.add(cap_h + lip, self.px(0.045), paint)
+
+    def tiles(self, word: str) -> None:
+        """Spell a word in letter tiles, each with its Scrabble value, wrapping onto more rows."""
+        tone, draw, m = self.tone, self.draw, self.m
+        gap = self.px(0.014)
+        per_row_max = 7 if self.story else 9
+        row_count = -(-len(word) // per_row_max)
+        per_row = -(-len(word) // row_count)
+        tile = int(min(self.width * 0.13 * self.k, (self.max_w - gap * (per_row - 1)) / per_row))
+        lip = max(4, tile // 10)
+        rows = [word[i : i + per_row] for i in range(0, len(word), per_row)]
+        letter_font = _load_font(max(8, int(tile * 0.6)))
+        point_font = _mono_font(max(8, int(tile * 0.2)))
+        row_h = tile + lip + gap
+
+        def paint(y: int) -> None:
+            for r, chunk in enumerate(rows):
+                for i, ch in enumerate(chunk):
+                    x = m + i * (tile + gap)
+                    ty = y + r * row_h
+                    radius = max(5, tile // 8)
+                    draw.rounded_rectangle((x, ty + lip, x + tile, ty + tile + lip), radius=radius, fill=tone["accent"])
+                    draw.rounded_rectangle((x, ty, x + tile, ty + tile), radius=radius, fill=tone["fg"])
+                    draw.text((x + tile // 2, ty + tile // 2), ch.upper(), font=letter_font, fill=tone["bg"],
+                              anchor="mm")
+                    draw.text((x + tile - tile // 8, ty + tile - tile // 7), str(_TILE_POINTS.get(ch.lower(), 0)),
+                              font=point_font, fill=tone["bg"], anchor="rs")
+
+        self.add(row_h * len(rows) - gap, self.px(0.035), paint)
+
+    def _calendar_painter(self, cal: dict[str, str], w: int) -> tuple[int, Callable[[int, int], None]]:
+        """A desk-calendar page: month band, day number and weekday strip. Returns (height, paint(x, y))."""
+        tone, draw = self.tone, self.draw
+        h = round(w * 1.12)
+        band = round(h * 0.24)
+        radius = max(6, round(w * 0.08))
+        shadow = max(4, round(w * 0.03))
+        month_font = _load_font(max(8, round(band * 0.5)))
+        day_font = _load_font(max(10, round(h * 0.4)))
+        weekday_font = _mono_font(max(8, round(h * 0.075)))
+        band_fill = tone["accent"] if tone["accent"] != tone["fg"] else _INK
+        weekday_fill = _blend(tone["bg"], tone["fg"], 0.45)
+        hole_r = max(3, round(w * 0.028))
+
+        def paint(x: int, y: int) -> None:
+            draw.rounded_rectangle((x + shadow, y + shadow, x + w + shadow, y + h + shadow), radius=radius,
+                                   fill=tone["muted"])
+            draw.rounded_rectangle((x, y, x + w, y + h), radius=radius, fill=tone["fg"])
+            draw.rounded_rectangle((x, y, x + w, y + band), radius=radius, fill=band_fill)
+            draw.rectangle((x, y + band - radius, x + w, y + band), fill=band_fill)
+            for hx in (x + w // 3, x + 2 * w // 3):
+                hy = y + round(band * 0.2)
+                draw.ellipse((hx - hole_r, hy - hole_r, hx + hole_r, hy + hole_r), fill=tone["bg"])
+            draw.text((x + w // 2, y + round(band * 0.6)), cal.get("month", ""), font=month_font, fill=_PAPER,
+                      anchor="mm")
+            body_top = y + band
+            body_h = h - band
+            draw.text((x + w // 2, body_top + round(body_h * 0.44)), cal.get("day", ""), font=day_font,
+                      fill=tone["bg"], anchor="mm")
+            draw.text((x + w // 2, y + h - round(body_h * 0.12)), cal.get("weekday", ""), font=weekday_font,
+                      fill=weekday_fill, anchor="ms")
+
+        return h + shadow, paint
+
+    def calendar_with_count(self, cal: dict[str, str], count: str) -> None:
+        """Calendar page beside the word count (square) or above it (story)."""
+        if self.story:
+            w = self.px(0.42)
+            h, paint_cal = self._calendar_painter(cal, w)
+            m = self.m
+            self.add(h, self.px(0.07), lambda y: paint_cal(m, y))
+            self.big(count)
+            return
+        w = self.px(0.3)
+        h, paint_cal = self._calendar_painter(cal, w)
+        gap = self.px(0.06)
+        room = self.max_w - w - gap
+        font = _fit(self.draw, count, self.px(0.2), room, floor=max(20, self.px(0.05)))
+        lead, num_h = _ink_box(font, count)
+        row_h = max(h, num_h)
+        m, draw, fill = self.m, self.draw, self.tone["accent"]
+
+        def paint(y: int) -> None:
+            paint_cal(m, y + (row_h - h) // 2)
+            draw.text((m + w + gap, y + (row_h - num_h) // 2 - lead), count, font=font, fill=fill, anchor="la")
+
+        self.add(row_h, self.px(0.04), paint)
+
+    def bookshelf(self, count: float) -> None:
+        """One spine per book; the last is filled only as far as the count goes, and '+N' caps the row."""
+        tone, draw, m = self.tone, self.draw, self.m
+        total = max(1, math.ceil(count - 1e-9))
+        shown = min(total, MAX_SPINES)
+        extra = total - shown
+        partial = count - math.floor(count) if total <= MAX_SPINES else 0.0
+        shelf_h = self.px(0.3 if self.story else 0.2)
+        gap = max(4, self.px(0.01))
+        tag_font = _load_font(max(10, round(shelf_h * 0.28)))
+        tag = f"+{extra}" if extra else ""
+        tag_w = int(self.draw.textlength(tag, font=tag_font)) + gap * 2 if tag else 0
+        spine_w = min(self.width * 0.085 * self.k, (self.max_w - tag_w - gap * (shown - 1)) / shown)
+        heights = (0.92, 0.78, 1.0, 0.85, 0.7, 0.95, 0.82, 0.9, 0.74, 1.0, 0.88, 0.8, 0.96, 0.76)
+        colours = (tone["accent"], tone["fg"], tone["muted"])
+        plank = max(4, self.px(0.01))
+        band = max(3, self.px(0.006))
+        outline = max(2, self.px(0.005))
+
+        def paint(y: int) -> None:
+            x = float(m)
+            for i in range(shown):
+                h = round(shelf_h * heights[i % len(heights)])
+                top = y + shelf_h - h
+                colour = colours[i % len(colours)]
+                last_partial = partial > 0 and i == shown - 1
+                if last_partial:
+                    draw.rounded_rectangle((x, top, x + spine_w, y + shelf_h), radius=6, outline=colour,
+                                           width=outline)
+                    fill_top = y + shelf_h - round(h * partial)
+                    draw.rounded_rectangle((x, fill_top, x + spine_w, y + shelf_h), radius=6, fill=colour)
+                else:
+                    draw.rounded_rectangle((x, top, x + spine_w, y + shelf_h), radius=6, fill=colour)
+                    for frac in (0.18, 0.8):
+                        by = top + round(h * frac)
+                        draw.rectangle((x + 6, by, x + spine_w - 6, by + band), fill=tone["bg"])
+                x += spine_w + gap
+            if tag:
+                draw.text((x + gap, y + shelf_h - plank), tag, font=tag_font, fill=tone["fg"], anchor="ls")
+            draw.rectangle((m - 10, y + shelf_h, self.width - m + 10, y + shelf_h + plank), fill=tone["fg"])
+
+        self.add(shelf_h + plank, self.px(0.04), paint)
+
+    # ----------------------------------------------------------------- lists, grids, bars
+
+    def rows(self, items: list[dict[str, str]]) -> None:
+        tone, draw, m, width = self.tone, self.draw, self.m, self.width
+        row_h = self.px(0.1 if self.story else 0.085)
+        value_font = _mono_font(self.px(0.04))
+        value_w = max(draw.textlength(str(item["value"]), font=value_font) for item in items) if items else 0
+        room = self.max_w - value_w - self.px(0.04)
+        widest = max((str(item["label"]) for item in items), key=lambda t: draw.textlength(t, font=value_font),
+                     default="")
+        label_font = _fit(draw, widest, self.px(0.05), room, floor=max(14, self.px(0.025)))
+
+        def paint(y: int) -> None:
+            for i, item in enumerate(items):
+                ry = y + i * row_h
+                draw.line((m, ry, width - m, ry), fill=tone["muted"], width=2)
+                draw.text((m, ry + row_h // 2), str(item["label"]), font=label_font, fill=tone["fg"], anchor="lm")
+                draw.text((width - m, ry + row_h // 2), str(item["value"]), font=value_font,
+                          fill=tone["accent"], anchor="rm")
+
+        self.add(row_h * len(items), self.px(0.02), paint)
+
+    def grid(self, cells: list[dict[str, str]]) -> None:
+        tone, draw, m = self.tone, self.draw, self.m
+        cols = 2 if self.story else 3
+        cell_h = self.px(0.2 if self.story else 0.17)
+        start = self.px(0.085 if self.story else 0.062)
+        label_font = _mono_font(self.px(0.026 if self.story else 0.024))
+        rows_n = -(-len(cells) // cols)
+        col_w = self.max_w / cols
+
+        def paint(y: int) -> None:
+            for i, cell in enumerate(cells):
+                cx = m + (i % cols) * col_w
+                cy = y + (i // cols) * cell_h
+                draw.line((cx, cy, cx + col_w - 24, cy), fill=tone["muted"], width=2)
+                draw.text((cx, cy + 18), str(cell["label"]).upper(), font=label_font, fill=tone["muted"], anchor="la")
+                value = str(cell["value"])
+                font = _fit(draw, value, start, col_w - 30, floor=max(16, self.px(0.025)))
+                draw.text((cx, cy + round(cell_h * 0.8)), value, font=font, fill=tone["accent"], anchor="ls")
+
+        self.add(rows_n * cell_h, self.px(0.02), paint)
+
+    def bars(self, bars: list[float], labels: list[str]) -> None:
+        tone, draw, m = self.tone, self.draw, self.m
+        bar_h = self.px(0.36 if self.story else 0.22)
+        label_font = _mono_font(self.px(0.022))
+        label_h = _text_height(label_font) + 14
+        max_w = self.max_w
+
+        def paint(y: int) -> None:
+            gap = 6
+            bw = (max_w - gap * (len(bars) - 1)) / len(bars)
+            for i, v in enumerate(bars):
+                h = max(4, round(bar_h * v))
+                x0 = m + i * (bw + gap)
+                hot = v >= 0.999
+                draw.rectangle((x0, y + bar_h - h, x0 + bw, y + bar_h), fill=tone["accent"] if hot else tone["muted"])
+            for lab, idx in zip(labels, (0, 6, 12, 18), strict=False):
+                draw.text((m + idx * (bw + gap), y + bar_h + 14), lab, font=label_font, fill=tone["muted"], anchor="la")
+
+        self.add(bar_h + label_h, self.px(0.02), paint)
+
+    # ----------------------------------------------------------------- the card
+
+    def compose(self) -> None:
+        spec, tone = self.spec, self.tone
+        headline = spec.get("headline")
+        if headline:
+            self.text(str(headline), _load_font(self.px(0.072 if self.story else 0.062)), tone["fg"],
+                      gap=self.px(0.035))
+        big = spec.get("big")
+        if big and spec.get("calendar"):
+            self.calendar_with_count(dict(spec["calendar"]), str(big))
+        elif big and spec.get("keycaps"):
+            self.keycaps(str(big))
+        elif big and spec.get("tiles"):
+            self.tiles(str(big))
+        elif big:
+            self.big(str(big))
+        sub = spec.get("sub")
+        if sub:
+            self.text(str(sub), _body_font(self.px(0.04)), tone["muted"] if spec["tone"] != "proof" else tone["fg"],
+                      gap=self.px(0.04), line_gap=1.3)
+        if spec.get("list"):
+            self.rows(list(spec["list"])[:5])
+        if spec.get("grid"):
+            self.grid(list(spec["grid"])[:6])
+        if spec.get("books"):
+            self.bookshelf(float(spec["books"]))
+        if spec.get("bars"):
+            self.bars(list(spec["bars"]), list(spec.get("bar_labels", [])))
+
+    @property
+    def content_h(self) -> int:
+        if not self.blocks:
+            return 0
+        return sum(b.height + b.gap for b in self.blocks) - self.blocks[-1].gap
 
 
 def _draw_deco(draw: ImageDraw.ImageDraw, kind: str, tone: dict[str, tuple[int, int, int]], w: int, h: int) -> None:
@@ -443,13 +706,45 @@ def _draw_deco(draw: ImageDraw.ImageDraw, kind: str, tone: dict[str, tuple[int, 
         _stroke_polyline(draw, pts, w * 0.035, (*soft, 255))  # type: ignore[arg-type]
 
 
+def _frame(shape: str) -> tuple[int, int, list[tuple[float, float]], float]:
+    """(content top, content bottom, footer squiggle points, squiggle stroke) for a shape."""
+    width, height = SHAPES[shape]
+    m = round(width * 0.08)
+    mark_h = round(width * 0.075)
+    s = (width * 0.34) / 48.0
+    base_y = height - m - round(width * 0.105)
+    pts = _squiggle_points(s, m - 20 * s, base_y - 46 * s)
+    stroke = max(4.0, width * 0.006)
+    top = m + mark_h + round(width * 0.06)
+    squiggle_top = min(y for _, y in pts) - stroke
+    bottom = int(squiggle_top - width * 0.035)
+    return top, bottom, pts, stroke
+
+
+def _compose(draw: ImageDraw.ImageDraw, spec: dict[str, Any], shape: str) -> tuple[_Composer, CardLayout]:
+    top, bottom, _, _ = _frame(shape)
+    available = bottom - top
+    composer = _Composer(draw, spec, shape, FIT_SCALES[0])
+    for k in FIT_SCALES:
+        composer = _Composer(draw, spec, shape, k)
+        composer.compose()
+        if composer.content_h <= available:
+            break
+    return composer, CardLayout(scale=composer.k, content_h=composer.content_h, available_h=available, top=top)
+
+
+def layout_card(spec: dict[str, Any], shape: str = "story") -> CardLayout:
+    """Measure a card without painting it (the scale it needs and whether its content fits)."""
+    draw = ImageDraw.Draw(Image.new("RGB", (8, 8)))
+    return _compose(draw, spec, shape)[1]
+
+
 def render_card(spec: dict[str, Any], shape: str = "story") -> Image.Image:
     width, height = SHAPES[shape]
     tone = _TONES[spec["tone"]]
     img = Image.new("RGB", (width, height), tone["bg"])
     draw = ImageDraw.Draw(img)
     m = round(width * 0.08)
-    max_w = width - 2 * m
     story = shape == "story"
     deco = str(spec.get("deco", ""))
     if not story and deco in ("dots", "stripes", "squiggle"):
@@ -464,123 +759,15 @@ def render_card(spec: dict[str, Any], shape: str = "story") -> Image.Image:
     eyebrow = str(spec["eyebrow"]).upper()
     draw.text((width - m, m + mark_h // 2), eyebrow, font=eyebrow_font, fill=tone["muted"], anchor="rm")
 
-    footer_h = round(width * 0.2)
-    top = m + mark_h + round(width * 0.06)
-    bottom = height - m - footer_h
-    blocks: list[tuple[int, Any]] = []  # (height, draw(y))
-
-    def add_text(text: str, font: Any, fill: tuple[int, int, int], gap: int = 0, line_gap: float = 1.12) -> None:
-        lines = _wrap(draw, text, font, max_w)
-        size = getattr(font, "size", 32)
-        line_h = round(size * line_gap)
-
-        def paint(y: int, lines: list[str] = lines, line_h: int = line_h) -> None:
-            for i, ln in enumerate(lines):
-                draw.text((m, y + i * line_h), ln, font=font, fill=fill, anchor="la")
-
-        blocks.append((line_h * len(lines) + gap, paint))
-
-    headline = spec.get("headline")
-    if headline:
-        add_text(str(headline), _load_font(round(width * (0.072 if story else 0.062))), tone["fg"],
-                 gap=round(width * 0.03))
-    big = spec.get("big")
-    if big and spec.get("keycaps"):
-        _add_keycaps(draw, blocks, str(big), tone, m, max_w, width, story)
-        big = None
-    if big and spec.get("calendar"):
-        _add_calendar(draw, blocks, str(big), tone, m, width, story)
-        big = None
-    if big and spec.get("tiles"):
-        _add_tiles(draw, blocks, str(big), tone, m, max_w, width, story)
-        big = None
-    if big:
-        start = round(width * (0.34 if story else 0.27))
-        if len(str(big)) > 8:
-            start = round(width * 0.14)  # a persona title rather than a number
-        font = _fit(draw, str(big), start, max_w)
-        size = getattr(font, "size", start)
-
-        def paint_big(y: int, font: Any = font, text: str = str(big)) -> None:
-            draw.text((m, y), text, font=font, fill=tone["accent"], anchor="la")
-
-        blocks.append((round(size * 1.0) + round(width * 0.03), paint_big))
-    sub = spec.get("sub")
-    if sub:
-        add_text(str(sub), _body_font(round(width * 0.04)), tone["muted"] if spec["tone"] != "proof" else tone["fg"],
-                 gap=round(width * 0.04), line_gap=1.3)
-    items = spec.get("list") or []
-    list_block: tuple[int, Any] | None = None
-    if items:
-        row_h = round(width * (0.1 if story else 0.085))
-        label_font = _load_font(round(width * 0.05))
-        value_font = _mono_font(round(width * 0.04))
-        shown = items[: 5 if story else 3]
-
-        def paint_list(y: int, shown: list[dict[str, str]] = shown) -> None:
-            for i, item in enumerate(shown):
-                ry = y + i * row_h
-                draw.line((m, ry, width - m, ry), fill=tone["muted"], width=2)
-                draw.text((m, ry + row_h // 2), str(item["label"]), font=label_font, fill=tone["fg"], anchor="lm")
-                draw.text((width - m, ry + row_h // 2), str(item["value"]), font=value_font,
-                          fill=tone["accent"], anchor="rm")
-
-        blocks.append((row_h * len(shown), paint_list))
-        list_block = blocks[-1]
-    grid = (spec.get("grid") or [])[: 6 if story else 4]
-    if grid:
-        cell_h = round(width * (0.2 if story else 0.15))
-        cols = 2
-        value_font = _load_font(round(width * (0.085 if story else 0.065)))
-        label_font = _mono_font(round(width * 0.026))
-        rows_n = -(-len(grid) // cols)
-
-        def paint_grid(y: int, cells: list[dict[str, str]] = grid) -> None:
-            col_w = max_w / cols
-            for i, cell in enumerate(cells):
-                cx = m + (i % cols) * col_w
-                cy = y + (i // cols) * cell_h
-                draw.line((cx, cy, cx + col_w - 24, cy), fill=tone["muted"], width=2)
-                draw.text((cx, cy + 18), str(cell["label"]).upper(), font=label_font, fill=tone["muted"], anchor="la")
-                value = str(cell["value"])
-                font = _fit(draw, value, getattr(value_font, "size", 60), col_w - 30, floor=24)
-                draw.text((cx, cy + round(cell_h * 0.8)), value, font=font, fill=tone["accent"], anchor="ls")
-
-        blocks.append((rows_n * cell_h + round(width * 0.03), paint_grid))
-    books = spec.get("books")
-    if books:
-        _add_bookshelf(draw, blocks, int(books), tone, m, max_w, width, story)
-    bars = spec.get("bars")
-    if bars:
-        bar_h = round(width * (0.36 if story else 0.22))
-
-        def paint_bars(y: int, bars: list[float] = bars) -> None:
-            gap = 6
-            bw = (max_w - gap * (len(bars) - 1)) / len(bars)
-            for i, v in enumerate(bars):
-                h = max(4, round(bar_h * v))
-                x0 = m + i * (bw + gap)
-                hot = v >= 0.999
-                draw.rectangle((x0, y + bar_h - h, x0 + bw, y + bar_h), fill=tone["accent"] if hot else tone["muted"])
-            label_font = _mono_font(round(width * 0.022))
-            for lab, idx in zip(spec.get("bar_labels", []), (0, 6, 12, 18), strict=False):
-                draw.text((m + idx * (bw + gap), y + bar_h + 14), lab, font=label_font, fill=tone["muted"], anchor="la")
-
-        blocks.append((bar_h + round(width * 0.06), paint_bars))
-
-    if list_block is not None and sum(h for h, _ in blocks) > bottom - top:
-        blocks.remove(list_block)
-    content_h = sum(h for h, _ in blocks)
-    y = top + max(0, ((bottom - top) - content_h) // 2) if story else top
-    for h, paint in blocks:
-        paint(y)
-        y += h
+    composer, layout = _compose(draw, spec, shape)
+    y = layout.top + max(0, (layout.available_h - layout.content_h) // 2)
+    for block in composer.blocks:
+        block.paint(y)
+        y += block.height + block.gap
 
     # Footer: squiggle, site, privacy line.
-    s = (width * 0.34) / 48.0
-    base_y = height - m - round(width * 0.105)
-    pts = _squiggle_points(s, m - 20 * s, base_y - 46 * s)
-    _stroke_polyline(draw, pts, max(4.0, width * 0.006), (*tone["accent"], 255))  # type: ignore[arg-type]
+    _, _, pts, stroke = _frame(shape)
+    _stroke_polyline(draw, pts, stroke, (*tone["accent"], 255))  # type: ignore[arg-type]
     draw.text((m, height - m - round(width * 0.03)), PRIVACY_LINE, font=_body_font(round(width * 0.028)),
               fill=tone["muted"], anchor="ls")
     draw.text((width - m, height - m - round(width * 0.03)), SITE_URL, font=_load_font(round(width * 0.05)),
@@ -588,18 +775,37 @@ def render_card(spec: dict[str, Any], shape: str = "story") -> Image.Image:
     return img
 
 
+def card_png(spec: dict[str, Any], shape: str = "story") -> bytes:
+    """One card as PNG bytes: the exact image the viewer shows, the clipboard gets and is shared."""
+    buf = io.BytesIO()
+    render_card(spec, shape).save(buf, "PNG", optimize=True)
+    return buf.getvalue()
+
+
+def card_file_name(year: int, index: int, card_id: str, shape: str) -> str:
+    return f"typen-wrapped-{year}-{index:02d}-{card_id}-{shape}.png"
+
+
 def export_cards(
     report: dict[str, Any],
     out_dir: Path,
     shapes: tuple[str, ...] = ("story", "square"),
+    progress: Callable[[int, int], None] | None = None,
+    render: Callable[[dict[str, Any], str], bytes] = card_png,
 ) -> list[Path]:
-    """Write every card in every shape as PNG; returns the paths."""
+    """Write every card in every requested shape as PNG; returns the paths. `progress(done, total)`."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    specs = card_specs(report)
+    total = len(specs) * len(shapes)
     written: list[Path] = []
-    for index, spec in enumerate(card_specs(report), start=1):
+    if progress is not None:
+        progress(0, total)
+    for index, spec in enumerate(specs, start=1):
         for shape in shapes:
-            path = out_dir / f"typen-wrapped-{report['year']}-{index:02d}-{spec['id']}-{shape}.png"
-            render_card(spec, shape).save(path, "PNG", optimize=True)
+            path = out_dir / card_file_name(int(report["year"]), index, str(spec["id"]), shape)
+            path.write_bytes(render(spec, shape))
             written.append(path)
+            if progress is not None:
+                progress(len(written), total)
     return written

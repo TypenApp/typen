@@ -567,6 +567,17 @@ EXPLICIT_SINGULAR_DETERMINERS: Final[frozenset[str]] = frozenset(
     {"a", "an", "this", "that", "each", "every", "one", "another", "either", "neither"}
 )
 
+# Units that make "<number> <unit>" one amount, which takes a singular verb
+# ('Ten dollars is too much', 'Five kilometres is a long way').
+MEASURE_UNITS: Final[frozenset[str]] = frozenset(
+    {
+        "dollars", "pounds", "euros", "pence", "cents", "quid", "bucks", "naira", "rupees", "yen",
+        "miles", "kilometres", "kilometers", "km", "metres", "meters", "feet", "inches", "yards",
+        "hours", "minutes", "seconds", "days", "weeks", "months", "years", "decades",
+        "kilos", "kilograms", "kg", "grams", "litres", "liters", "gallons", "percent", "degrees",
+    }
+)
+
 PLURAL_QUANTIFIERS_AND_NUMERALS: Final[frozenset[str]] = frozenset(
     {
         "these",
@@ -1138,6 +1149,13 @@ def evaluate_contextual_grammar(
         if any(t in PREPOSITIONS_AND_PARTITIVES for t in np_tokens[:-1]):
             return None
         if is_gerund_or_non_nominal_clause_starter(np_tokens[0], lexicon):
+            return None
+
+        # An amount is singular or plural by meaning ('Ten dollars is too much'): leave it.
+        before_head = np_tokens[-2] if len(np_tokens) >= 2 else ""
+        if subj_head in MEASURE_UNITS and (
+            before_head in PLURAL_QUANTIFIERS_AND_NUMERALS or before_head.replace(",", "").replace(".", "").isdigit()
+        ):
             return None
 
         # Plural noun head ('Raw eggs is' -> 'Raw eggs are', 'The dogs was' -> 'The dogs were')

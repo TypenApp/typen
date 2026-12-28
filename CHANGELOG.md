@@ -14,6 +14,27 @@ Each release is tagged `vMAJOR.MINOR.PATCH` and published on
 Releases up to 2.1.0 were published as `-beta` pre-releases; from 3.0.0 on, every release is a plain
 `MAJOR.MINOR.PATCH` version.
 
+## [3.4.0] - 2026-12-28
+
+### Added
+- **Wrapped plays like a status.** The viewer moves through your cards by itself, with a progress bar at the top. Click the right side for the next card and the left side to go back, hold to pause, or use the arrow keys and Space. It pauses while Typen is in the background.
+- **Share your Wrapped.** Share sends this card, or the whole deck in the size you picked (Story or Square), through the Windows share sheet. Where sharing isn't available, the images are copied so you can paste them anywhere.
+- **A progress bar for saving.** Save all images, Copy this card and Share now work in the background and show their progress ("Saving 13 of 42 images…"), instead of looking like nothing happened.
+- **A new first card: the days you typed with Typen**, with a rough sense of how much of your year that was. The cards after it say more about what each number means (words per day, time back in hours once it is an hour or more).
+
+### Changed
+- **What you see is what you save.** The viewer shows the same images as the download, so they can't differ any more.
+- **Cards fit in both sizes.** Square cards no longer cut off long numbers, words or lists; every card is laid out and checked to fit. The bookshelf, accuracy and biggest-day cards were redesigned to read more clearly.
+- **Words you insist on are learned.** Undo a correction and finish the word as you typed it, and a word the dictionary doesn't know is learned after one undo (was two). Ignoring an underlined spelling with Delete learns the word too. A real dictionary word you restore is only remembered next to the words around it, so 'then' / 'than' keeps being corrected elsewhere.
+- **Smarter underlines.** A change only the on-device model suggests is underlined only when the language model also clearly prefers it. The last word of a sentence you're still typing waits for the next word. Every re-check after a pause can take an underline back when new words make the sentence right, and closes its pill. A spelling is no longer underlined for a real dictionary word, a capitalised word mid-sentence (usually a name), or a word you've typed more than once.
+- **British spelling is applied consistently.** About 130 American forms such as 'behaviors', 'defenses' and 'authorized' were accepted in British English by mistake; they are now changed like 'color' to 'colour' already was. To keep -ize spellings, turn on Language -> Oxford -ize spellings.
+- Built-in word list **2.1.1**.
+
+### Fixed
+- **No fixed dates in Wrapped.** The "How Wrapped works" card no longer names a specific day; it shows when your next Wrapped arrives in your local time, with a countdown.
+- **Correct English is left alone:** 'take your time.' is no longer changed to "you're time", 'Ten dollars is' and 'Five kilometres is' keep 'is', and 'There were a lot of' keeps 'were'.
+- **British English words that are also American are accepted.** Some words were wrongly treated as American-only, so British English users could see them changed or underlined: 'nights' (to 'knights'), 'check', 'program', 'practices', 'aligned', 'enclosed', 'appalling', 'cancellations', 'practise' and about 50 others.
+
 ## [3.3.2] - 2026-12-25
 
 ### Fixed

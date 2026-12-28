@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "typen"
-version = "3.3.2"
+version = "3.4.0"
 description = "Typen: offline-first, system-wide desktop autocorrect and writing assistant"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -22,6 +22,13 @@ dependencies = [
     "Pillow>=10.0.0",
     # Windows UI Automation caret-context probe (adapters/windows/caret_probe.py).
     "comtypes>=1.4.0; sys_platform == 'win32'",
+    # Windows share sheet for Typen Wrapped cards (adapters/windows/share_sheet.py).
+    "winrt-runtime>=3.0; sys_platform == 'win32'",
+    "winrt-Windows.ApplicationModel.DataTransfer>=3.0; sys_platform == 'win32'",
+    "winrt-Windows.ApplicationModel.DataTransfer.Interop>=3.0; sys_platform == 'win32'",
+    "winrt-Windows.Storage>=3.0; sys_platform == 'win32'",
+    "winrt-Windows.Foundation>=3.0; sys_platform == 'win32'",
+    "winrt-Windows.Foundation.Collections>=3.0; sys_platform == 'win32'",
 ]
 
 [project.urls]

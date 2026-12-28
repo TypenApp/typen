@@ -149,6 +149,15 @@ if IS_WIN:
         "comtypes",
         "comtypes.client",
         "comtypes.stream",
+        # Share sheet for Typen Wrapped cards (PyWinRT projections are imported lazily).
+        "typen.adapters.windows.share_sheet",
+        "winrt.runtime",
+        "winrt.system",
+        "winrt.windows.foundation",
+        "winrt.windows.foundation.collections",
+        "winrt.windows.storage",
+        "winrt.windows.applicationmodel.datatransfer",
+        "winrt.windows.applicationmodel.datatransfer.interop",
     ]
 elif IS_MAC:
     hidden += [

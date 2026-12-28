@@ -1,11 +1,11 @@
 {
-  "version": "2.1.0",
+  "version": "2.1.1",
   "schema_version": 2,
-  "released_at": "2026-12-22T00:00:00Z",
+  "released_at": "2026-12-28T00:00:00Z",
   "word_count": 461532,
   "artifacts": {
     "lexicon.bin": "5d39cd8cd3b81508b5b27499ddac1d8c6b3ffcf695c1b54f3ec24009032af7ae",
-    "lexicon_meta.bin": "a61ee3bbbceef6f21a7fe1a76e53e02e9bb5a4ae58e38fa31da1cf97336f13dc",
+    "lexicon_meta.bin": "5a55ce861efdab2a080abc2aecafe8274e130eeb87a29d8b8436b30a39aa41ed",
     "symspell_idx.bin": "0ab06977b14294ce86f9c2ceebec4d9f5584169d423b0759a4a68bcfd5578bbf",
     "direct_typos.bin": "6cd067ca42611ac2374be7ddd9daf79822c16f7af1ac14261c003eb8ea726114",
     "context_ngram.bin": "586cb09b78fd4dc5c15555e8e540210cc9f2d65a020ea377c2e4f19ea0332c72",

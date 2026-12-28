@@ -694,9 +694,10 @@ def evaluate_retroactive_two_word_confusion(
             or c_low in IRREGULAR_PLURAL_NOUNS
         ):
             return "were"
-        if p_low == "are" and c_low in ("a", "an", "one", "nobody", "nothing"):
+        # Not on 'a' / 'an': 'there are a lot of', 'there were a few', 'a number of' are plural.
+        if p_low == "are" and c_low in ("one", "nobody", "nothing"):
             return "is"
-        if p_low == "were" and c_low in ("a", "an", "one", "nobody", "nothing"):
+        if p_low == "were" and c_low in ("one", "nobody", "nothing"):
             return "was"
 
     # Scored possessive / contraction pairs beyond its/it's ('your going' -> "you're going",
