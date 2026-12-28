@@ -14,7 +14,12 @@ Each release is tagged `vMAJOR.MINOR.PATCH` and published on
 Releases up to 2.1.0 were published as `-beta` pre-releases; from 3.0.0 on, every release is a plain
 `MAJOR.MINOR.PATCH` version.
 
-## [3.5.1] - 2026-12-28
+## [3.6.0] - 2026-12-28
+
+### Improved
+- **Missing apostrophes in 'I'll', 'he'll', 'she'll' and 'we'll' are put back far more often.** Typen used to restore 'ill', 'hell', 'shell' and 'well' only before a handful of words. It now recognises several hundred everyday verbs and common adverbs after them, so 'Tomorrow ill text you' and 'I think hell probably come' are fixed as you type. 'He fell ill', 'Hell yes', 'Well done' and 'Shell shock' stay exactly as typed. 'hed' and 'wed' get the same treatment.
+- **More possessives are fixed while you type.** 'todays', 'everyones', 'somebodys' and the like gain their apostrophe, and 'its mine' or 'its yours' becomes 'it's'.
+- **Possessive nouns are underlined on pause.** 'my mums house', 'the dogs bone' and 'Johns car' are offered as 'mum's', 'dog's' and 'John's' in the Pause Pill. Plurals such as 'my friends came' or 'the sales team' are left alone.
 
 ### Fixed
 - **Splitting joined words no longer eats a letter.** When Typen was briefly behind your typing, the Space after a run-together word could be held back and then lost, so 'thegame' became 'th game' instead of 'the game'. The Space now always reaches the app.

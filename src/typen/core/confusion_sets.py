@@ -624,10 +624,15 @@ def evaluate_retroactive_two_word_confusion(
     # near-certain ('ill be there' -> "I'll be there", 'wed love to' -> "we'd love to").
     # 'well' / 'hell' / 'shell' additionally need the phrase to start a clause,
     # otherwise 'as well see' style sequences would be rewritten.
-    from typen.core.punctuation import lookup_ambiguous_contraction
+    from typen.core.punctuation import (
+        CONTRACTION_ADVERBS,
+        lookup_ambiguous_contraction,
+        lookup_contraction_by_verb,
+    )
 
     ambiguous = lookup_ambiguous_contraction(p_low, c_low)
-    if ambiguous is not None:
+    by_verb = None if ambiguous is not None else lookup_contraction_by_verb(p_low, c_low)
+    if ambiguous is not None or by_verb is not None:
         clause_start = p2_low in (
             "",
             ".",
@@ -662,9 +667,44 @@ def evaluate_retroactive_two_word_confusion(
             "no",
             "well",
             "oh",
+            "maybe",
+            "perhaps",
+            "hopefully",
+            "surely",
+            "tomorrow",
+            "today",
+            "tonight",
+            "later",
+            "soon",
+            "now",
+            "okay",
+            "ok",
+            "sure",
+            "yeah",
+            "yep",
+            "first",
+            "next",
+            "otherwise",
+            "anyway",
+            "or",
+            "sorry",
+            "honestly",
+            "promise",
+            "bet",
         )
-        if p_low in ("ill", "wed") or clause_start:
+        if ambiguous is not None and (p_low in ("ill", "wed") or clause_start):
             return ambiguous
+        if by_verb is not None and clause_start:
+            return by_verb
+    if (
+        p_low == "well"
+        and c_low in CONTRACTION_ADVERBS
+        and p2_low in ("then", "and", "but", "think", "hope", "guess", "bet", "promise", "maybe", "hopefully",
+                       "tomorrow", "today", "tonight", "later", "soon", "if", "when", "because")
+    ):
+        # 'Then well never know': an adverb counts after 'well' only behind a word that starts a
+        # clause, never at the start ('Well never mind') or after 'oh' / 'yes'.
+        return "we'll"
 
     # Quantifier + singular countable noun, pluralised retroactively once the
     # following word confirms the noun is the phrase head rather than an adjunct.
