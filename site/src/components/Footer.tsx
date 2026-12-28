@@ -1,7 +1,6 @@
 import React from "react";
 import Link from "next/link";
 import {
-  DONATE_URL,
   APP_VERSION,
   GITHUB_DOCS_URL,
   GITHUB_LANGUAGE_DATA_URL,
@@ -54,14 +53,15 @@ const COLUMNS: { heading: string; links: FooterLink[] }[] = [
   },
 ];
 
-const SOCIAL: { href: string; label: string; icon: React.ReactNode }[] = [
+const SOCIAL: { href: string; label: string; icon: React.ReactNode; external?: boolean }[] = [
   {
     href: GITHUB_ORG_URL,
     label: "TypenApp on GitHub",
     icon: <GitHubIcon size={17} />,
+    external: true,
   },
-  { href: DONATE_URL, label: "Sponsor Typen", icon: <HeartIcon size={17} /> },
-  { href: RELEASES_URL, label: "Releases", icon: <DownloadIcon size={17} /> },
+  { href: "/donate", label: "Donate", icon: <HeartIcon size={17} /> },
+  { href: RELEASES_URL, label: "Releases", icon: <DownloadIcon size={17} />, external: true },
 ];
 
 function FooterAnchor({ link }: { link: FooterLink }) {
@@ -108,16 +108,27 @@ export function Footer() {
             <ul className="flex shrink-0 items-center gap-2">
               {SOCIAL.map((s) => (
                 <li key={s.href}>
-                  <a
-                    href={s.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={s.label}
-                    title={s.label}
-                    className="icon-btn"
-                  >
-                    {s.icon}
-                  </a>
+                  {s.external ? (
+                    <a
+                      href={s.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={s.label}
+                      title={s.label}
+                      className="icon-btn"
+                    >
+                      {s.icon}
+                    </a>
+                  ) : (
+                    <Link
+                      href={s.href}
+                      aria-label={s.label}
+                      title={s.label}
+                      className="icon-btn"
+                    >
+                      {s.icon}
+                    </Link>
+                  )}
                 </li>
               ))}
             </ul>

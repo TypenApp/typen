@@ -1,12 +1,9 @@
 import React from "react";
 import Link from "next/link";
 import { Check, Dash, PageHeader, Section } from "@/components/Page";
-import {
-  DONATE_URL,
-  GITHUB_REPO_URL,
-  LICENSE_NAME,
-  LICENSE_URL,
-} from "@/data/releases";
+import { WalletCard } from "@/components/WalletCard";
+import { CRYPTO_WALLETS } from "@/data/donate";
+import { GITHUB_REPO_URL, LICENSE_NAME, LICENSE_URL } from "@/data/releases";
 
 const EVERYONE_GETS = [
   "Offline spelling, homophone, joined-word splitting, punctuation and capitalisation correction in every application",
@@ -41,6 +38,10 @@ const FAQ: Array<[string, string]> = [
     "Can I help without money?",
     "Yes: report a misspelling the engine misses or a correction it should not have made through the Feedback page (or Settings › Feedback in the app), test a platform, or send a pull request. The repository is public.",
   ],
+  [
+    "Card or bank transfer?",
+    "Coming soon. For now, donations are crypto only: BTC, ETH, BNB, SOL, USDT and USDC, on the networks listed on each wallet.",
+  ],
 ];
 
 export default function DonatePage() {
@@ -64,13 +65,8 @@ export default function DonatePage() {
         }
       >
         <div className="mt-6 flex flex-wrap items-center gap-3">
-          <a
-            href={DONATE_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn-primary"
-          >
-            Sponsor @TypenApp on GitHub <span aria-hidden="true">↗</span>
+          <a href="#crypto" className="btn-primary">
+            Donate with crypto
           </a>
           <a
             href={GITHUB_REPO_URL}
@@ -85,6 +81,24 @@ export default function DonatePage() {
 
       <Section
         index="01"
+        id="crypto"
+        title="Donate with crypto"
+        aside="Three wallets, scan or copy"
+      >
+        <p className="max-w-2xl text-sm leading-relaxed text-ink-muted">
+          Each wallet below accepts only the coins and networks printed on its
+          card. Check the network in your wallet before you send: a transfer on
+          the wrong network cannot be recovered.
+        </p>
+        <div className="mt-8 grid gap-6">
+          {CRYPTO_WALLETS.map((wallet) => (
+            <WalletCard key={wallet.id} wallet={wallet} />
+          ))}
+        </div>
+      </Section>
+
+      <Section
+        index="02"
         title="What everyone gets & what donations fund"
         aside="No editions, no gates"
       >
@@ -108,14 +122,14 @@ export default function DonatePage() {
               </ul>
             </div>
             <p className="mt-6 border-t border-line pt-4 text-xs text-ink-muted">
-              Donations are handled by GitHub Sponsors; Typen never sees card
-              details and never stores anything about you.
+              Donations go straight to Typen&apos;s wallets. Typen stores nothing
+              about donors.
             </p>
           </div>
         </div>
       </Section>
 
-      <Section index="02" title="Questions">
+      <Section index="03" title="Questions">
         <dl className="grid gap-6 sm:grid-cols-2">
           {FAQ.map(([q, a]) => (
             <div key={q} className="card p-6">

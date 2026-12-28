@@ -18,8 +18,6 @@ from typen.licensing import (
     GITHUB_ORG,
     GITHUB_REPO,
     GITHUB_REPO_URL,
-    GITHUB_SPONSORS_URL,
-    SPONSORS_HANDLE,
 )
 from typen.ui.settings_main import SettingsController
 from typen.updates import (
@@ -37,9 +35,7 @@ def test_organisation_constants_and_about_urls(tmp_path: Path, monkeypatch: obje
     assert GITHUB_ORG == "TypenApp"
     assert GITHUB_REPO == "TypenApp/typen"
     assert GITHUB_REPO_URL == "https://github.com/TypenApp/typen"
-    assert SPONSORS_HANDLE == "TypenApp"
-    assert GITHUB_SPONSORS_URL == "https://github.com/sponsors/TypenApp"
-    assert DONATE_URL == "https://github.com/sponsors/TypenApp"
+    assert DONATE_URL == "https://typen.org/donate"
     assert APP_RELEASES_REPO == "TypenApp/typen"
     assert LANGUAGE_DATA_REPO == "TypenApp/language-data"
     assert MODEL_RESOURCES_REPO == "TypenApp/model-resources"
@@ -47,24 +43,24 @@ def test_organisation_constants_and_about_urls(tmp_path: Path, monkeypatch: obje
     ctl = SettingsController(data_dir=tmp_path, use_memory_keyring=True)
     about = ctl.get_about_state()
     assert about["source_url"] == "https://github.com/TypenApp/typen"
-    assert about["donate_url"] == "https://github.com/sponsors/TypenApp"
-    assert about["sponsors_url"] == "https://github.com/sponsors/TypenApp"
+    assert about["donate_url"] == "https://typen.org/donate"
+    assert "sponsors_url" not in about
     assert LocalIPCServer is not None
 
     opened: list[str] = []
     monkeypatch.setattr(webbrowser, "open", lambda u: opened.append(u) or True)  # type: ignore[attr-defined]
-    assert ctl.open_sponsors_page() == "https://github.com/sponsors/TypenApp"
+    assert ctl.open_donate_page() == "https://typen.org/donate"
     assert ctl.open_source_repository() == "https://github.com/TypenApp/typen"
     assert opened == [
-        "https://github.com/sponsors/TypenApp",
+        "https://typen.org/donate",
         "https://github.com/TypenApp/typen",
     ]
 
 
-def test_tray_menu_and_funding_yml_point_to_github_sponsors() -> None:
+def test_tray_menu_and_funding_yml_point_to_donate_page() -> None:
     funding = (ROOT / ".github" / "FUNDING.yml").read_text(encoding="utf-8")
-    assert "github: [TypenApp, litlEMPEROR]" in funding
-    assert "https://typen.org/donate" in funding
+    assert "github:" not in funding
+    assert 'custom: ["https://typen.org/donate"]' in funding
 
     tray = SystemTrayController(
         on_toggle_pause=lambda: True,
@@ -74,7 +70,7 @@ def test_tray_menu_and_funding_yml_point_to_github_sponsors() -> None:
     )
     menu = tray._build_menu()
     labels = [str(item) for item in menu.items if str(item).strip() and str(item) != "- - - -"]
-    assert any("Sponsor Typen on GitHub" in label for label in labels)
+    assert any("Donate to Typen" in label for label in labels)
 
 
 def test_release_manifest_uses_typen_and_typenapp_org() -> None:

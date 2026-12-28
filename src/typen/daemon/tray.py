@@ -240,7 +240,7 @@ class SystemTrayController:
         def on_uninstall(_icon: Any, _item: Any) -> None:
             self.launch_settings_subprocess(screen="uninstall")
 
-        def on_sponsor(_icon: Any, _item: Any) -> None:
+        def on_donate(_icon: Any, _item: Any) -> None:
             import webbrowser
 
             webbrowser.open(DONATE_URL)
@@ -258,7 +258,7 @@ class SystemTrayController:
             pystray.MenuItem(read_label, on_read, visible=self._on_read_aloud is not None),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("Send feedback…", on_feedback),
-            pystray.MenuItem("Sponsor Typen on GitHub…", on_sponsor),
+            pystray.MenuItem("Donate to Typen…", on_donate),
             pystray.MenuItem("Uninstall Typen…", on_uninstall, visible=sys.platform != "win32" and bool(getattr(sys, "frozen", False))),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem(f"Quit {APP_NAME}", on_quit),

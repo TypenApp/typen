@@ -48,7 +48,7 @@ def test_entitlement_is_constant_and_fully_unlocked() -> None:
     assert snap.typing_assistance_enabled and snap.pro_features_enabled and snap.can_download_new_updates
     assert snap.updates_expire_at is None
     assert mgr.is_typing_assistance_enabled() and mgr.is_pro_enabled()
-    assert DONATE_URL.startswith("https://")
+    assert DONATE_URL == "https://typen.org/donate"
 
 
 # --------------------------------------------------------------------- daemon

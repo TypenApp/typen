@@ -16,9 +16,7 @@ from datetime import datetime
 GITHUB_ORG = "TypenApp"
 GITHUB_REPO = "TypenApp/typen"
 GITHUB_REPO_URL = "https://github.com/TypenApp/typen"
-SPONSORS_HANDLE = "TypenApp"
-GITHUB_SPONSORS_URL = f"https://github.com/sponsors/{SPONSORS_HANDLE}"
-DONATE_URL = GITHUB_SPONSORS_URL
+DONATE_URL = "https://typen.org/donate"
 STATUS_MESSAGE = "Typen is free and open source — every feature, on every machine, for as long as you like."
 
 

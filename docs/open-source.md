@@ -22,7 +22,7 @@ Internally the daemon, the IPC server and the Settings controller still ask a si
 <a id="funding"></a>
 ## Donations Only
 
-The project has no paid tier and never will. It is funded by donations through GitHub Sponsors, which pay for code-signing certificates, CI minutes for three platforms, hosting for the site and live demo, and the time that goes into lexicon curation and bug fixes. Donating changes nothing in the app.
+The project has no paid tier and never will. It is funded by donations through typen.org/donate, which pay for code-signing certificates, CI minutes for three platforms, hosting for the site and live demo, and the time that goes into lexicon curation and bug fixes. Donating changes nothing in the app.
 
 Earlier betas (1.2.0-beta.3 and before) shipped Standard and Pro licences, a 14-day trial and a payment integration. All of that code has been removed from the repository, not merely disabled. Anyone who bought a licence simply has the same Typen as everyone else now, with nothing to activate.
 
