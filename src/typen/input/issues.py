@@ -319,7 +319,8 @@ def diff_clause_issues(original: str, suggested: str) -> list[tuple[str, str, Is
                 if not low_new or low_new == _strip_edge(word).lower():
                     continue
                 prev = _strip_edge(a[i1 + k - 1]).lower() if i1 + k > 0 else ""
-                out.append((word, match_case(word, _strip_edge(b[j1 + k])), "grammar", prev))
+                new = _strip_edge(b[j1 + k])
+                out.append((word, new if _strip_edge(word) == "I" else match_case(word, new), "grammar", prev))
         elif tag == "replace" and (i2 - i1) == 1:
             if all(_strip_edge(w).lower() in _FUNCTION_WORDS for w in b[j1:j2]):
                 out.append((a[i1], " ".join(b[j1:j2]), "grammar", before))

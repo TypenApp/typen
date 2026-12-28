@@ -47,6 +47,7 @@ from typen.core.clause_rules import (
 )
 from typen.core.confusion_sets import evaluate_retroactive_two_word_confusion
 from typen.core.grammar import requires_indefinite_a, requires_indefinite_an
+from typen.core.pause_rules import fix_on_pause
 from typen.intelligence.neural_context import QuantizedNeuralContextModel
 
 if TYPE_CHECKING:
@@ -560,6 +561,14 @@ class LocalModelManager:
                         return 1.4 if cand_low in ("are", "were", "have") else -1.4
         return 0.0
 
+    def _is_known_word(self, word: str) -> bool:
+        if self._resource_manager is None:
+            return False
+        try:
+            return (self._resource_manager.active_bundle.lexicon.find_word_id(word) or 0) > 0
+        except Exception:
+            return False
+
     def score_candidates(
         self,
         candidates: list[str],
@@ -656,8 +665,10 @@ class LocalModelManager:
 
         self._ensure_engine()
 
-        # 1. High-precision clause rules (agreement, 'should of', 'suppose to', repeated words)
+        # 1. High-precision clause rules (agreement, 'should of', 'suppose to', repeated words),
+        # then the ones only offered after a pause (pronoun case, 'Who's book', 'more easier')
         updated, explanations = fix_clause(sentence)
+        updated = fix_on_pause(updated, explanations, is_word=self._is_known_word)
 
         # 2. Phonetics-aware indefinite article agreement ('a' <-> 'an') via grammar.py
         def _fix_article(match: re.Match[str]) -> str:

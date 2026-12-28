@@ -275,21 +275,21 @@ def _manager(tmp_path: Path, boost: ModelSpec, monkeypatch: pytest.MonkeyPatch, 
 def test_both_models_fix_the_sentence_on_a_pause(
     tmp_path: Path, boost: ModelSpec, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    typed = "I now she was board in the lecture."
+    typed = "I now she likes the knew house."
     gec = _Gec(
-        "I know she was board in the lecture.",
-        {typed: -20.0, "I know she was board in the lecture.": -10.0, "I now she was bored in the lecture.": -21.0},
+        "I know she likes the knew house.",
+        {typed: -20.0, "I know she likes the knew house.": -10.0, "I now she likes the new house.": -21.0},
     )
-    llama = _Llama("I now she was bored during the lecture.")
+    llama = _Llama("I now she likes the new home.")
     ai = _manager(tmp_path, boost, monkeypatch, llama, gec)
     try:
         suggestion = ai.evaluate_sentence(typed, pause_elapsed_ms=450.0)
         assert suggestion is not None
-        assert suggestion.trusted_sentence == "I know she was board in the lecture."
-        llama.answer = "I now she was bored in the lecture."
+        assert suggestion.trusted_sentence == "I know she likes the knew house."
+        llama.answer = "I now she likes the new house."
         suggestion = ai.evaluate_sentence(typed, pause_elapsed_ms=450.0)
         assert suggestion is not None
-        assert suggestion.trusted_sentence == "I know she was bored in the lecture."
+        assert suggestion.trusted_sentence == "I know she likes the new house."
     finally:
         ai.unload_model()
 
