@@ -458,6 +458,33 @@ def test_no_card_overflows_in_either_shape(shape: str, make) -> None:
         assert layout.content_h <= layout.available_h
 
 
+def test_a_nickname_personalises_the_intro_persona_and_recap() -> None:
+    by_id = {s["id"]: s for s in card_specs(_report(), "  Ada\n ")}
+    assert by_id["intro"]["headline"] == "Ada's year in words"
+    assert by_id["intro"]["sub"] == "Here's how you typed, Ada. Sit back, it plays by itself."
+    assert by_id["persona"]["headline"] == "Ada, you are a"
+    assert by_id["recap"]["headline"] == "Ada's 2026 in words"
+    assert {s["id"]: s for s in card_specs(_report(), "James")}["recap"]["headline"] == "James' 2026 in words"
+    nameless = {s["id"]: s for s in card_specs(_report())}
+    assert nameless["intro"]["headline"] == "Your year in words" and nameless["recap"]["headline"] == "My 2026 in words"
+
+
+def test_nicknames_are_cleaned_and_capped() -> None:
+    from typen.wrapped.cards import NICKNAME_MAX, clean_nickname
+
+    assert clean_nickname("  Mary   Jane\t") == "Mary Jane"
+    assert clean_nickname("a\x00b") == "ab"
+    assert clean_nickname(None) == ""
+    assert len(clean_nickname("x" * 100)) == NICKNAME_MAX
+
+
+@pytest.mark.parametrize("shape", sorted(SHAPES))
+def test_the_longest_nickname_still_fits(shape: str) -> None:
+    for name in ("W" * 24, "Maximiliana Wolfeschlegel"):
+        for spec in card_specs(_extreme_report(), name):
+            assert layout_card(spec, shape).fits, f"{spec['id']} overflows the {shape} card with {name!r}"
+
+
 def test_square_cards_keep_every_top_word_and_six_recap_cells() -> None:
     by_id = {s["id"]: s for s in card_specs(_report())}
     assert len(by_id["topwords"]["list"]) == 5
@@ -513,6 +540,19 @@ def test_viewer_bytes_equal_the_saved_file(tmp_path: Path) -> None:
         for shape in ("story", "square"):
             year, card_id, shp = parse_wrapped_image_id(f"2025/{spec['id']}/{shape}?v=1") or (0, "", "")
             assert ctrl.wrapped_card_png(year, card_id, shp) == saved[card_file_name(2025, index, spec["id"], shape)]
+
+
+def test_the_saved_nickname_reaches_the_viewer_and_the_exports(tmp_path: Path) -> None:
+    ctrl = _controller(tmp_path)
+    nameless = ctrl.wrapped_card_png(2025, "intro", "story")
+    ctrl.set_settings({"user_nickname": " Ada ", "nickname_asked": True})
+    state = ctrl.get_wrapped_state()
+    assert state["name"] == "Ada"
+    assert state["cards"]["2025"][0]["headline"] == "Ada's year in words"
+    assert ctrl.wrapped_card_png(2025, "intro", "story") != nameless
+    res = ctrl.export_wrapped_cards(2025, str(tmp_path / "out"), shapes=("story",))
+    intro = next(Path(f) for f in res["files"] if "-intro-" in f)
+    assert intro.read_bytes() == ctrl.wrapped_card_png(2025, "intro", "story")
 
 
 def test_image_ids_are_parsed_strictly() -> None:

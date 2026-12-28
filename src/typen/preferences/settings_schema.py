@@ -156,6 +156,14 @@ SETTINGS_SCHEMA: Final[tuple[SettingSpec, ...]] = (
         "Count words and habits (never sentences) toward your year-end recap. Pausing stops counting; "
         "nothing already recorded can be deleted.",
     ),
+    _s(
+        "user_nickname",
+        "",
+        "general",
+        "What Typen calls you",
+        "A first name or nickname for your Wrapped cards. It stays on this computer unless you share a card.",
+    ),
+    _b("nickname_asked", False, "general", "Asked for a nickname"),
     _e("log_level", "errors", "general", "Log level", "", ("off", "errors", "verbose")),
     _b("updates_check_on_launch", True, "general", "Check for updates on launch"),
     _b("updates_auto_language_data", True, "general", "Download language data automatically"),

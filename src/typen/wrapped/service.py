@@ -56,7 +56,7 @@ class WrappedService:
             raise WrappedSealed(f"Wrapped {year} unlocks {reveal.unlock_label(year)}")
         return self._report(year, n)
 
-    def state(self, now: datetime | None = None) -> dict[str, Any]:
+    def state(self, now: datetime | None = None, name: str = "") -> dict[str, Any]:
         n = reveal.utc_now() if now is None else now
         overlay = reveal.overlay_year(n)
         accessible = sorted((y for y in self.store.years() if reveal.is_revealed(y, n)), reverse=True)
@@ -71,7 +71,7 @@ class WrappedService:
                 continue
             if report is not None:
                 reports[str(year)] = report
-                cards[str(year)] = card_specs(report)
+                cards[str(year)] = card_specs(report, name)
         years = [
             {"year": y, "total_words": reports[str(y)]["total_words"], "in_window": reveal.in_window(y, n)}
             for y in accessible
@@ -134,12 +134,13 @@ class WrappedService:
         now: datetime | None = None,
         progress: Callable[[int, int], None] | None = None,
         render: Callable[[dict[str, Any], str], bytes] = card_png,
+        name: str = "",
     ) -> list[Path]:
         """Write every card of a revealed year; `progress(done, total)` is called after each image."""
         report = self.year_report(year, now)
         if report is None:
             return []
-        return export_cards(report, out_dir, shapes, progress=progress, render=render)
+        return export_cards(report, out_dir, shapes, progress=progress, render=render, name=name)
 
 
 def make_lookup(resource_manager: Any) -> Lookup:
