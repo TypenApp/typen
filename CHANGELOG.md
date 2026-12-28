@@ -14,6 +14,25 @@ Each release is tagged `vMAJOR.MINOR.PATCH` and published on
 Releases up to 2.1.0 were published as `-beta` pre-releases; from 3.0.0 on, every release is a plain
 `MAJOR.MINOR.PATCH` version.
 
+## [3.5.0] - 2026-12-28
+
+### Added
+- **The grammar model is built in.** The on-device grammar model now comes with Typen (the download is about 58 MB larger), so sentence checks after a pause work from the first launch with nothing to download. A copy you downloaded earlier is removed to free the space.
+- **An optional accuracy boost.** In Settings, Intelligence, On-device models, you can download a small language model (Qwen2.5 1.5B with the llama.cpp runtime, about 1.1 GB, for computers with 8 GB of RAM or more). It runs privately on this computer and joins the check after a pause, which then takes about half a second. Its findings are only underlined, never applied on their own, and anything that rewords your sentence or changes your spelling style is thrown away. In Typen's benchmark of 157 common errors it raises the share caught from 147 to 150, without flagging any of 342 correct sentences.
+
+- **More grammar caught after a pause** (130 to 147 of 157 in Typen's benchmark, with no correct sentence flagged): 'Me and him went' (He and I), 'Her and I are' (She and I), 'between you and I' and 'invited my wife and I' (me), 'Who's book is this?' (Whose), 'he don't' (doesn't), 'don't have no' (any), 'most smartest' and 'more easier', 'This books are' (These), 'It is is', 'enjoys to swim' (swimming), 'principle reason' (principal), 'was board' (bored), 'He through the ball' (threw), 'Where is the scissors?' (are), ', than we' (then), 'The manager have' (has) and 'The results is' (are). They are underlined and offered in the pause pill, never changed while you type.
+
+### Changed
+- **The grammar model's changes are checked one by one.** Each change is scored on its own, and only the ones the model clearly prefers are kept, so a good fix is no longer lost because the same sentence had a bad one.
+- **Repeated and unneeded words are underlined**, such as 'it is is fine' or 'more better', with an offer to remove them.
+- **'datas' and 'informations' are underlined** with 'data' and 'information'.
+- The smaller language model (Qwen2.5 0.5B) is retired: it caught fewer errors than the built-in grammar model. Its download is deleted to free the space.
+
+### Fixed
+- **'This are' and 'That are' at the start of a sentence** become 'These are' and 'Those are'.
+- 'their' / 'there', 'two child', 'café' and typos of verb forms such as 'He gose' are corrected more reliably.
+- 'Our landlord wants the rent early' is no longer changed to 'to rent'.
+
 ## [3.4.0] - 2026-12-28
 
 ### Added

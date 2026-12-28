@@ -260,6 +260,8 @@ class CandidateGenerator:
             if w_meta is not None and w_meta.confusion_set_id > 0:
                 peers.update(bundle.confusion_sets.get(w_meta.confusion_set_id, ()))
             for peer in peers:
+                if word_lower == "two" and peer != word_lower:
+                    continue  # a number is typed on purpose ('I have two kids'), not as a slip of 'to'
                 peer_wid = bundle.lexicon.find_word_id(peer) or 0
                 peer_freq = bundle.lexicon.get_meta(peer_wid).log_freq if peer_wid > 0 else -5.0
                 self._add_scored_candidate(

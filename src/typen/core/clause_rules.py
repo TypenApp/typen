@@ -63,6 +63,18 @@ SENTENCE_GRAMMAR_PATTERNS: Final[list[tuple[re.Pattern[str], str, str, frozenset
         _BEFORE_SUBJUNCTIVE,
     ),
     (
+        re.compile(r"(?:^|(?<=[.!?]\s))([Tt])his\s+(are|were)\b"),
+        r"\1hese \2",
+        "Plural demonstrative before a plural verb ('This are' -> 'These are')",
+        frozenset(),
+    ),
+    (
+        re.compile(r"(?:^|(?<=[.!?]\s))([Tt])hat\s+(are|were)\b"),
+        r"\1hose \2",
+        "Plural demonstrative before a plural verb ('That are' -> 'Those are')",
+        frozenset(),
+    ),
+    (
         re.compile(r"\b(there)\s+is\s+(many|several|few|multiple|numerous|two|three|four|five)\b", re.IGNORECASE),
         r"\1 are \2",
         "Plural existential agreement ('there is' -> 'there are')",

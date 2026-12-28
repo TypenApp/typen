@@ -236,6 +236,32 @@ def test_tab_replaces_the_word_in_place_and_puts_the_caret_back() -> None:
     assert stub.calls["resync"] == 1
 
 
+def test_tab_on_a_removal_deletes_the_word_and_the_space_after_it() -> None:
+    book = IssueBook()
+    issue = book.add("about", "", "removal", "discussed")
+    assert issue is not None
+    probe = SimpleNamespace(select_issue_range=lambda i: 10)  # " the plan." after it
+    stub = _daemon_stub(book, probe, issue)
+    TypenDaemon._resolve_issue_pill(stub, _tab(), fix=True)
+    assert stub.injector.replacements == []
+    assert stub.injector.keys == ["Delete", "Delete"] + ["Right"] * 9
+    assert len(book) == 0
+
+
+def test_a_removal_pill_says_what_goes() -> None:
+    shown: list[str] = []
+    overlay = SimpleNamespace(show_at=lambda text, anchor, *a, **kw: shown.append(text))
+    features = SimpleNamespace(predictive_font_scale=1.0, predictive_opacity=80)
+    stub = SimpleNamespace(
+        ghost_overlay=overlay,
+        session=SimpleNamespace(is_paused=False, drop_prediction=lambda: None, features=features),
+        preference_store=SimpleNamespace(get_typed=lambda k: "dark"),
+    )
+    issue = SimpleNamespace(suggestion="", kind="removal", word="about")
+    TypenDaemon._show_issue_pill(stub, issue, [(10, 20, 30, 12)])
+    assert shown == ["Remove \u201cabout\u201d"]
+
+
 def test_stale_text_leaves_the_field_alone_and_keeps_tab_from_the_app() -> None:
     book = IssueBook()
     issue = book.add("skateboardingly", "skateboarding", "spelling", "the")
@@ -444,7 +470,7 @@ def test_the_pill_below_anchors_on_the_last_line(monkeypatch: pytest.MonkeyPatch
         session=SimpleNamespace(is_paused=False, drop_prediction=lambda: None, features=features),
         preference_store=SimpleNamespace(get_typed=lambda k: "dark"),
     )
-    issue = SimpleNamespace(suggestion="their")
+    issue = SimpleNamespace(suggestion="their", kind="grammar", word="there")
     rects = [(200, 100, 40, 18), (10, 130, 30, 18)]
     TypenDaemon._show_issue_pill(stub, issue, rects, "below")
     TypenDaemon._show_issue_pill(stub, issue, rects, "above")
@@ -455,12 +481,16 @@ def test_the_pill_below_anchors_on_the_last_line(monkeypatch: pytest.MonkeyPatch
 # ------------------------------------------------------------------ fewer false alarms
 
 
-def test_style_rewrites_are_not_underlined() -> None:
-    from typen.input.issues import diff_clause_issues
+def test_the_diff_reports_swaps_and_removals_but_style_needs_a_vouch() -> None:
+    from typen.input.issues import diff_clause_issues, is_grammar_swap
 
-    assert diff_clause_issues("the big dog ran home", "the large dog ran home") == []
-    assert diff_clause_issues("it was very good", "it was really good") == []
+    big = diff_clause_issues("the big dog ran home", "the large dog ran home")
+    assert [(w, s, k) for w, s, k, _b in big] == [("big", "large", "grammar")]
+    assert not is_grammar_swap("big", "large") and not is_grammar_swap("very", "really")
     assert diff_clause_issues("we went to the shop", "we went to a lovely shop") == []
+    removal = diff_clause_issues("we discussed about the plan", "we discussed the plan")
+    assert removal == [("about", "", "removal", "discussed")]
+    assert diff_clause_issues("we discussed lovely plans", "we discussed plans") == []
     swapped = diff_clause_issues("they are going to there house", "they are going to their house")
     assert [(w, s) for w, s, _k, _b in swapped] == [("there", "their")]
     assert diff_clause_issues("I going home", "I am going home")[0][2] == "omission"

@@ -27,7 +27,7 @@ from typen.core.punctuation import (
     lookup_contraction_restoration,
 )
 from typen.core.text_norm import apostrophe_style, normalize_apostrophes, restyle_apostrophes
-from typen.intelligence.resource_manager import ResourceManager
+from typen.intelligence.resource_manager import ResourceBundle, ResourceManager
 from typen.intelligence.schema import CasingFlag, RegionFlag
 from typen.preferences.memory_overlay import infer_custom_word_casing
 
@@ -35,6 +35,8 @@ from typen.preferences.memory_overlay import infer_custom_word_casing
 DEFAULT_OOV_SCORE_THRESHOLD: Final[float] = -13.2
 DEFAULT_OOV_MIN_MARGIN: Final[float] = 0.45
 DEFAULT_REALWORD_CONFUSION_MARGIN: Final[float] = 2.8
+# Only a common word is taken as the stem of an over-inflected one ('datas' -> 'data').
+OVER_INFLECTED_MIN_LOG_FREQ: Final[float] = -6.0
 
 
 class TypenEngine:
@@ -104,6 +106,18 @@ class TypenEngine:
             return score
 
         return fit(new) - fit(old)
+
+    def _over_inflected_base(self, token_lower: str, bundle: ResourceBundle, ctx: EvaluationContext) -> str | None:
+        """The common word `token_lower` is with an extra 's' / 'es' ('datas' -> 'data'), if any."""
+        if not token_lower.endswith("s") or not token_lower.isalpha():
+            return None
+        for base in (token_lower[:-1], token_lower[:-2] if token_lower.endswith("es") else ""):
+            if len(base) < 3:
+                continue
+            meta = bundle.lexicon.lookup(base)
+            if meta is not None and meta.log_freq >= OVER_INFLECTED_MIN_LOG_FREQ and self._accepted_in_region(meta, base, ctx):
+                return base
+        return None
 
     def evaluate_token(
         self,
@@ -228,6 +242,10 @@ class TypenEngine:
             ignore_mentions=f.ignore_mentions,
             ignore_longer_than=f.ignore_longer_than,
         ):
+            return self._no_change(token, ctx, CorrectionReason.GUARD_EXCLUDED)
+
+        # 2b. A word with an accent ('café', 'naïve', 'Zoë') was typed that way on purpose.
+        if not token.isascii():
             return self._no_change(token, ctx, CorrectionReason.GUARD_EXCLUDED)
 
         # 3. Check User Preferred Spelling Variant (e.g. 'color' -> 'colour')
@@ -508,6 +526,26 @@ class TypenEngine:
                     margin=margin,
                     candidates=tuple(ranked[:5]),
                 )
+
+        # 7b. A known word with an ending it cannot take ('informations', 'datas', 'advices')
+        # is a grammar slip, not a typo: it is not respelled into some other word; the
+        # underline offers the bare word instead.
+        base = self._over_inflected_base(token_lower, bundle, ctx)
+        if base is not None and not best.is_direct_typo and not best.word.startswith(base):
+            base_candidate = next((c for c in ranked if c.word == base), None) or dataclasses.replace(
+                best, word=base, word_id=bundle.lexicon.find_word_id(base) or 0, edit_distance=len(token_lower) - len(base)
+            )
+            return CorrectionDecision(
+                original_token=token,
+                replacement_token=token,
+                original_delimiter=ctx.trailing_delimiter,
+                replacement_delimiter=ctx.trailing_delimiter,
+                should_replace=False,
+                reason=CorrectionReason.INSUFFICIENT_CONFIDENCE,
+                confidence=best.composite_score,
+                margin=margin,
+                candidates=(base_candidate, *(c for c in ranked[:4] if c.word != base)),
+            )
 
         if not best.is_direct_typo and not strict_variant:
             if best.composite_score < score_threshold or margin < min_margin:

@@ -227,12 +227,19 @@ if not IS_MAC:
 if not IS_LINUX:
     excludes += ["Xlib", "gi", "secretstorage", "jeepney"]
 
+# The grammar model ships inside the app (resources/models), fetched and SHA-256 checked first.
+import subprocess  # noqa: E402
+
+subprocess.run([sys.executable, str(packaging_dir / "fetch_models.py")], check=True, cwd=project_root)
+bundled_models = project_root / "resources" / "models"
+
 a = Analysis(
     [str(packaging_dir / "entry_typen_desktop.py")],
     pathex=[str(project_root / "src"), str(project_root)],
     binaries=runtime_binaries,
     datas=runtime_datas + [
         (str(project_root / "resources" / "en_base"), "resources/en_base"),
+        (str(bundled_models), "resources/models"),
         # Syne (OFL) for the brand mark drawn at runtime by typen.branding (tray icon).
         (str(packaging_dir / "fonts"), "fonts"),
         # QML Settings window (Main.qml, pages/, the `Typen` module). qml_bridge resolves it

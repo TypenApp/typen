@@ -988,8 +988,11 @@ class SettingsController:
     def _offline_model_status(self) -> dict[str, Any]:
         """Read-only model catalogue state (installed or not) when the daemon is not running."""
         from typen.ai.local_model_manager import LocalModelManager
+        from typen.ai.model_store import BUNDLED_MODELS_DIR
 
-        return LocalModelManager(is_pro_entitled=True, models_dir=self._data_dir / "models").status()
+        return LocalModelManager(
+            is_pro_entitled=True, models_dir=self._data_dir / "models", bundled_models_dir=BUNDLED_MODELS_DIR
+        ).status()
 
     def _model_action(self, method: str, model_id: str) -> dict[str, Any]:
         ipc_res = self._call_ipc_if_online(method, {"model_id": model_id})

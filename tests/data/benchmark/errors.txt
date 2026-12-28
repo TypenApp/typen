@@ -1,0 +1,159 @@
+# Error benchmark: <category> | <sentence with one error> | <the wrong word as typed>
+# Written to span common error types; used to compare checkers, not as a test floor.
+agreement | The manager have approved the budget. | have
+agreement | My sister live in Abuja now. | live
+agreement | The printer need more paper. | need
+agreement | This app crash every time I open it. | crash
+agreement | The meeting are at noon tomorrow. | are
+agreement | The server are down again. | are
+agreement | Our landlord want the rent early. | want
+agreement | The new design look great on mobile. | look
+agreement | Each of the players have a locker. | have
+agreement | Nobody know where the keys are. | know
+agreement | Everyone want to leave early today. | want
+agreement | The list of names are on the desk. | are
+agreement | The quality of the photos are poor. | are
+agreement | He don't know the answer. | don't
+agreement | She don't like coffee. | don't
+agreement | It don't matter anymore. | don't
+agreement | The children was playing outside. | was
+agreement | My parents is coming for dinner. | is
+agreement | The results shows a clear trend. | shows
+agreement | These files needs to be deleted. | needs
+agreement | The team have a meeting every Monday and he attend it. | attend
+agreement | There is three problems with the plan. | is
+agreement | There's many reasons to stay. | There's
+agreement | Where is the scissors? | is
+verbform | He can goes home now. | goes
+verbform | She will comes tomorrow. | comes
+verbform | They should leaves early. | leaves
+verbform | Did you went to the party? | went
+verbform | I didn't knew that. | knew
+verbform | Does she likes it? | likes
+verbform | I want to went home. | went
+verbform | She has went home already. | went
+verbform | They have ate all the cake. | ate
+verbform | I have saw that film. | saw
+verbform | He is knowing the answer. | is
+verbform | I am agree with you. | am
+verbform | We was told to wait outside. | was
+verbform | I seen it yesterday. | seen
+verbform | I could of helped you. | of
+verbform | You should of called me. | of
+verbform | I'm suppose to be there at nine. | suppose
+verbform | We're use to the noise. | use
+verbform | She enjoys to swim in the sea. | to
+verbform | I look forward to hear from you. | hear
+tense | Yesterday I go to the market. | go
+tense | Last week she buy a new phone. | buy
+tense | I am going to the cinema yesterday. | am
+tense | When I was young, I play football every day. | play
+tense | He left before I arrive. | arrive
+article | I need a hour to finish this. | a
+article | She is a honest person. | a
+article | He ate a apple for lunch. | a
+article | It was an big mistake. | an
+article | We had an long meeting. | an
+article | She is an university student. | an
+article | I bought a umbrella yesterday. | a
+article | This is an useful tool. | an
+confusable | Their going to be late. | Their
+confusable | I like there house. | there
+confusable | They're car is outside. | They're
+confusable | Your welcome to stay. | Your
+confusable | Your going to love it. | Your
+confusable | Its going to rain later. | Its
+confusable | The company lost it's biggest client. | it's
+confusable | I think its broken. | its
+confusable | Who's book is this? | Who's
+confusable | Whose coming to dinner? | Whose
+confusable | I'm taller then my brother. | then
+confusable | First we eat, than we talk. | than
+confusable | The weather will effect our plans. | effect
+confusable | The affect was immediate. | affect
+confusable | I don't want to loose my keys. | loose
+confusable | I like everyone accept him. | accept
+confusable | Can you advice me on this? | advice
+confusable | I need some advise. | advise
+confusable | It's to late to call now. | to
+confusable | I want to come to. | to
+confusable | I don't know weather to go. | weather
+confusable | The principle reason is cost. | principle
+confusable | Please be quite in the library. | quite
+confusable | Were are you going? | Were
+confusable | I'll send it latter. | latter
+confusable | We past the station an hour ago. | past
+confusable | Breath in slowly. | Breath
+confusable | Let's meet at the dessert café. | dessert
+realword | I got a message form the bank. | form
+realword | I now what you mean. | now
+realword | She was board during the lecture. | board
+realword | Can you here me? | here
+realword | I'll be their in five minutes. | their
+realword | He through the ball over the fence. | through
+realword | We went too the shop. | too
+realword | Thank you for you help. | you
+realword | I want to by a new laptop. | by
+realword | Let me no if you need anything. | no
+realword | It was a grate idea. | grate
+realword | The dog wagged it's tale. | tale
+realword | I will sea you tomorrow. | sea
+spelling | I recieved your message. | recieved
+spelling | I will definately come. | definately
+spelling | Please keep them seperate. | seperate
+spelling | Wait untill I get there. | untill
+spelling | I'm not sure wich one to pick. | wich
+spelling | I stayed home becuase it rained. | becuase
+spelling | See you tommorow morning. | tommorow
+spelling | The accident occured last night. | occured
+spelling | Thanks for the acommodation. | acommodation
+spelling | It was a wierd day. | wierd
+spelling | We need to finsh the report. | finsh
+spelling | The goverment announced new rules. | goverment
+spelling | I beleive you. | beleive
+spelling | That's teh best part. | teh
+spelling | She is very inteligent. | inteligent
+spelling | The enviroment matters. | enviroment
+spelling | It's a good oppurtunity. | oppurtunity
+spelling | I'll calll you later. | calll
+plural | The informations are wrong. | informations
+plural | I need some advices. | advices
+plural | We bought new furnitures. | furnitures
+plural | The datas are ready. | datas
+plural | I have two child. | child
+plural | She has many friend. | friend
+plural | We waited for three hour. | hour
+plural | This books are mine. | This
+plural | These book is old. | book
+pronoun | Me and him went to the shop. | Me
+pronoun | Between you and I, it was boring. | I
+pronoun | Him and his wife are visiting. | Him
+pronoun | Her and I are best friends. | Her
+pronoun | They invited my wife and I. | I
+preposition | We discussed about the plan. | about
+preposition | It depends of the weather. | of
+preposition | He arrived to London yesterday. | to
+preposition | She told to me the truth. | to
+preposition | I'm interested for the job. | for
+preposition | See you in Monday. | in
+comparison | This one is more better. | more
+comparison | She is the most smartest in the class. | most
+comparison | It's more easier than I thought. | more
+comparison | He is taller that me. | that
+comparison | This is the worse day of my life. | worse
+repeat | I sent the the file. | the
+repeat | We went to to the park. | to
+repeat | It is is broken. | is
+repeat | Can you you call me? | you
+capital | i think so too. | i
+capital | See you on monday. | monday
+capital | She speaks english fluently. | english
+capital | We flew to london last week. | london
+misc | Alot of people came. | Alot
+misc | Irregardless of the cost, we'll go. | Irregardless
+misc | Me and my friends was there. | was
+misc | He don't have no money. | no
+misc | I has a question. | has
+misc | You is late. | is
+misc | This are my friends. | are
+misc | Those is mine. | is
