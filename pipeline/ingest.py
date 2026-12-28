@@ -28,8 +28,8 @@ class RawWordEntry:
 class RawCorpusDataset:
     """Complete structured language intelligence dataset ready for validation & compilation."""
 
-    version: str = "2.1.0"
-    released_at: str = "2026-12-22T00:00:00Z"
+    version: str = "2.1.1"
+    released_at: str = "2026-12-28T00:00:00Z"
     words: dict[str, RawWordEntry] = field(default_factory=dict)
     direct_typos: dict[str, tuple[str, float]] = field(default_factory=dict)
     bigrams: list[tuple[str, str, float]] = field(default_factory=list)
@@ -39,7 +39,7 @@ class RawCorpusDataset:
     domain_packs: dict[str, dict[str, object]] = field(default_factory=dict)
 
 
-def build_master_english_dataset(version: str = "2.1.0") -> RawCorpusDataset:
+def build_master_english_dataset(version: str = "2.1.1") -> RawCorpusDataset:
     """
     Construct the curated master English language dataset including:
     - Core high/medium/low frequency English vocabulary
@@ -2447,12 +2447,17 @@ def build_master_english_dataset(version: str = "2.1.0") -> RawCorpusDataset:
         ("hospitalise", "hospitalize"),
         ("digitise", "digitize"),
     ]
+    # American forms that are also standard British English in another sense: 'check' the
+    # verb, a computer 'program', a gas 'meter', 'license' the verb, 'spelled', a 'dialog' box.
+    shared_us_forms = {
+        "check", "program", "meter", "license", "licenses", "spelled", "dialog", "dialogs",
+    }
     for uk_w, us_w in uk_us_pairs:
         if uk_w == us_w:
             add_w(uk_w, freq=-6.4, reg=RegionFlag.UNIVERSAL)
         else:
             add_w(uk_w, freq=-6.4, reg=RegionFlag.EN_GB | RegionFlag.EN_CA | RegionFlag.EN_AU)
-            add_w(us_w, freq=-6.4, reg=RegionFlag.EN_US)
+            add_w(us_w, freq=-6.4, reg=RegionFlag.UNIVERSAL if us_w in shared_us_forms else RegionFlag.EN_US)
 
     # 4. Canonical Proper Nouns & Mixed-Case Brands
     proper_and_brands: list[tuple[str, CasingFlag, str | None]] = [

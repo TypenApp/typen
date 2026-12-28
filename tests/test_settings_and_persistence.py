@@ -250,15 +250,14 @@ def test_revert_thresholds_suggest_then_auto_learn(tmp_path: Path) -> None:
         ts = _type(d, "\b\b", ts)  # double-Backspace undo
         suggested = d.preference_store.list_suggested_words_detailed(min_reverts=1)
         assert any(s["word"].lower() == "recieve" for s in suggested)
+        assert "Keep this word?" not in toasts  # nothing is decided mid-edit
+        ts = _type(d, " ", ts)  # finishing the restored word keeps it
         assert "Keep this word?" in toasts
-        # The one-shot suppression leaves the next instance alone...
-        d.session.on_mouse_click_or_caret_move()
-        ts = _type(d, "recieve ", ts + 5000)
-        assert d.session.transaction_ledger.active_transaction is None
-        # ...and the second revert reaches the auto-learn threshold.
+        assert not d.preference_store.overlay.is_custom_word("recieve")
+        # A fresh instance is corrected again, and the second revert reaches the threshold.
         ts = _type(d, "recieve ", ts + 5000)
         assert d.session.transaction_ledger.active_transaction is not None
-        _type(d, "\b\b", ts)
+        _type(d, "\b\b ", ts)
         assert d.preference_store.overlay.is_custom_word("recieve")
         assert "Added to your dictionary" in toasts
     finally:

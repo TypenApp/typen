@@ -20,15 +20,131 @@ Page {
     readonly property var vocab: report.vocabulary || ({})
     readonly property var sealed: wrapped.sealed || ({})
     readonly property var current: cardList.length > 0 ? cardList[Math.min(cardIndex, cardList.length - 1)] : ({})
+    readonly property string shapeLabel: shape === "story" ? "Story" : "Square"
 
-    onYearChanged: cardIndex = 0
+    // ------------------------------------------------------------- autoplay
+    // Like a status update: each card plays for a few seconds, then the next one starts.
+    readonly property int cardMs: String(current.id || "") === "recap" ? 7000 : 5000
+    property real elapsed: 0
+    property bool held: false
+    property bool userPaused: false
+    readonly property bool atEnd: cardList.length > 0 && cardIndex >= cardList.length - 1 && elapsed >= cardMs
+    readonly property bool cardShown: cardImage.status === Image.Ready
+    readonly property bool playing: cardList.length > 0 && page.visible && Qt.application.state === Qt.ApplicationActive
+                                    && !held && !userPaused && !atEnd && cardShown
 
-    function exportAll() {
-        var raw = bridge.call("export_wrapped_cards", JSON.stringify({ year: year }))
-        var res = JSON.parse(raw)
-        if (res.ok) {
-            page.lastFolder = res.result.directory
-            bridge.openFolder(res.result.directory)
+    // ------------------------------------------------------------- jobs (save / copy / share)
+    property string jobKind: ""
+    property int jobDone: 0
+    property int jobTotal: 0
+    readonly property bool busy: bridge.wrappedBusy
+
+    // ------------------------------------------------------------- next reveal (local time)
+    property double nowMs: Date.now()
+    readonly property double unlockMs: sealed.unlocks_at ? Date.parse(String(sealed.unlocks_at)) : NaN
+
+    function cardSource(i) {
+        if (i < 0 || i >= cardList.length)
+            return ""
+        return "image://wrapped/" + year + "/" + String(cardList[i].id) + "/" + shape
+    }
+
+    function go(i) {
+        if (cardList.length === 0)
+            return
+        cardIndex = Math.max(0, Math.min(cardList.length - 1, i))
+        elapsed = 0
+    }
+
+    function step(delta) {
+        if (delta > 0 && cardIndex >= cardList.length - 1) {
+            elapsed = cardMs
+            return
+        }
+        go(cardIndex + delta)
+    }
+
+    function togglePause() {
+        if (atEnd) {
+            userPaused = false
+            go(0)
+            return
+        }
+        userPaused = !userPaused
+    }
+
+    function plural(n, word) {
+        return n + " " + word + (n === 1 ? "" : "s")
+    }
+
+    function countdown(ms) {
+        if (!(ms > 0))
+            return "any moment now"
+        var mins = Math.floor(ms / 60000)
+        var days = Math.floor(mins / 1440)
+        var hours = Math.floor((mins % 1440) / 60)
+        if (days > 0)
+            return "in " + plural(days, "day") + (hours > 0 ? ", " + plural(hours, "hour") : "")
+        if (hours > 0)
+            return "in " + plural(hours, "hour") + (mins % 60 > 0 ? ", " + plural(mins % 60, "minute") : "")
+        return "in " + plural(Math.max(1, mins), "minute")
+    }
+
+    readonly property string nextWrapped: {
+        if (isNaN(unlockMs))
+            return ""
+        var when = new Date(unlockMs)
+        return "Next Wrapped: " + when.toLocaleDateString(Qt.locale(), "dddd d MMMM yyyy") + " at "
+            + when.toLocaleTimeString(Qt.locale(), Locale.ShortFormat) + " your time, " + countdown(unlockMs - nowMs) + "."
+    }
+
+    function jobLabel() {
+        if (jobKind === "save")
+            return jobTotal > 0 ? "Saving " + jobDone + " of " + jobTotal + " images…" : "Getting ready to save…"
+        if (jobKind === "share")
+            return jobTotal > 1 ? "Preparing " + jobDone + " of " + jobTotal + " images to share…" : "Preparing the card to share…"
+        return "Copying the card…"
+    }
+
+    onYearChanged: go(0)
+    onShapeChanged: elapsed = 0
+    onVisibleChanged: if (visible) viewer.forceActiveFocus()
+
+    Timer {
+        interval: 50
+        repeat: true
+        running: page.playing
+        onTriggered: {
+            page.elapsed += interval
+            if (page.elapsed >= page.cardMs) {
+                if (page.cardIndex < page.cardList.length - 1)
+                    page.go(page.cardIndex + 1)
+                else
+                    page.elapsed = page.cardMs
+            }
+        }
+    }
+
+    Timer {
+        interval: 30000
+        repeat: true
+        running: page.visible
+        triggeredOnStart: true
+        onTriggered: page.nowMs = Date.now()
+    }
+
+    Connections {
+        target: bridge
+        function onWrappedJobProgress(kind, done, total) {
+            page.jobKind = kind
+            page.jobDone = done
+            page.jobTotal = total
+        }
+        function onWrappedJobFinished(kind, ok, detail) {
+            if (kind === "save" && ok)
+                page.lastFolder = detail
+            page.jobDone = 0
+            page.jobTotal = 0
         }
     }
 
@@ -41,8 +157,8 @@ Page {
     // ------------------------------------------------------------- empty
     Card {
         visible: yearList.length === 0
-        SectionTitle { title: "Nothing to show yet"; description: "Typen Wrapped opens at the start of New Year's Eve week and stays until the end of January." }
-        Body { text: "Your next recap unlocks " + String(sealed.label || "") + "." }
+        SectionTitle { title: "Nothing to show yet"; description: "Typen Wrapped opens on the Monday of New Year's Eve week and stays until the end of January." }
+        Body { visible: page.nextWrapped !== ""; text: page.nextWrapped }
     }
 
     // ------------------------------------------------------------- years
@@ -69,56 +185,215 @@ Page {
     // ------------------------------------------------------------- story viewer
     Card {
         visible: cardList.length > 0
-        spacing: 16
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 16
-            GhostButton {
-                text: "‹"
-                enabled: page.cardIndex > 0
-                onClicked: page.cardIndex = Math.max(0, page.cardIndex - 1)
-                Layout.alignment: Qt.AlignVCenter
-            }
-            Item { Layout.fillWidth: true }
-            WrappedCard {
-                width: page.shape === "story" ? 270 : 360
-                spec: page.current
-                shape: page.shape
-                Layout.alignment: Qt.AlignHCenter
-            }
-            Item { Layout.fillWidth: true }
-            GhostButton {
-                text: "›"
-                enabled: page.cardIndex < page.cardList.length - 1
-                onClicked: page.cardIndex = Math.min(page.cardList.length - 1, page.cardIndex + 1)
-                Layout.alignment: Qt.AlignVCenter
-            }
-        }
-        RowLayout {
+        spacing: 14
+
+        FocusScope {
+            id: viewer
             Layout.alignment: Qt.AlignHCenter
-            spacing: 6
-            Repeater {
-                model: page.cardList.length
+            implicitWidth: frame.width
+            implicitHeight: segments.height + 10 + frame.height
+            focus: true
+            activeFocusOnTab: true
+            Keys.onLeftPressed: page.step(-1)
+            Keys.onRightPressed: page.step(1)
+            Keys.onSpacePressed: page.togglePause()
+
+            Row {
+                id: segments
+                width: frame.width
+                height: 4
+                spacing: 3
+                Repeater {
+                    model: page.cardList.length
+                    Rectangle {
+                        required property int index
+                        width: (segments.width - segments.spacing * (page.cardList.length - 1)) / Math.max(1, page.cardList.length)
+                        height: segments.height
+                        radius: 2
+                        color: Theme.line
+                        Rectangle {
+                            height: parent.height
+                            radius: parent.radius
+                            color: Theme.proof
+                            width: parent.width * (index < page.cardIndex ? 1
+                                   : index > page.cardIndex ? 0 : Math.min(1, page.elapsed / page.cardMs))
+                        }
+                    }
+                }
+            }
+
+            Rectangle {
+                id: frame
+                y: segments.height + 10
+                width: page.shape === "story" ? 300 : 440
+                height: page.shape === "story" ? 533 : 440
+                radius: 6
+                color: Theme.paper2
+                border.color: viewer.activeFocus ? Theme.lineStrong : Theme.line
+
+                // `shownImage` keeps the last ready card on screen while `cardImage` loads the next.
+                Image {
+                    id: shownImage
+                    anchors.fill: parent
+                    anchors.margins: 1
+                    fillMode: Image.PreserveAspectFit
+                    asynchronous: true
+                    smooth: true
+                    mipmap: true
+                }
+                Image {
+                    id: cardImage
+                    anchors.fill: parent
+                    anchors.margins: 1
+                    fillMode: Image.PreserveAspectFit
+                    asynchronous: true
+                    smooth: true
+                    mipmap: true
+                    visible: status === Image.Ready
+                    source: page.cardSource(page.cardIndex)
+                    onStatusChanged: if (status === Image.Ready) shownImage.source = source
+                }
+                Image {
+                    visible: false
+                    asynchronous: true
+                    source: page.cardSource(page.cardIndex + 1)
+                }
+
+                BusyIndicator {
+                    anchors.centerIn: parent
+                    running: !page.cardShown
+                    visible: running
+                }
+
                 Rectangle {
-                    width: index === page.cardIndex ? 18 : 6
-                    height: 6
-                    radius: 3
-                    color: index === page.cardIndex ? Theme.proof : Theme.lineStrong
-                    Behavior on width { NumberAnimation { duration: 120 } }
-                    TapHandler { onTapped: page.cardIndex = index }
+                    visible: page.userPaused && !page.atEnd
+                    anchors.top: parent.top
+                    anchors.right: parent.right
+                    anchors.margins: 10
+                    width: pausedText.implicitWidth + 18
+                    height: 24
+                    radius: 12
+                    color: Theme.ink
+                    opacity: 0.85
+                    Text {
+                        id: pausedText
+                        anchors.centerIn: parent
+                        text: "Paused"
+                        color: Theme.paper
+                        font.family: Theme.sans
+                        font.pixelSize: Theme.fsSmall
+                        font.weight: Font.DemiBold
+                    }
+                }
+
+                // Right two-thirds: next card. Left third: previous. Hold anywhere: pause.
+                MouseArea {
+                    anchors.fill: parent
+                    property bool wasHeld: false
+                    pressAndHoldInterval: 250
+                    cursorShape: Qt.PointingHandCursor
+                    onPressed: { wasHeld = false; viewer.forceActiveFocus() }
+                    onPressAndHold: { wasHeld = true; page.held = true }
+                    onReleased: function (mouse) {
+                        page.held = false
+                        if (!wasHeld)
+                            page.step(mouse.x < width / 3 ? -1 : 1)
+                    }
+                    onCanceled: page.held = false
                 }
             }
         }
+
+        Body {
+            Layout.alignment: Qt.AlignHCenter
+            Layout.fillWidth: false
+            horizontalAlignment: Text.AlignHCenter
+            font.pixelSize: Theme.fsSmall
+            text: page.atEnd ? "That's your year. Press Space to watch it again."
+                             : "Click the right side for the next card, the left side to go back, and hold to pause. Arrow keys and Space work too."
+        }
+
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
-            PrimaryButton { text: "Save all images"; onClicked: page.exportAll() }
+            PrimaryButton { text: "Save all images"; enabled: !page.busy; onClicked: if (bridge.startWrappedExport(page.year)) page.jobKind = "save" }
             SecondaryButton {
                 text: "Copy this card"
-                onClicked: bridge.copyWrappedCard(page.year, String(page.current.id || ""), page.shape)
+                enabled: !page.busy
+                onClicked: if (bridge.copyWrappedCard(page.year, String(page.current.id || ""), page.shape)) page.jobKind = "copy"
             }
-            Item { Layout.fillWidth: true }
-            Body { visible: page.lastFolder !== ""; text: page.lastFolder; font.family: Theme.mono; font.pixelSize: 11; Layout.fillWidth: false }
+            SecondaryButton {
+                id: shareButton
+                text: "Share…"
+                enabled: !page.busy
+                onClicked: shareMenu.open()
+                Menu {
+                    id: shareMenu
+                    y: shareButton.height + 4
+                    padding: 4
+                    background: Rectangle {
+                        implicitWidth: 200
+                        radius: Theme.radiusSm
+                        color: Theme.paper
+                        border.color: Theme.lineStrong
+                    }
+                    delegate: MenuItem {
+                        id: shareItem
+                        implicitHeight: Theme.controlHeight
+                        contentItem: Text {
+                            text: shareItem.text
+                            color: Theme.ink
+                            font.family: Theme.sans
+                            font.pixelSize: Theme.fsBody
+                            verticalAlignment: Text.AlignVCenter
+                        }
+                        background: Rectangle {
+                            radius: Theme.radiusSm
+                            color: shareItem.highlighted ? Theme.paper2 : "transparent"
+                        }
+                    }
+                    Action {
+                        text: "This card"
+                        onTriggered: if (bridge.shareWrappedCard(page.year, String(page.current.id || ""), page.shape)) page.jobKind = "share"
+                    }
+                    Action {
+                        text: "Whole deck (" + page.shapeLabel + ")"
+                        onTriggered: if (bridge.shareWrappedDeck(page.year, page.shape)) page.jobKind = "share"
+                    }
+                }
+            }
+            Text {
+                Layout.fillWidth: true
+                Layout.leftMargin: 8
+                visible: page.lastFolder !== "" && !page.busy
+                text: page.lastFolder
+                elide: Text.ElideMiddle
+                horizontalAlignment: Text.AlignRight
+                color: Theme.inkMuted
+                font.family: Theme.mono
+                font.pixelSize: 11
+            }
+            Item { Layout.fillWidth: true; visible: page.lastFolder === "" || page.busy }
+        }
+
+        ColumnLayout {
+            visible: page.busy
+            Layout.fillWidth: true
+            spacing: 6
+            Body { text: page.jobLabel(); muted: false }
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: 6
+                radius: 3
+                color: Theme.line
+                Rectangle {
+                    height: parent.height
+                    radius: parent.radius
+                    color: Theme.proof
+                    width: parent.width * (page.jobTotal > 0 ? page.jobDone / page.jobTotal : 0)
+                    Behavior on width { NumberAnimation { duration: 120 } }
+                }
+            }
         }
     }
 
@@ -146,7 +421,8 @@ Page {
     Card {
         SectionTitle { title: "How Wrapped works"; description: "Everything here is stored on this computer and nowhere else." }
         Body { text: "Typen counts words and habits, never sentences or word order: how often you use each dictionary word, when you type, and how often a fix was needed. Names, passwords and anything not in the dictionary are never recorded. It is encrypted on your disk and nothing is sent anywhere." }
-        Body { text: "The year still being collected stays sealed, even from you, until its reveal (" + String(sealed.label || "") + "). Past years can be revisited here and exported. No part of Typen can delete or change Wrapped; uninstalling Typen is the only thing that erases it, and it asks first." }
+        Body { text: "The year still being collected stays sealed, even from you, until its reveal at the start of the Monday of New Year's Eve week (midnight UTC). Past years can be revisited here and exported. No part of Typen can delete or change Wrapped; uninstalling Typen is the only thing that erases it, and it asks first." }
+        Body { visible: page.nextWrapped !== ""; text: page.nextWrapped; muted: false }
         ToggleRow {
             key: "wrapped_enabled"
             label: "Keep counting for Wrapped"

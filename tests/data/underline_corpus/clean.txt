@@ -1,0 +1,304 @@
+# Well-written sentences. The underline checker must leave every one of them alone.
+# One sentence per line; lines starting with '#' are comments.
+I'll send the report over this afternoon.
+Can you check whether the meeting is still on for Thursday?
+The results are clear, so we can move on.
+Thanks for getting back to me so quickly.
+Let me know if anything changes before the launch.
+We moved the call to next week because Ada is travelling.
+The team has finished the first draft.
+The list of items is on the shared drive.
+A number of people have asked about the new pricing.
+The number of complaints has dropped since March.
+Neither of the options is perfect, but the second one is cheaper.
+Each of the students has a locker.
+Everyone in the office is invited to the dinner.
+None of this was planned.
+The data shows a clear upward trend.
+My family is visiting for the holidays.
+The committee has made its decision.
+Its battery lasts all day, which is impressive.
+It's going to rain later, so take an umbrella.
+Their house is just around the corner.
+They're arriving at the station at six.
+There are three reasons I think this will work.
+Your feedback was really helpful.
+You're welcome to join us for lunch.
+Who's coming to the party on Saturday?
+Whose jacket is this?
+I would rather walk than take the bus.
+First we eat, then we talk about the plan.
+The new policy will affect everyone on the team.
+The effect of the change was bigger than we expected.
+I accept your apology.
+Everyone except Tunde has replied.
+We need to lose a little weight off the budget.
+Don't forget to loosen the bolts first.
+I had had enough of the noise by midnight.
+She said that that was the best option.
+We should of course double-check the numbers.
+He used to live in Lagos before he moved to Leeds.
+I'm supposed to finish this by Friday.
+The children are playing in the garden.
+The people at the front were cheering.
+The police have closed the road.
+The news is better than I expected.
+Mathematics is my favourite subject.
+The scissors are in the top drawer.
+My glasses are on the table.
+The jeans don't fit any more.
+Five kilometres is a long way to walk in the rain.
+Ten dollars is too much for a coffee.
+The fish were swimming in circles.
+A pair of shoes was left by the door.
+The quality of the photos is excellent.
+One of my friends is a doctor.
+The reason we left early was the traffic.
+What matters most is that everyone gets home safely.
+Whoever wins the vote will lead the project.
+Running every morning keeps me sane.
+To be honest, I hadn't thought about it.
+Having finished the essay, she went to bed.
+If I were you, I would call them back.
+I wish it were the weekend already.
+I'd have come if I'd known you were there.
+We've been working on this for months.
+They'd already left by the time we arrived.
+She has lived here since 2019.
+He hasn't replied to my email yet.
+The book that you lent me was brilliant.
+The man who called earlier left a message.
+The city where I grew up has changed a lot.
+That's the reason why I'm asking.
+Could you send me the link again?
+Would you mind closing the window?
+Should we book a table for eight?
+May I ask a quick question?
+Is it okay if I leave a bit early today?
+How long have you been waiting?
+Why didn't you tell me sooner?
+Where did you put the keys?
+When does the train leave?
+Which version did you install?
+I'm not sure it's worth the effort.
+It's been a long week, hasn't it?
+We'll see how it goes.
+I can't make it tonight, sorry.
+She won't be in until ten.
+They aren't ready yet.
+He doesn't like coffee.
+We didn't expect so many people.
+You shouldn't worry about it.
+I couldn't find the file anywhere.
+The meeting was cancelled at the last minute.
+The package was delivered to the wrong address.
+The bug was fixed in the latest release.
+The house was built in the eighties.
+The results were published last week.
+The emails were sent before lunch.
+An hour later, the rain stopped.
+It was an honest mistake.
+She is an expert in machine learning.
+He wore a uniform to the ceremony.
+It's a one-off payment.
+We stayed in a European city for a week.
+That was a useful conversation.
+I need an umbrella and a coat.
+There's an hour left before the deadline.
+It was a unique opportunity.
+He made an MBA application last spring.
+The flight is at 6:30, so we should leave by four.
+I paid £120 for the tickets.
+Version 3.4 fixes the crash on startup.
+Call me on 07700 900123 when you land.
+The meeting is in room 4B.
+Please review the attached document.
+I've attached the slides from yesterday.
+Kind regards, and have a lovely weekend.
+Hope you're keeping well.
+Happy birthday! I hope it's a great one.
+Congratulations on the new job.
+Sorry for the late reply.
+No worries, take your time.
+Sounds good to me.
+Looking forward to seeing you.
+That works for me.
+Let's catch up next week.
+I'm on my way.
+Running ten minutes late, sorry!
+Just landed, will call soon.
+Got it, thanks.
+Can't wait!
+Love you, see you tonight.
+Did you see the game last night?
+The weather has been lovely this week.
+We're thinking of going to the coast in August.
+My sister just had a baby girl.
+The kids loved the museum.
+Dinner's ready whenever you are.
+I've booked the hotel for both nights.
+The restaurant was fully booked, so we ate at home.
+Our neighbours are having a barbecue.
+The dog needs a walk before it gets dark.
+I'll pick up some bread on the way home.
+The deployment failed because the database was unreachable.
+We need to migrate the users table before Friday.
+The API returns a list of objects.
+Each request includes an authentication token.
+The function returns None if nothing matches.
+Make sure the tests pass before you merge.
+I pushed the fix to the main branch.
+The build is green again.
+This change reduces memory usage by half.
+The cache is invalidated whenever the config changes.
+Our servers are hosted in Frankfurt.
+The logs show a timeout after thirty seconds.
+Could you review my pull request when you have a minute?
+The dashboard loads much faster now.
+Customers have been asking for a dark mode.
+Revenue grew by twelve percent last quarter.
+The board approved the budget for next year.
+Our goal is to double the number of users.
+The contract expires at the end of the month.
+Please sign and return the form by Monday.
+The invoice was paid on time.
+We are pleased to announce our new partnership.
+The candidate has strong experience in sales.
+Interviews will take place next Tuesday.
+I'm writing to follow up on our conversation.
+I would appreciate your thoughts on the proposal.
+Thank you for your patience while we resolve this.
+We apologise for any inconvenience this may have caused.
+The office will be closed on Monday for the bank holiday.
+All staff are expected to attend the training.
+The policy applies to everyone, including contractors.
+The patient was discharged yesterday afternoon.
+The study included more than two thousand participants.
+These findings suggest that sleep affects memory.
+The data were collected over three years.
+The theory was first proposed in 1905.
+Water boils at a hundred degrees Celsius.
+The river flows into the Atlantic.
+Most birds migrate south for the winter.
+The novel is set in post-war Berlin.
+Her latest album is her best yet.
+The film won three awards at the festival.
+I've read that book twice.
+The concert starts at eight.
+He plays the piano beautifully.
+The match ended in a draw.
+She ran the marathon in under four hours.
+The team is playing away this weekend.
+The crowd were singing all through the second half.
+I'm learning Spanish on my phone.
+The recipe calls for two eggs and a cup of flour.
+Preheat the oven before you start.
+Stir the sauce until it thickens.
+Leave the dough to rest for an hour.
+Chop the onions finely.
+I'd like a table for two, please.
+Could we have the bill, please?
+The soup was a bit too salty.
+We ordered too much food again.
+I'm allergic to peanuts.
+I've got a doctor's appointment at three.
+My back has been hurting since Tuesday.
+Take two tablets after meals.
+Drink plenty of water and get some rest.
+The pharmacy closes at six.
+She's been feeling much better lately.
+We bought a new sofa for the living room.
+The washing machine is making a strange noise.
+I need to renew my passport before the trip.
+The rent is due on the first of the month.
+Our landlord finally fixed the heating.
+The bus was packed this morning.
+Traffic on the motorway was terrible.
+The train was delayed by twenty minutes.
+I missed my connecting flight.
+Our luggage arrived a day late.
+The hotel room had a view of the sea.
+We hired a car for the week.
+Remember to bring your charger.
+I left my wallet in the taxi.
+He lent me his bike for the weekend.
+She taught herself to code.
+We learnt a lot from the workshop.
+The lecture was recorded, so you can watch it later.
+I'm revising for my exams.
+He passed his driving test first time.
+The school is closed because of the snow.
+Our teacher gave us extra homework.
+The students were excited about the trip.
+I think you're right about that.
+I don't think that's a good idea.
+Maybe we could try a different approach.
+To be fair, it wasn't entirely his fault.
+On the other hand, it might save us time.
+In my opinion, the second design is cleaner.
+As far as I know, nothing has changed.
+At the end of the day, it's your decision.
+By the way, did you hear from Grace?
+Either way, we'll need more time.
+Whether or not they agree, we're going ahead.
+Although it was late, nobody wanted to leave.
+Even though I was tired, I finished the chapter.
+Unless something changes, the launch is on Monday.
+Once you've signed in, open the settings page.
+As soon as I get home, I'll call you.
+While you were out, the plumber came.
+Before we start, let's agree on the goals.
+After the meeting, we went for a drink.
+Since you asked, I'll be honest.
+Because of the storm, the ferry was cancelled.
+Despite the rain, the festival went ahead.
+Instead of driving, we took the train.
+Apart from the price, it's perfect.
+According to the forecast, it'll be sunny tomorrow.
+Thanks to your help, we finished early.
+The more I read, the less I understand.
+It's not what you said but how you said it.
+Not only is it cheaper, it's faster too.
+Hardly anyone noticed the mistake.
+Few people know that the café opens at seven.
+Little is known about his early life.
+Much of the work has already been done.
+Many of the tickets have been sold.
+Some of the milk has gone off.
+Some of the apples were bruised.
+All of the money was spent on rent.
+All of the guests were seated by eight.
+Half of the cake is gone.
+Half of the students are absent today.
+Plenty of time remains before the deadline.
+Lots of people were waiting outside.
+There's a lot of traffic today.
+There were a lot of questions after the talk.
+Here are the documents you asked for.
+Here's the address of the venue.
+There goes the last bus.
+Somebody has left their umbrella behind.
+Anyone who wants to come is welcome.
+Nobody knows where he went.
+Something smells delicious.
+Everything is going to be fine.
+Ngozi and Chidi are getting married in June.
+Siobhan works at a bank in Dublin.
+Kwame said the parcel arrived this morning.
+We met Priya and her husband at the airport.
+Okonkwo will chair the panel.
+The meeting with Takeshi went well.
+I'll ask Zainab to share the notes.
+Mr Adeyemi will be joining us on Friday.
+Dr Ferreira has moved to a new clinic.
+We spent a week in Kyoto in April.
+I booked a flight to Accra for the conference.
+The office in São Paulo opens next year.
+We use Slack, Notion and GitHub every day.
+I updated the README with the new steps.
+Open PowerShell and run the installer.
+The iPhone app syncs with the desktop version.
+I'll share the Figma file after lunch.
+Our JavaScript bundle is now much smaller.
+We switched from MySQL to PostgreSQL last year.
+Use Ctrl and C to copy the selection.

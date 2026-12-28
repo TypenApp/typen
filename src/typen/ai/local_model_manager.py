@@ -115,6 +115,9 @@ class SentenceSuggestion:
     explanation: str
     confidence: float
     presentation_mode: str  # 'PAUSE_PILL' | 'HOTKEY_REWRITE'
+    # The sentence after the high-precision rules only, before any model edit. Underlines trust
+    # these changes; a model-only change has to prove itself (see `flag_clause_issues`).
+    rules_sentence: str = ""
 
 
 class LocalModelManager:
@@ -641,6 +644,7 @@ class LocalModelManager:
 
         # 5. On-device models (only when genuinely loaded): the grammar model for everyone, the
         # LLM for explicit rewrite requests. Their output is accepted only as a small, safe edit.
+        rules_text = updated
         model_text = self._run_models(updated, hotkey=triggered_by_hotkey)
         if model_text is not None and model_text != updated:
             updated = model_text
@@ -658,4 +662,5 @@ class LocalModelManager:
             explanation="; ".join(unique_reasons),
             confidence=0.95,
             presentation_mode=mode,
+            rules_sentence=rules_text,
         )

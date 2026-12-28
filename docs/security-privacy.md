@@ -28,7 +28,7 @@ Wrapped is a year-end recap built from counts, never sentences. It records how o
 
 Each year is stored in its own encrypted record (AES-256-GCM) in wrapped.sqlite3 in your data folder, with the key held in your operating system's credential store and a protected backup beside it. Nothing is uploaded.
 
-The year being collected is sealed, even from you. It opens automatically at 00:00 UTC on the Monday of New Year's Eve week (for 2026, 28 December) and stays visible until 31 January, when you can flip through and export share cards. Past years can be revisited at any time. Wrapped is read-only: no setting, button or command in Typen deletes or edits it. Pausing the 'Keep counting for Wrapped' setting only stops new counting.
+The year being collected is sealed, even from you. It opens automatically at 00:00 UTC on the Monday of New Year's Eve week and stays visible until 31 January. The Wrapped page shows when the next one opens in your own time zone. The cards play by themselves like a status update: click the right side or press the right arrow for the next card, the left side or left arrow to go back, and hold or press Space to pause. You can save every card, copy one, or share one card or the whole deck to other apps through the Windows share sheet. Past years can be revisited at any time. Wrapped is read-only: no setting, button or command in Typen deletes or edits it. Pausing the 'Keep counting for Wrapped' setting only stops new counting.
 
 Only uninstalling Typen erases Wrapped. The uninstaller warns that it will be lost forever, and offers to keep your data and preferences in a folder Typen finds again if you reinstall.
 

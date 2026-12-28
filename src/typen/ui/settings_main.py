@@ -23,6 +23,8 @@ from __future__ import annotations
 
 import argparse
 import logging
+import threading
+from collections.abc import Callable
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -53,6 +55,9 @@ from typen.productivity.local_insights import LocalInsightsStore
 from typen.productivity.snippet_engine import SnippetEngine
 from typen.version import APP_RELEASE_TIMESTAMP, APP_VERSION, BINARY_SCHEMA_VERSION
 from typen.wrapped.service import WrappedSealed, WrappedService
+
+# Rendered Wrapped cards kept in memory: a whole deck in both shapes, with room to spare.
+_WRAPPED_PNG_CACHE_SIZE = 64
 
 SCREEN_NAMES: tuple[str, ...] = (
     "Overview",
@@ -125,6 +130,8 @@ class SettingsController:
         )
         # Typen Wrapped (read-only here: the daemon is the only writer, and nothing deletes it).
         self._wrapped = WrappedService(self._data_dir, use_memory_keyring=use_memory_keyring)
+        self._wrapped_png_cache: dict[tuple[str, str], bytes] = {}
+        self._wrapped_png_lock = threading.Lock()
         # Typen is free software: the entitlement manager always answers "allowed".
         self._entitlement_mgr = EntitlementManager()
 
@@ -415,33 +422,90 @@ class SettingsController:
             self._wrapped.acknowledge_reveal(int(year))
         return {"ok": True}
 
-    def export_wrapped_cards(self, year: int, directory: str | None = None) -> dict[str, Any]:
-        """Save every story card of a revealed year as PNG (1080x1920 and 1080x1080)."""
-        base = Path(directory) if directory else _default_share_dir()
+    def _wrapped_report(self, year: int) -> dict[str, Any] | None:
         try:
-            files = self._wrapped.export(int(year), base / f"Typen Wrapped {int(year)}")
+            return self._wrapped.year_report(int(year))
         except WrappedSealed as exc:
             raise PermissionError(str(exc)) from exc
-        return {"directory": str(base / f"Typen Wrapped {int(year)}"), "count": len(files), "files": [str(f) for f in files]}
+
+    def _wrapped_render(self, spec: dict[str, Any], shape: str) -> bytes:
+        """`card_png`, memoised on the card's content so the viewer, Save, Copy and Share share bytes."""
+        import json
+
+        from typen.wrapped.cards import card_png
+
+        key = (shape, json.dumps(spec, sort_keys=True, default=str))
+        with self._wrapped_png_lock:
+            cached = self._wrapped_png_cache.get(key)
+        if cached is not None:
+            return cached
+        data = card_png(spec, shape)
+        with self._wrapped_png_lock:
+            self._wrapped_png_cache[key] = data
+            while len(self._wrapped_png_cache) > _WRAPPED_PNG_CACHE_SIZE:
+                self._wrapped_png_cache.pop(next(iter(self._wrapped_png_cache)))
+        return data
+
+    def export_wrapped_cards(
+        self,
+        year: int,
+        directory: str | None = None,
+        shapes: tuple[str, ...] | list[str] = ("story", "square"),
+        progress: Callable[[int, int], None] | None = None,
+    ) -> dict[str, Any]:
+        """Save every card of a revealed year as PNG (1080x1920 and 1080x1080). `progress(done, total)`."""
+        base = Path(directory) if directory else _default_share_dir()
+        out = base / f"Typen Wrapped {int(year)}"
+        try:
+            files = self._wrapped.export(int(year), out, tuple(shapes), progress=progress, render=self._wrapped_render)
+        except WrappedSealed as exc:
+            raise PermissionError(str(exc)) from exc
+        return {"directory": str(out), "count": len(files), "files": [str(f) for f in files]}
 
     def wrapped_card_png(self, year: int, card_id: str, shape: str = "story") -> bytes:
-        """One card as PNG bytes (for 'Copy image'). Refuses sealed years."""
-        import io
+        """One card as PNG bytes: what the viewer shows and Copy puts on the clipboard. Refuses sealed years."""
+        from typen.wrapped.cards import SHAPES, card_specs
 
-        from typen.wrapped.cards import SHAPES, card_specs, render_card
-
-        try:
-            report = self._wrapped.year_report(int(year))
-        except WrappedSealed as exc:
-            raise PermissionError(str(exc)) from exc
+        report = self._wrapped_report(year)
         if report is None or shape not in SHAPES:
             return b""
         for spec in card_specs(report):
             if spec["id"] == card_id:
-                buf = io.BytesIO()
-                render_card(spec, shape).save(buf, "PNG")
-                return buf.getvalue()
+                return self._wrapped_render(spec, shape)
         return b""
+
+    def wrapped_share_files(
+        self,
+        year: int,
+        shape: str = "story",
+        card_id: str | None = None,
+        progress: Callable[[int, int], None] | None = None,
+    ) -> list[Path]:
+        """One card, or the whole deck in one shape, written to a scratch folder for the share sheet."""
+        from typen.wrapped.cards import SHAPES, card_file_name, card_specs, export_cards
+
+        report = self._wrapped_report(year)
+        if report is None or shape not in SHAPES:
+            return []
+        out = self._data_dir / "share" / f"wrapped-{int(year)}"
+        out.mkdir(parents=True, exist_ok=True)
+        for old in out.glob("*.png"):
+            try:
+                old.unlink()
+            except OSError:
+                pass
+        if card_id is None:
+            return export_cards(report, out, (shape,), progress=progress, render=self._wrapped_render)
+        for index, spec in enumerate(card_specs(report), start=1):
+            if spec["id"] == card_id:
+                if progress is not None:
+                    progress(0, 1)
+                path = out / card_file_name(int(year), index, card_id, shape)
+                path.write_bytes(self._wrapped_render(spec, shape))
+                if progress is not None:
+                    progress(1, 1)
+                return [path]
+        return []
 
     # =========================================================================
     # SCREEN 3: DICTIONARY (Custom Words, Reverted Suggestions, CSV/JSON)

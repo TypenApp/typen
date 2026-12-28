@@ -75,6 +75,36 @@ class TypenEngine:
         wid = self._resources.active_bundle.lexicon.find_word_id(normalize_apostrophes(word).lower())
         return wid if wid is not None else 0
 
+    def word_log_prob(self, word: str, prev1: str = "", prev2: str = "") -> float:
+        """log P(word | prev2, prev1) from the bundled n-gram model, backing off to the unigram."""
+        bundle = self._resources.active_bundle
+        low = normalize_apostrophes(word).lower()
+        meta = bundle.lexicon.lookup(low)
+        unigram = float(meta.log_freq) if meta is not None else -12.0
+        wid = self.resolve_word_id(low)
+        if wid <= 0:
+            return unigram
+        p1 = self.resolve_word_id(prev1) if prev1 else 0
+        p2 = self.resolve_word_id(prev2) if prev2 else 0
+        return float(bundle.ngram.score_candidate(wid, unigram, p1 or None, p2 or None))
+
+    def swap_margin(self, old: str, new: str, before: tuple[str, ...] = (), after: str = "") -> float:
+        """
+        How much more the words around it lift `new` than `old` (log-probability; positive
+        favours `new`). Each word is measured against its own frequency, so a common word does
+        not win on frequency alone, and with no n-gram evidence either way the margin is 0.
+        """
+        p1 = before[-1] if before else ""
+        p2 = before[-2] if len(before) > 1 else ""
+
+        def fit(word: str) -> float:
+            score = self.word_log_prob(word, p1, p2) - self.word_log_prob(word)
+            if after:
+                score += self.word_log_prob(after, word, p1)
+            return score
+
+        return fit(new) - fit(old)
+
     def evaluate_token(
         self,
         token: str,

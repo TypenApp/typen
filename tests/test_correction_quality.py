@@ -122,6 +122,53 @@ def test_esdb_parser_handles_dialect_segments_and_alternative_groups(tmp_path: P
     assert words["spun"].dialects == ""
 
 
+def test_esdb_continuation_rows_keep_their_marks_and_repeated_forms_merge(tmp_path: Path) -> None:
+    sample = tmp_path / "scowl-pre.txt"
+    sample.write_text(
+        "\n".join(
+            [
+                "35 [12dicts]: A: nite <n>",
+                "35 [12dicts]: A B: - <n>: nights",
+                "35 [12dicts]: B: authorise <v>",
+                "35 [12dicts]: A Z: - <v>: authorized",
+                "35 [12dicts]: A: gotten <v>",
+                "35 [12dicts]: B: gotten <aj>",
+                "35 [12dicts]: A: fall <n> {autumn}",
+                "35 [12dicts]: fall <v>",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    words = _parse_esdb(sample, max_level=70)
+    assert words["nights"].dialects == "A B"  # not the headword's American-only mark
+    assert words["authorized"].dialects == "A Z"  # not the British headword's mark
+    assert words["gotten"].dialects == "A B"
+    assert words["fall"].dialects == ""  # an unmarked row makes it universal
+
+
+@pytest.mark.parametrize("word", ["nights", "check", "program", "aligned", "appalling", "cancellations", "practise"])
+def test_words_shared_by_british_and_american_english_are_valid_in_both(engine: TypenEngine, word: str) -> None:
+    from typen.core.models import RegionFlag
+
+    meta = engine._resources.active_bundle.lexicon.lookup(word)
+    assert meta is not None
+    assert meta.matches_region(RegionFlag.EN_GB) and meta.matches_region(RegionFlag.EN_US)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Ten dollars is too much for a coffee. ",
+        "Five kilometres is a long way. ",
+        "There were a lot of questions. ",
+        "We stayed for both nights. ",
+        "No worries, take your time. ",
+    ],
+)
+def test_correct_sentences_are_left_alone(session: InputSessionManager, text: str) -> None:
+    assert _type_string(session, text) == text
+
+
 def test_split_forms_alternative_syntax() -> None:
     assert _split_forms("(spun | @: span), spinning, spins") == ["spun", "spinning", "spins"]
     assert _split_forms("(woke | ?: waked), (waked | ~: woke | ~: woken), -, -") == [

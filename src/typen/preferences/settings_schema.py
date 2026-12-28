@@ -323,7 +323,7 @@ SETTINGS_SCHEMA: Final[tuple[SettingSpec, ...]] = (
     ),
     # --------------------------------------------------------- dictionary
     _i("suggest_after_reverts", 1, "dictionary", "Suggest a word after N reverts", "", 1, 10),
-    _i("auto_learn_after_reverts", 2, "dictionary", "Add to dictionary after N reverts", "0 = off.", 0, 10),
+    _i("auto_learn_after_reverts", 1, "dictionary", "Add to dictionary after N reverts", "0 = off.", 0, 10),
     _b("learn_repeated_oov", True, "dictionary", "Suggest words I type repeatedly"),
     _i("learn_repeated_threshold", 2, "dictionary", "...after N uses in a week", "", 2, 50),
     _b(

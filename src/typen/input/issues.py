@@ -15,7 +15,7 @@ import re
 import threading
 import time
 from collections import OrderedDict
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Final, Literal
 
@@ -61,8 +61,12 @@ class IssueSpan:
     chars_after: int  # characters between the end of the word and the caret
 
 
-def _strip_edge(word: str) -> str:
+def strip_edge(word: str) -> str:
+    """A word without the punctuation around it."""
     return word.strip(".,;:!?()[]{}\"'\u2018\u2019\u201c\u201d")
+
+
+_strip_edge = strip_edge
 
 
 def tokenise(text: str) -> list[tuple[str, int, int]]:
@@ -179,6 +183,14 @@ class IssueBook:
                     del self._issues[key]
             return list(self._issues.values())
 
+    def retract(self, keep: Callable[[FlaggedIssue], bool]) -> list[FlaggedIssue]:
+        """Remove every issue `keep` rejects (new evidence says it was wrong); returns them."""
+        with self._lock:
+            gone = [issue for issue in self._issues.values() if not keep(issue)]
+            for issue in gone:
+                self._issues.pop(issue.key, None)
+            return gone
+
     def clear(self) -> None:
         with self._lock:
             self._issues.clear()
@@ -246,17 +258,34 @@ _FUNCTION_WORDS: Final[frozenset[str]] = frozenset(
     don't doesn't didn't isn't aren't wasn't weren't haven't hasn't hadn't won't wouldn't can't couldn't
     i'm i've i'll i'd we're we've we'll they've they'll he's she's that's there's let's""".split()
 )
-_SIMILAR_RATIO: Final[float] = 0.6
+
+
+def _agreement_forms(word: str) -> set[str]:
+    """The singular / plural (or 3rd-person) partners of a word: 'go' <-> 'goes', 'city' <-> 'cities'."""
+    forms = {word + "s", word + "es"}
+    if word.endswith("ies") and len(word) > 4:
+        forms.add(word[:-3] + "y")
+    elif word.endswith("y") and len(word) > 2:
+        forms.add(word[:-1] + "ies")
+    if word.endswith("es") and len(word) > 3:
+        forms.add(word[:-2])
+    if word.endswith("s") and len(word) > 2:
+        forms.add(word[:-1])
+    return forms
 
 
 def _is_grammar_swap(word: str, replacement: str) -> bool:
-    """A swap that fixes a slip: both closed-class words, or the same word in another form."""
+    """
+    A swap that fixes a slip: both closed-class words ('is' / 'are', 'their' / 'there'), or
+    the same word with the other agreement ending ('result' / 'results', 'go' / 'goes').
+    A rewrite into a merely similar-looking word is style or a guess, and is not underlined.
+    """
     a, b = _strip_edge(word).lower(), _strip_edge(replacement).lower()
     if not a or not b or a == b:
         return False
     if a in _FUNCTION_WORDS and b in _FUNCTION_WORDS:
         return True
-    return difflib.SequenceMatcher(a=a, b=b).ratio() >= _SIMILAR_RATIO
+    return b in _agreement_forms(a)
 
 
 def diff_clause_issues(original: str, suggested: str) -> list[tuple[str, str, IssueKind, str]]:

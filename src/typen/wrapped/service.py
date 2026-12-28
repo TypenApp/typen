@@ -8,13 +8,14 @@ exported, whatever the caller asks for. It offers no way to delete, reset or edi
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from typen.intelligence.schema import MorphFlag, RegionFlag
 from typen.wrapped import reveal
-from typen.wrapped.cards import card_specs, export_cards
+from typen.wrapped.cards import card_png, card_specs, export_cards
 from typen.wrapped.keys import WrappedKeyManager
 from typen.wrapped.metrics import build_report
 from typen.wrapped.recorder import Lookup, WordInfo
@@ -131,11 +132,14 @@ class WrappedService:
         out_dir: Path,
         shapes: tuple[str, ...] = ("story", "square"),
         now: datetime | None = None,
+        progress: Callable[[int, int], None] | None = None,
+        render: Callable[[dict[str, Any], str], bytes] = card_png,
     ) -> list[Path]:
+        """Write every card of a revealed year; `progress(done, total)` is called after each image."""
         report = self.year_report(year, now)
         if report is None:
             return []
-        return export_cards(report, out_dir, shapes)
+        return export_cards(report, out_dir, shapes, progress=progress, render=render)
 
 
 def make_lookup(resource_manager: Any) -> Lookup:

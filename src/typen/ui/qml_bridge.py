@@ -20,6 +20,7 @@ import subprocess
 import sys
 import threading
 import webbrowser
+from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -151,6 +152,9 @@ def bridge_class() -> type:
         overviewChanged = Signal()
         updateBusyChanged = Signal()
         toast = Signal(str, bool)  # message, is_error
+        wrappedBusyChanged = Signal()
+        wrappedJobProgress = Signal(str, int, int)  # kind, done, total
+        wrappedJobFinished = Signal(str, bool, str)  # kind, ok, directory (save)
 
         def __init__(self, ctrl: SettingsController, font_family: str, initial_screen: str = "") -> None:
             super().__init__()
@@ -163,6 +167,10 @@ def bridge_class() -> type:
             self._schema: list[dict[str, Any]] | None = None
             self._update_busy = False
             self._update_toast: tuple[str, bool] = ("", False)
+            self._window: Any = None
+            self._wrapped_job: str | None = None
+            self._wrapped_result: tuple[bool, Any] = (False, None)
+            self._share_title = "Typen Wrapped"
 
         # ------------------------------------------------------------ cache
         def _state(self, name: str) -> dict[str, Any]:
@@ -456,22 +464,129 @@ def bridge_class() -> type:
             if message:
                 self.toast.emit(message, is_error)
 
+        # ------------------------------------------------- Wrapped jobs
+        # Rendering a deck takes seconds, so Save, Copy and Share render on a worker thread,
+        # report progress, and finish on the window thread (clipboard and share sheet need it).
+        @Property(bool, notify=wrappedBusyChanged)  # type: ignore[misc,arg-type]
+        def wrappedBusy(self) -> bool:
+            return self._wrapped_job is not None
+
+        @Property(bool, constant=True)  # type: ignore[misc,arg-type]
+        def shareAvailable(self) -> bool:
+            if sys.platform != "win32":
+                return False
+            from typen.adapters.windows.share_sheet import share_available
+
+            return share_available()
+
+        def set_window(self, window: Any) -> None:
+            self._window = window
+
+        def _start_wrapped_job(self, kind: str, work: Callable[[Callable[[int, int], None]], Any]) -> bool:
+            if self._wrapped_job is not None:
+                return False
+            self._wrapped_job = kind
+            self.wrappedBusyChanged.emit()
+
+            def progress(done: int, total: int) -> None:
+                self.wrappedJobProgress.emit(kind, int(done), int(total))
+
+            def run() -> None:
+                try:
+                    self._wrapped_result = (True, work(progress))
+                except Exception as exc:
+                    if not isinstance(exc, PermissionError):
+                        log.exception("wrapped %s", kind)
+                    self._wrapped_result = (False, str(exc))
+                QMetaObject.invokeMethod(self, "finishWrappedJob", Qt.ConnectionType.QueuedConnection)
+
+            threading.Thread(target=run, name=f"typen-wrapped-{kind}", daemon=True).start()
+            return True
+
+        @Slot(int, result=bool)  # type: ignore[misc,arg-type]
+        def startWrappedExport(self, year: int) -> bool:
+            """Save the whole deck in both shapes; the page shows `wrappedJobProgress`."""
+            return self._start_wrapped_job(
+                "save", lambda progress: self._ctrl.export_wrapped_cards(int(year), progress=progress)
+            )
+
         @Slot(int, str, str, result=bool)  # type: ignore[misc,arg-type]
         def copyWrappedCard(self, year: int, card_id: str, shape: str) -> bool:
             """Put one revealed Wrapped card on the clipboard as an image."""
+            return self._start_wrapped_job(
+                "copy", lambda _progress: self._ctrl.wrapped_card_png(int(year), card_id, shape)
+            )
+
+        @Slot(int, str, str, result=bool)  # type: ignore[misc,arg-type]
+        def shareWrappedCard(self, year: int, card_id: str, shape: str) -> bool:
+            """Open the system share sheet with one card."""
+            self._share_title = f"Typen Wrapped {int(year)}"
+            return self._start_wrapped_job(
+                "share",
+                lambda progress: self._ctrl.wrapped_share_files(int(year), shape, card_id=card_id, progress=progress),
+            )
+
+        @Slot(int, str, result=bool)  # type: ignore[misc,arg-type]
+        def shareWrappedDeck(self, year: int, shape: str) -> bool:
+            """Open the system share sheet with every card, all in the selected shape."""
+            self._share_title = f"Typen Wrapped {int(year)}"
+            return self._start_wrapped_job(
+                "share", lambda progress: self._ctrl.wrapped_share_files(int(year), shape, progress=progress)
+            )
+
+        def _window_handle(self) -> int:
             try:
+                return int(self._window.winId()) if self._window is not None else 0
+            except Exception:
+                return 0
+
+        def _copy_files(self, paths: list[Path]) -> None:
+            """Clipboard fallback for sharing: the image itself for one card, the files for a deck."""
+            from PySide6.QtCore import QMimeData
+            from PySide6.QtGui import QGuiApplication, QImage
+
+            mime = QMimeData()
+            mime.setUrls([QUrl.fromLocalFile(str(p)) for p in paths])
+            if len(paths) == 1:
+                mime.setImageData(QImage(str(paths[0])))
+            QGuiApplication.clipboard().setMimeData(mime)
+
+        @Slot()  # type: ignore[misc,arg-type]
+        def finishWrappedJob(self) -> None:
+            kind, (ok, result) = self._wrapped_job or "", self._wrapped_result
+            self._wrapped_job = None
+            self.wrappedBusyChanged.emit()
+            detail = ""
+            if not ok:
+                verb = {"save": "save the cards", "copy": "copy the card", "share": "share"}.get(kind, kind)
+                self.toast.emit(f"Could not {verb}: {result}", True)
+            elif kind == "save":
+                detail = str(result.get("directory", ""))
+                self.toast.emit(f"Saved {result.get('count', 0)} images to {detail}", False)
+                self.openFolder(detail)
+            elif kind == "copy":
                 from PySide6.QtGui import QGuiApplication, QImage
 
-                data = self._ctrl.wrapped_card_png(int(year), card_id, shape)
-                image = QImage.fromData(data)
-                if not data or image.isNull():
-                    raise ValueError("could not render the card")
-                QGuiApplication.clipboard().setImage(image)
-                self.toast.emit("Card copied. Paste it anywhere.", False)
-                return True
-            except Exception as exc:
-                self.toast.emit(f"Could not copy the card: {exc}", True)
-                return False
+                image = QImage.fromData(result or b"")
+                ok = bool(result) and not image.isNull()
+                if ok:
+                    QGuiApplication.clipboard().setImage(image)
+                    self.toast.emit("Card copied. Paste it anywhere.", False)
+                else:
+                    self.toast.emit("Could not copy the card: it did not render.", True)
+            elif kind == "share":
+                paths = [Path(p) for p in result or []]
+                ok = bool(paths)
+                shown = False
+                if ok and sys.platform == "win32":
+                    from typen.adapters.windows.share_sheet import share_files
+
+                    shown = share_files(self._window_handle(), paths, self._share_title)
+                if ok and not shown:
+                    self._copy_files(paths)
+                    what = "The card was" if len(paths) == 1 else f"{len(paths)} images were"
+                    self.toast.emit(f"Sharing isn't available here, so {what} copied. Paste anywhere.", False)
+            self.wrappedJobFinished.emit(kind, bool(ok), detail)
 
         @Slot(str)  # type: ignore[misc,arg-type]
         def openFolder(self, path: str) -> None:
@@ -584,6 +699,50 @@ def bridge_class() -> type:
     return SettingsBridge
 
 
+def parse_wrapped_image_id(image_id: str) -> tuple[int, str, str] | None:
+    """`<year>/<card id>/<shape>` (an optional `?...` cache-buster is ignored) or None."""
+    parts = image_id.split("?", 1)[0].strip("/").split("/")
+    if len(parts) != 3 or not parts[0].isdigit():
+        return None
+    return int(parts[0]), parts[1], parts[2]
+
+
+def wrapped_image_provider(ctrl: SettingsController) -> Any:
+    """`image://wrapped/<year>/<id>/<shape>`: the viewer shows the exact PNG that Save writes."""
+    from PySide6.QtGui import QImage
+    from PySide6.QtQml import QQmlImageProviderBase
+    from PySide6.QtQuick import QQuickImageProvider
+
+    class WrappedImageProvider(QQuickImageProvider):  # type: ignore[misc]
+        def __init__(self) -> None:
+            super().__init__(
+                QQmlImageProviderBase.ImageType.Image,
+                QQmlImageProviderBase.Flag.ForceAsynchronousImageLoading,
+            )
+
+        def requestImage(self, image_id: str, size: Any, requested_size: Any) -> QImage:  # noqa: N802
+            parsed = parse_wrapped_image_id(image_id)
+            if parsed is None:
+                return QImage()
+            try:
+                data = ctrl.wrapped_card_png(*parsed)
+            except Exception:
+                log.debug("wrapped card %s did not render", image_id, exc_info=True)
+                return QImage()
+            image = QImage.fromData(data) if data else QImage()
+            if not image.isNull() and requested_size is not None and requested_size.isValid():
+                from PySide6.QtCore import Qt
+
+                image = image.scaled(
+                    requested_size,
+                    Qt.AspectRatioMode.KeepAspectRatio,
+                    Qt.TransformationMode.SmoothTransformation,
+                )
+            return image
+
+    return WrappedImageProvider()
+
+
 def launch_pyside6_qml_ui(controller: SettingsController, initial_screen: str | None = None) -> int:
     """Launch the Qt Quick settings window under LGPLv3 compliance."""
     from PySide6.QtCore import QUrl
@@ -612,8 +771,10 @@ def launch_pyside6_qml_ui(controller: SettingsController, initial_screen: str | 
     engine.addImportPath(str(QML_DIR))
     bridge = SettingsBridge(controller, font_family, initial_screen or "")
     engine.rootContext().setContextProperty("bridge", bridge)
+    engine.addImageProvider("wrapped", wrapped_image_provider(controller))
     engine.rootContext().setContextProperty("initialScreen", initial_screen or "")
     engine.load(QUrl.fromLocalFile(str(QML_FILE_PATH)))
     if not engine.rootObjects():
         return 1
+    bridge.set_window(engine.rootObjects()[0])
     return int(app.exec())

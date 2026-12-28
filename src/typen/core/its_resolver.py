@@ -323,6 +323,12 @@ _NOT_CONTRACTION_EVIDENCE_FOR_PERSONAL: Final[frozenset[str]] = frozenset(
     }
 )
 
+# Words in AMBIGUOUS_FOLLOWERS that are also a whole noun phrase after a possessive, so a
+# clause ending on them proves nothing ("take your time.", "do their best.").
+_NOUN_ENDING_AFTER_PERSONAL: Final[frozenset[str]] = frozenset(
+    {"time", "kind", "sort", "fun", "light", "best", "worst", "old", "young", "same"}
+)
+
 # Extra predicate words that only follow the personal contractions.
 _EXTRA_CONTRACTION_FOLLOWERS: Final[dict[str, frozenset[str]]] = {
     "your": frozenset(
@@ -348,6 +354,8 @@ def _pair_follower_score(possessive: str, b: str, c: str | None, clause_end: boo
         if b in _EXTRA_CONTRACTION_FOLLOWERS.get(possessive, frozenset()):
             return 6.0
         if b in _NOT_CONTRACTION_EVIDENCE_FOR_PERSONAL:
+            return 0.0
+        if clause_end and b in _NOUN_ENDING_AFTER_PERSONAL:
             return 0.0
     return _follower_score(b, c, clause_end)
 

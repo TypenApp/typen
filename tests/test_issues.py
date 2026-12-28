@@ -181,7 +181,8 @@ def test_case_only_and_deletions_are_ignored() -> None:
 
 def test_session_flags_clause_findings(session: InputSessionManager) -> None:
     _type_string(session, "the results is clear ")
-    assert session.flag_clause_issues("the results is clear", "the results are clear") == 1
+    fixed = "the results are clear"
+    assert session.flag_clause_issues("the results is clear", fixed, fixed) == 1
     assert [(i.word, i.suggestion, i.kind) for i in session.issues.items()] == [("is", "are", "grammar")]
 
 
