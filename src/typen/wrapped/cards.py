@@ -813,16 +813,17 @@ def export_cards(
     progress: Callable[[int, int], None] | None = None,
     render: Callable[[dict[str, Any], str], bytes] = card_png,
     name: str = "",
+    card_id: str | None = None,
 ) -> list[Path]:
-    """Write every card in every requested shape as PNG; returns the paths. `progress(done, total)`."""
+    """Write every card, or only `card_id`, in every requested shape as PNG. `progress(done, total)`."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    specs = card_specs(report, name)
+    specs = [(i, s) for i, s in enumerate(card_specs(report, name), start=1) if card_id is None or s["id"] == card_id]
     total = len(specs) * len(shapes)
     written: list[Path] = []
     if progress is not None:
         progress(0, total)
-    for index, spec in enumerate(specs, start=1):
+    for index, spec in specs:
         for shape in shapes:
             path = out_dir / card_file_name(int(report["year"]), index, str(spec["id"]), shape)
             path.write_bytes(render(spec, shape))

@@ -283,7 +283,7 @@ export const PLATFORM_RELEASES: PlatformRelease[] = [
     firstRun: [
       winSigned
         ? "Run the installer; Windows shows the publisher as Omnii."
-        : "If SmartScreen appears, choose More info → Run anyway. Compare the SHA-256 above first if you want to be sure.",
+        : "If SmartScreen appears, choose More info → Run anyway. Compare the SHA-256 under File details and checksum first if you want to be sure.",
       "A tray icon appears. Start typing in any app — corrections apply when you press Space or punctuation.",
       "Right-click the tray icon → Open Settings… to manage your dictionary, variant and profiles.",
     ],
@@ -366,11 +366,22 @@ const PACK_NAMES: Record<string, string> = {
   law: "Law",
   business: "Business",
   academic: "Academic",
+  engineering: "Engineering",
+  science: "Science",
+  design: "Design",
+  marketing: "Marketing",
+  education: "Education",
+  gaming: "Gaming",
+  "uk-public": "UK public sector",
+  "african-names": "African names and places",
 };
+
+const packName = (id: string) =>
+  PACK_NAMES[id] ?? id.replace(/[-_]+/g, " ").replace(/^./, (c) => c.toUpperCase());
 
 export const DOMAIN_PACK_RELEASES: DomainPackRelease[] = RELEASE.packs.map((p) => ({
   id: p.id,
-  name: PACK_NAMES[p.id] ?? p.id,
+  name: packName(p.id),
   version: p.version,
   wordCount: p.word_count,
   directTypoCount: p.direct_typo_count,
@@ -406,11 +417,13 @@ export const BASE_LANGUAGE_BUNDLE = {
 
 /** Release scope: what ships, what does not. Rendered verbatim on /download. */
 export const RELEASE_INCLUDED = [
-  "System-wide keyboard hook, spelling, direct typos, homophones, joined-word splitting, punctuation and capitalisation (Layer 1, offline)",
-  "Inline placeholder predictive typing on Tab (word suffix completions & next-word predictions) with adaptive personal learning",
+  "Fixes for spelling, sound-alike words, joined words, missing apostrophes, punctuation and capitals in every app, offline",
+  "A built-in grammar model that checks each sentence when you pause and underlines what it finds",
+  "Word and phrase predictions you accept with Tab, which learn from how you write",
+  "Read aloud in any app with Ctrl+Alt+S, and a private year-end Typen Wrapped recap",
   `${LEXICON_WORD_COUNT.toLocaleString()}-word V2 English lexicon with EN_GB / EN_US / EN_CA / EN_AU variants`,
-  "System tray with Pause/Resume, and the 11-screen PySide6 / Qt Quick Settings window over authenticated local IPC",
-  "Custom dictionary with fuzzy SymSpell matching, suggested words, rejected pairs, per-app profiles, 6 expanded domain packs and snippets",
+  "A tray icon to pause or resume, and a Settings window for everything else",
+  `Custom dictionary, per-app profiles, ${DOMAIN_PACK_RELEASES.length || "built-in"} domain vocabulary packs and text snippets`,
   "Signed in-app application updates with launch-time update modal and automatic restart",
   "Every feature, for everyone: no editions, trials or licence keys",
   ...AVAILABLE_PLATFORMS.map(

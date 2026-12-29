@@ -15,7 +15,6 @@ interface SearchResultItem {
 }
 
 const NAV_LINKS = [
-  { href: "/download", label: "Download" },
   { href: "/docs", label: "Docs" },
   { href: "/donate", label: "Donate" },
   { href: "/feedback", label: "Feedback" },
@@ -55,7 +54,7 @@ export function Navbar() {
           p.status === "coming-soon"
             ? "Not built for this release yet"
             : `${PLATFORM_STATUS_LABEL[p.status]} · ${p.artifacts.map((a) => a.filename).join(" · ")}`,
-        href: "/download",
+        href: `/download#${p.id}`,
         category: "Download",
       });
     }
@@ -150,7 +149,11 @@ export function Navbar() {
                   </svg>
                 </button>
                 <GitHubStars />
-                <Link href="/download" className="btn-primary hidden h-10 px-4 sm:inline-flex">
+                <Link
+                  href="/download"
+                  aria-current={pathname?.startsWith("/download") ? "page" : undefined}
+                  className="btn-primary hidden h-10 px-4 sm:inline-flex"
+                >
                   Download
                 </Link>
                 <button

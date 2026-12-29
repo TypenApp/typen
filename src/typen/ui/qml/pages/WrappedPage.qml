@@ -33,6 +33,7 @@ Page {
     readonly property bool cardShown: cardImage.status === Image.Ready
     readonly property bool playing: cardList.length > 0 && page.visible && Qt.application.state === Qt.ApplicationActive
                                     && !held && !userPaused && !atEnd && cardShown
+                                    && !(page.Window.window && page.Window.window.showReveal === true)
 
     // ------------------------------------------------------------- jobs (save / copy / share)
     property string jobKind: ""
@@ -43,6 +44,38 @@ Page {
     // ------------------------------------------------------------- next reveal (local time)
     property double nowMs: Date.now()
     readonly property double unlockMs: sealed.unlocks_at ? Date.parse(String(sealed.unlocks_at)) : NaN
+
+    // The one menu behind both Save and Share: this card, or the whole deck in the shown shape.
+    component CardMenu: Menu {
+        id: cardMenu
+        property string shapeLabel: ""
+        signal cardPicked()
+        signal deckPicked()
+        padding: 4
+        background: Rectangle {
+            implicitWidth: 200
+            radius: Theme.radiusSm
+            color: Theme.paper
+            border.color: Theme.lineStrong
+        }
+        delegate: MenuItem {
+            id: cardItem
+            implicitHeight: Theme.controlHeight
+            contentItem: Text {
+                text: cardItem.text
+                color: Theme.ink
+                font.family: Theme.sans
+                font.pixelSize: Theme.fsBody
+                verticalAlignment: Text.AlignVCenter
+            }
+            background: Rectangle {
+                radius: Theme.radiusSm
+                color: cardItem.highlighted ? Theme.paper2 : "transparent"
+            }
+        }
+        Action { text: "This card"; onTriggered: cardMenu.cardPicked() }
+        Action { text: "Whole deck (" + cardMenu.shapeLabel + ")"; onTriggered: cardMenu.deckPicked() }
+    }
 
     function cardSource(i) {
         if (i < 0 || i >= cardList.length)
@@ -101,6 +134,8 @@ Page {
 
     function jobLabel() {
         if (jobKind === "save")
+            if (jobTotal === 1)
+                return "Saving the card…"
             return jobTotal > 0 ? "Saving " + jobDone + " of " + jobTotal + " images…" : "Getting ready to save…"
         if (jobKind === "share")
             return jobTotal > 1 ? "Preparing " + jobDone + " of " + jobTotal + " images to share…" : "Preparing the card to share…"
@@ -326,7 +361,19 @@ Page {
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
-            PrimaryButton { text: "Save all images"; enabled: !page.busy; onClicked: if (bridge.startWrappedExport(page.year)) page.jobKind = "save" }
+            PrimaryButton {
+                id: saveButton
+                text: "Save…"
+                enabled: !page.busy
+                onClicked: saveMenu.open()
+                CardMenu {
+                    id: saveMenu
+                    y: saveButton.height + 4
+                    shapeLabel: page.shapeLabel
+                    onCardPicked: if (bridge.saveWrappedCard(page.year, String(page.current.id || ""), page.shape)) page.jobKind = "save"
+                    onDeckPicked: if (bridge.saveWrappedDeck(page.year, page.shape)) page.jobKind = "save"
+                }
+            }
             SecondaryButton {
                 text: "Copy this card"
                 enabled: !page.busy
@@ -337,39 +384,12 @@ Page {
                 text: "Share…"
                 enabled: !page.busy
                 onClicked: shareMenu.open()
-                Menu {
+                CardMenu {
                     id: shareMenu
                     y: shareButton.height + 4
-                    padding: 4
-                    background: Rectangle {
-                        implicitWidth: 200
-                        radius: Theme.radiusSm
-                        color: Theme.paper
-                        border.color: Theme.lineStrong
-                    }
-                    delegate: MenuItem {
-                        id: shareItem
-                        implicitHeight: Theme.controlHeight
-                        contentItem: Text {
-                            text: shareItem.text
-                            color: Theme.ink
-                            font.family: Theme.sans
-                            font.pixelSize: Theme.fsBody
-                            verticalAlignment: Text.AlignVCenter
-                        }
-                        background: Rectangle {
-                            radius: Theme.radiusSm
-                            color: shareItem.highlighted ? Theme.paper2 : "transparent"
-                        }
-                    }
-                    Action {
-                        text: "This card"
-                        onTriggered: if (bridge.shareWrappedCard(page.year, String(page.current.id || ""), page.shape)) page.jobKind = "share"
-                    }
-                    Action {
-                        text: "Whole deck (" + page.shapeLabel + ")"
-                        onTriggered: if (bridge.shareWrappedDeck(page.year, page.shape)) page.jobKind = "share"
-                    }
+                    shapeLabel: page.shapeLabel
+                    onCardPicked: if (bridge.shareWrappedCard(page.year, String(page.current.id || ""), page.shape)) page.jobKind = "share"
+                    onDeckPicked: if (bridge.shareWrappedDeck(page.year, page.shape)) page.jobKind = "share"
                 }
             }
             Text {

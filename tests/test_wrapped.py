@@ -575,6 +575,19 @@ def test_share_deck_uses_only_the_selected_shape(tmp_path: Path) -> None:
     assert ctrl.wrapped_share_files(2025, "poster") == []
 
 
+def test_save_writes_one_card_or_the_deck_in_the_selected_shape(tmp_path: Path) -> None:
+    ctrl = _controller(tmp_path)
+    specs = ctrl.get_wrapped_state()["cards"]["2025"]
+    one = ctrl.export_wrapped_cards(2025, str(tmp_path / "one"), shapes=("square",), card_id="words")
+    index = [s["id"] for s in specs].index("words") + 1
+    assert [Path(f).name for f in one["files"]] == [card_file_name(2025, index, "words", "square")]
+    assert Path(one["files"][0]).read_bytes() == ctrl.wrapped_card_png(2025, "words", "square")
+    deck = ctrl.export_wrapped_cards(2025, str(tmp_path / "deck"), shapes=("story",))
+    assert deck["count"] == len(specs) and all(f.endswith("-story.png") for f in deck["files"])
+    assert ctrl.export_wrapped_cards(2025, str(tmp_path / "x"), shapes=("poster",))["count"] == 0
+    assert ctrl.export_wrapped_cards(2025, str(tmp_path / "x"), shapes=("story",), card_id="nope")["count"] == 0
+
+
 def test_sealed_years_are_never_rendered(tmp_path: Path) -> None:
     ctrl = _controller(tmp_path)
     with pytest.raises(PermissionError):

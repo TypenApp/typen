@@ -135,12 +135,13 @@ class WrappedService:
         progress: Callable[[int, int], None] | None = None,
         render: Callable[[dict[str, Any], str], bytes] = card_png,
         name: str = "",
+        card_id: str | None = None,
     ) -> list[Path]:
         """Write every card of a revealed year; `progress(done, total)` is called after each image."""
         report = self.year_report(year, now)
         if report is None:
             return []
-        return export_cards(report, out_dir, shapes, progress=progress, render=render, name=name)
+        return export_cards(report, out_dir, shapes, progress=progress, render=render, name=name, card_id=card_id)
 
 
 def make_lookup(resource_manager: Any) -> Lookup:

@@ -503,11 +503,22 @@ def bridge_class() -> type:
             threading.Thread(target=run, name=f"typen-wrapped-{kind}", daemon=True).start()
             return True
 
-        @Slot(int, result=bool)  # type: ignore[misc,arg-type]
-        def startWrappedExport(self, year: int) -> bool:
-            """Save the whole deck in both shapes; the page shows `wrappedJobProgress`."""
+        @Slot(int, str, str, result=bool)  # type: ignore[misc,arg-type]
+        def saveWrappedCard(self, year: int, card_id: str, shape: str) -> bool:
+            """Save one card in the selected shape; the page shows `wrappedJobProgress`."""
             return self._start_wrapped_job(
-                "save", lambda progress: self._ctrl.export_wrapped_cards(int(year), progress=progress)
+                "save",
+                lambda progress: self._ctrl.export_wrapped_cards(
+                    int(year), shapes=(shape,), progress=progress, card_id=card_id
+                ),
+            )
+
+        @Slot(int, str, result=bool)  # type: ignore[misc,arg-type]
+        def saveWrappedDeck(self, year: int, shape: str) -> bool:
+            """Save every card, all in the selected shape."""
+            return self._start_wrapped_job(
+                "save",
+                lambda progress: self._ctrl.export_wrapped_cards(int(year), shapes=(shape,), progress=progress),
             )
 
         @Slot(int, str, str, result=bool)  # type: ignore[misc,arg-type]
@@ -561,9 +572,15 @@ def bridge_class() -> type:
                 verb = {"save": "save the cards", "copy": "copy the card", "share": "share"}.get(kind, kind)
                 self.toast.emit(f"Could not {verb}: {result}", True)
             elif kind == "save":
-                detail = str(result.get("directory", ""))
-                self.toast.emit(f"Saved {result.get('count', 0)} images to {detail}", False)
-                self.openFolder(detail)
+                count = int(result.get("count", 0))
+                if count:
+                    detail = str(result.get("directory", ""))
+                    what = "the card" if count == 1 else f"{count} images"
+                    self.toast.emit(f"Saved {what} to {detail}", False)
+                    self.openFolder(detail)
+                else:
+                    ok = False
+                    self.toast.emit("Could not save: the card did not render.", True)
             elif kind == "copy":
                 from PySide6.QtGui import QGuiApplication, QImage
 

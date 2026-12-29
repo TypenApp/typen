@@ -462,13 +462,23 @@ class SettingsController:
         directory: str | None = None,
         shapes: tuple[str, ...] | list[str] = ("story", "square"),
         progress: Callable[[int, int], None] | None = None,
+        card_id: str | None = None,
     ) -> dict[str, Any]:
-        """Save every card of a revealed year as PNG (1080x1920 and 1080x1080). `progress(done, total)`."""
+        """Save the cards of a revealed year, or only `card_id`, as PNG. `progress(done, total)`."""
+        from typen.wrapped.cards import SHAPES
+
+        shapes = tuple(s for s in shapes if s in SHAPES)
         base = Path(directory) if directory else _default_share_dir()
         out = base / f"Typen Wrapped {int(year)}"
         try:
             files = self._wrapped.export(
-                int(year), out, tuple(shapes), progress=progress, render=self._wrapped_render, name=self._wrapped_name()
+                int(year),
+                out,
+                shapes,
+                progress=progress,
+                render=self._wrapped_render,
+                name=self._wrapped_name(),
+                card_id=card_id,
             )
         except WrappedSealed as exc:
             raise PermissionError(str(exc)) from exc
@@ -494,7 +504,7 @@ class SettingsController:
         progress: Callable[[int, int], None] | None = None,
     ) -> list[Path]:
         """One card, or the whole deck in one shape, written to a scratch folder for the share sheet."""
-        from typen.wrapped.cards import SHAPES, card_file_name, card_specs, export_cards
+        from typen.wrapped.cards import SHAPES, export_cards
 
         report = self._wrapped_report(year)
         if report is None or shape not in SHAPES:
@@ -506,19 +516,10 @@ class SettingsController:
                 old.unlink()
             except OSError:
                 pass
-        name = self._wrapped_name()
-        if card_id is None:
-            return export_cards(report, out, (shape,), progress=progress, render=self._wrapped_render, name=name)
-        for index, spec in enumerate(card_specs(report, name), start=1):
-            if spec["id"] == card_id:
-                if progress is not None:
-                    progress(0, 1)
-                path = out / card_file_name(int(year), index, card_id, shape)
-                path.write_bytes(self._wrapped_render(spec, shape))
-                if progress is not None:
-                    progress(1, 1)
-                return [path]
-        return []
+        return export_cards(
+            report, out, (shape,), progress=progress, render=self._wrapped_render,
+            name=self._wrapped_name(), card_id=card_id,
+        )
 
     # =========================================================================
     # SCREEN 3: DICTIONARY (Custom Words, Reverted Suggestions, CSV/JSON)

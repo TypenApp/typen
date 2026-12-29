@@ -1,0 +1,23 @@
+name: Download stats
+
+on:
+  schedule:
+    - cron: "0 8 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    name: Count downloads
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Write the report
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ vars.RELEASES_REPO || github.repository }}
+        run: python scripts/download_stats.py --repo "$REPO" --markdown "$GITHUB_STEP_SUMMARY"
