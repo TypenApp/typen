@@ -14,6 +14,12 @@ Each release is tagged `vMAJOR.MINOR.PATCH` and published on
 Releases up to 2.1.0 were published as `-beta` pre-releases; from 3.0.0 on, every release is a plain
 `MAJOR.MINOR.PATCH` version.
 
+## [3.7.1] - 2026-12-29
+
+### Fixed
+- **The Wrapped welcome screen is readable in dark mode.** The screen that announces your Wrapped once a year had a white background with white text in dark mode. It now follows your theme, greets you by your nickname, and the cards wait until you open them.
+- **Save only saves the shape you are viewing.** Save all images used to save both Story and Square. The new Save button works like Share: pick this card or the whole deck, and you get just the shape on screen.
+
 ## [3.7.0] - 2026-12-28
 
 ### Added

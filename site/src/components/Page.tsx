@@ -63,6 +63,21 @@ export function Section({
   );
 }
 
+/** Secondary detail that stays folded away until someone asks for it. */
+export function Disclosure({ summary, children }: { summary: string; children: React.ReactNode }) {
+  return (
+    <details className="group mt-6">
+      <summary className="btn-secondary cursor-pointer list-none border-line hover:border-ink-faint [&::-webkit-details-marker]:hidden">
+        {summary}
+        <span aria-hidden="true" className="transition-transform group-open:rotate-90">
+          ›
+        </span>
+      </summary>
+      <div className="mt-6">{children}</div>
+    </details>
+  );
+}
+
 /** Before → after, the way the engine sees it. The one visual motif of the brand. */
 export function Correction({ from, to, className = "" }: { from: string; to: string; className?: string }) {
   return (
@@ -112,7 +127,7 @@ export function StatusBadge({
   const label = status === "coming-soon" ? "coming soon" : status;
   return (
     <span
-      className={`inline-flex items-center rounded border px-1.5 py-px font-mono text-[10px] uppercase tracking-wider ${tone} ${className}`}
+      className={`inline-flex items-center rounded border px-1.5 py-px font-mono text-[10px] uppercase leading-4 tracking-wider ${tone} ${className}`}
     >
       {label}
     </span>

@@ -1,8 +1,11 @@
 import React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { InteractiveSandbox } from "@/components/InteractiveSandbox";
-import { Correction, Section, StatusBadge } from "@/components/Page";
-import { ArrowRightIcon, CheckIcon, DownloadIcon, GitHubIcon, PlayIcon } from "@/components/Icons";
+import { DownloadButton } from "@/components/DownloadButton";
+import { HeroFixes } from "@/components/HeroFixes";
+import { Check, Section, StatusBadge } from "@/components/Page";
+import { ArrowRightIcon, CheckIcon, GitHubIcon, PlayIcon } from "@/components/Icons";
 import {
   AVAILABLE_PLATFORMS,
   ALPHA_PLATFORMS,
@@ -25,7 +28,7 @@ const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 const HERO_FIXES: Array<[string, string, string]> = [
   ["recieve", "receive", "spelling"],
   ["your welcome", "you're welcome", "context"],
-  ["dontknow", "don't know", "auto-space"],
+  ["ill text you", "I'll text you", "apostrophe"],
   ["thecat", "the cat", "split"],
   ["i think", "I think", "caps"],
   ["the milk ,and", "the milk, and", "punctuation"],
@@ -33,53 +36,113 @@ const HERO_FIXES: Array<[string, string, string]> = [
 
 const PILLARS = [
   {
-    eyebrow: "01 · System-wide",
+    eyebrow: "Works everywhere",
     title: "Every application",
-    body: "A low-level keyboard hook sees the keystroke before the app does. Browsers, editors, chat, terminals, office suites — the correction is typed back in, so nothing has to support a plug-in.",
+    body: "Browsers, chat, email, editors and office apps. Typen fixes the word right where you typed it, so there is no plug-in to install for each app.",
   },
   {
-    eyebrow: "02 · Zero cloud latency",
+    eyebrow: "Private",
     title: "Nothing leaves the machine",
-    body: `A ${LEXICON_WORD_COUNT.toLocaleString()}-word lexicon is memory-mapped from disk and queried in well under a millisecond. There is no account, no sync and no network call in the correction path.`,
+    body: `A ${LEXICON_WORD_COUNT.toLocaleString()}-word dictionary lives on your computer and answers instantly. There is no account, no sync and no internet needed to correct.`,
   },
   {
-    eyebrow: "03 · Non-destructive",
-    title: "Reversible by design",
-    body: "Every correction is a transaction. Press Backspace twice straight after one and the original comes back; the word is offered for your dictionary so it never happens again.",
+    eyebrow: "Forgiving",
+    title: "Easy to undo",
+    body: "Disagree with a fix? Press Backspace twice and your original word comes back. Typen learns from what you undo.",
   },
 ];
 
 const LAYERS = [
-  [
-    "Spelling",
-    "Delete-distance candidates ranked by frequency, physical QWERTY key adjacency and context.",
-    "recieved → received",
-  ],
-  [
-    "Homophones & grammar",
-    "your / you're, its / it's, their / there, a / an — resolved with contextual n-grams and clause agreement.",
-    "your welcome → you're welcome",
-  ],
-  [
-    "Joined-word splitting",
-    "Accidental run-together words are split dynamically using conditional bigram probabilities.",
-    "dontknow → don't know",
-  ],
-  [
-    "Predictive Tab",
-    "Inline placeholder completions and next-word predictions that adapt eagerly to your typing style.",
-    "univers → university [Tab]",
-  ],
-  [
-    "Punctuation",
-    "Space before a comma, double-space full stops, auto-space after sentences and missing apostrophes.",
-    "milk ,and → milk, and",
-  ],
-  [
-    "Capitalisation",
-    "Sentence starts, standalone pronoun I, sticky-Shift double caps and canonical brand casing.",
-    "github → GitHub",
-  ],
+  ["Spelling", "Catches slips of the fingers and uses the words around them to pick the right fix.", "recieved → received"],
+  ["Sound-alikes", "Sorts out your and you're, its and it's, their and there, and a and an.", "your welcome → you're welcome"],
+  ["Apostrophes", "Puts back the apostrophes you skipped in contractions and possessives.", "ill text you → I'll text you"],
+  ["Joined words", "Splits words that ran together when you missed the space bar.", "thecat → the cat"],
+  ["Punctuation", "Tidies stray spaces around commas and full stops, and adds the space after a sentence.", "milk ,and → milk, and"],
+  ["Capitals", "Capitalises sentences, the word I, names, places and brands.", "github → GitHub"],
+];
+
+const EXTRAS = [
+  {
+    title: "Built-in grammar check",
+    body: "When you pause, a grammar checker on your computer reads the sentence and points out slips like 'Me and him went' or 'more easier'.",
+    href: "/docs/ai-intelligence",
+    link: "How the grammar check works",
+  },
+  {
+    title: "Underlines when unsure",
+    body: "If Typen isn't certain, it leaves your text alone and underlines the word. Right-click it to see the suggestion.",
+    href: "/docs/core-engine#suggestions-and-underlines",
+    link: "About underlines",
+  },
+  {
+    title: "Predictions",
+    body: "Typen suggests the rest of a word or the next one. Press Tab to take it. The more you write, the better it knows your phrasing.",
+    href: "/docs/core-engine#suggestions-and-underlines",
+    link: "About predictions",
+  },
+  {
+    title: "Read aloud",
+    body: "Select text in any app and press Ctrl+Alt+S to hear it read back, with a natural voice that runs offline.",
+    href: "/docs/productivity#read-aloud",
+    link: "About read aloud",
+  },
+];
+
+const WRAPPED_CARDS = [
+  { src: "/wrapped/intro.webp", alt: "Sample Wrapped card: Ada's year in words, 2026" },
+  { src: "/wrapped/persona.webp", alt: "Sample Wrapped card: Ada, you are a Night Owl" },
+  { src: "/wrapped/recap.webp", alt: "Sample Wrapped recap card with words, speed and accuracy" },
+];
+
+const FAQ: Array<{ q: string; a: React.ReactNode }> = [
+  {
+    q: "Can Typen see what I type?",
+    a: (
+      <>
+        Typen reads your keystrokes on your own computer to fix them and never stores your sentences. Password
+        fields are ignored. It keeps only your settings, your dictionary and counts of the words you use. Nothing
+        you type is sent anywhere unless you turn on the optional cloud models with your own key.{" "}
+        <Link href="/docs/security-privacy" className="link">
+          Read the privacy details
+        </Link>
+        .
+      </>
+    ),
+  },
+  {
+    q: "Does it work offline?",
+    a: "Yes. Corrections, grammar checks, predictions and read aloud all run on your computer. Typen goes online to check for updates and to fetch optional downloads you choose.",
+  },
+  {
+    q: "Is it really free?",
+    a: (
+      <>
+        Yes. Typen is open source under the {LICENSE_NAME} licence, with every feature included and no account or
+        trial.{" "}
+        <Link href="/donate" className="link">
+          Donations
+        </Link>{" "}
+        keep it going.
+      </>
+    ),
+  },
+  ...(CODE_SIGNED
+    ? []
+    : [
+        {
+          q: "Why does Windows warn me when I install it?",
+          a: (
+            <>
+              The installer isn&apos;t code-signed yet, so SmartScreen shows a warning. Choose More info, then Run
+              anyway. Every build is made in public on GitHub, and you can{" "}
+              <Link href="/download#verify" className="link">
+                verify the file
+              </Link>{" "}
+              first.
+            </>
+          ),
+        },
+      ]),
 ];
 
 export default function HomePage() {
@@ -119,17 +182,13 @@ export default function HomePage() {
               every app on your desktop.
             </h1>
             <p className="prose-site mt-6 max-w-2xl text-base sm:mt-7 sm:text-xl">
-              Typen is one small background service that fixes typos, homophones, joined words and punctuation as
-              you type — with inline predictive <kbd className="kbd">Tab</kbd> completion — in any application,
-              entirely offline, in under a millisecond per keystroke.
+              Typen fixes typos, grammar slips and punctuation as you type, in any app. It runs entirely on your
+              computer and keeps up with every keystroke.
             </p>
 
             {/* Calls to action: download, demo, source. */}
             <div className="mt-8 flex flex-wrap items-center gap-2.5 sm:mt-9 sm:gap-3">
-              <Link href="/download" className="btn-primary h-12 w-full gap-2.5 px-6 text-[15px] sm:w-auto">
-                <DownloadIcon size={17} />
-                {available.length === 1 ? `Download for ${available[0]}` : "Download Typen"}
-              </Link>
+              <DownloadButton className="w-full sm:w-auto" />
               <a
                 href="#demo"
                 className="btn-secondary h-12 gap-2.5 border-line px-5 text-[15px] hover:border-ink-faint"
@@ -151,8 +210,8 @@ export default function HomePage() {
 
             <ul className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-ink-faint sm:text-[13px]">
               {[
-                "100% open source",
-                `${LICENSE_NAME} licensed`,
+                "Free and open source",
+                "Works offline",
                 ...(stable.length > 0 ? [joinNames(stable)] : []),
                 ...(upcoming.length > 0 && available.length > 0 ? [`${joinNames(upcoming)} to follow`] : []),
                 ...(available.length === 0
@@ -184,24 +243,15 @@ export default function HomePage() {
           {/* Right column on desktop: Live Proofreader Specimen Panel */}
           <div className="lg:col-span-5">
             <div className="card overflow-hidden bg-paper-1/60">
-              <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
-                <span className="eyebrow">Live engine transformations</span>
+              <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
+                <span className="eyebrow">Fixed as you type</span>
                 <span className="font-mono text-[11px] text-ink-faint">
                   &lt; 0.4 ms · {LEXICON_WORD_COUNT.toLocaleString()} words
                 </span>
               </div>
-              <ul className="divide-y divide-line">
-                {HERO_FIXES.map(([from, to, tag]) => (
-                  <li key={from} className="flex items-center justify-between gap-4 px-5 py-3.5">
-                    <Correction from={from} to={to} className="font-display text-lg sm:text-xl" />
-                    <span className="rounded border border-line bg-paper px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-ink-faint">
-                      {tag}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <HeroFixes fixes={HERO_FIXES} />
               <div className="flex items-center justify-between border-t border-line bg-paper px-5 py-3 text-xs text-ink-muted">
-                <span>Inline prediction on Tab</span>
+                <span>Finish words with Tab</span>
                 <span className="font-mono">
                   Thank <span className="text-ink-faint">you</span>{" "}
                   <kbd className="kbd ml-1">Tab</kbd>
@@ -226,111 +276,181 @@ export default function HomePage() {
       <Section index="02" title="Why it is different" aside="Built for speed, privacy and zero friction">
         <div className="grid gap-6 md:grid-cols-3">
           {PILLARS.map((p) => (
-            <div key={p.title} className="card flex flex-col justify-between p-6 sm:p-7">
-              <div>
-                <p className="eyebrow">{p.eyebrow}</p>
-                <h3 className="mt-3 font-display text-xl text-ink">{p.title}</h3>
-                <p className="mt-3 text-sm leading-relaxed text-ink-muted">{p.body}</p>
-              </div>
+            <div key={p.title} className="card p-6 sm:p-7">
+              <p className="eyebrow">{p.eyebrow}</p>
+              <h3 className="mt-3 font-display text-xl text-ink">{p.title}</h3>
+              <p className="mt-3 text-sm leading-relaxed text-ink-muted">{p.body}</p>
             </div>
           ))}
         </div>
       </Section>
 
       {/* What gets fixed */}
-      <Section index="03" title="What it fixes" aside="Layer 1 + Adaptive V2 · always on, always offline">
+      <Section
+        index="03"
+        title="What it fixes"
+        aside={
+          <Link href="/docs/core-engine" className="link">
+            How the engine works
+          </Link>
+        }
+      >
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {LAYERS.map(([name, body, example]) => (
             <div key={name} className="card flex flex-col justify-between p-6">
               <div>
-                <span className="font-display text-lg text-ink">{name}</span>
+                <h3 className="font-display text-lg text-ink">{name}</h3>
                 <p className="mt-2.5 text-sm leading-relaxed text-ink-muted">{body}</p>
               </div>
               <p className="mt-5 border-t border-line pt-3 font-mono text-xs text-ink-faint">{example}</p>
             </div>
           ))}
         </div>
+      </Section>
+
+      {/* Beyond autocorrect */}
+      <Section index="04" title="More than autocorrect" aside="All included, all on your computer">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {EXTRAS.map((e) => (
+            <div key={e.title} className="card flex flex-col justify-between bg-paper-1 p-6">
+              <div>
+                <h3 className="font-display text-lg text-ink">{e.title}</h3>
+                <p className="mt-2.5 text-sm leading-relaxed text-ink-muted">{e.body}</p>
+              </div>
+              <Link href={e.href} className="link mt-5 self-start text-sm">
+                {e.link}
+              </Link>
+            </div>
+          ))}
+        </div>
         <p className="mt-5 text-sm text-ink-faint">
-          Domain vocabulary packs, per-application profiles and text snippets are included too. Typen is free and
-          open source;{" "}
-          <Link href="/donate" className="link">
-            donations
-          </Link>{" "}
-          keep it going.
+          Also included: vocabularies for your field, different settings per app, and shortcuts that expand into
+          longer text.{" "}
+          <Link href="/docs/productivity" className="link">
+            See all features
+          </Link>
         </p>
       </Section>
 
       {/* How it runs */}
-      <Section index="04" title="How it runs" aside="Two-process architecture + adaptive local intelligence">
+      <Section
+        index="05"
+        title="How it runs"
+        aside={
+          <Link href="/docs/getting-started#architecture-overview" className="link">
+            Technical overview
+          </Link>
+        }
+      >
         <div className="grid gap-6 md:grid-cols-3">
           <div className="card p-6 sm:p-7">
-            <p className="eyebrow">Background service (typen.exe)</p>
+            <p className="eyebrow">In the background</p>
             <p className="mt-3 text-sm leading-relaxed text-ink-muted">
-              Lives in the tray, owns the keyboard hook and the memory-mapped lexicon, and uses ~30–60 MB of RAM.
-              Pause or quit it any time. Password fields and excluded applications are never touched.
+              Typen sits quietly in your tray and uses about 30–60 MB of memory. Pause or quit it any time. Password
+              fields and apps you exclude are never touched.
             </p>
           </div>
           <div className="card p-6 sm:p-7">
-            <p className="eyebrow">Settings window (--settings)</p>
+            <p className="eyebrow">Settings when you need them</p>
             <p className="mt-3 text-sm leading-relaxed text-ink-muted">
-              Opens on demand and talks to the service over an authenticated local pipe. Your dictionary,
-              English variant, sensitivity, per-app profiles and snippets live there. Close it and 0 MB of GUI
-              memory stays resident.
+              Choose your English variant, how eager corrections are, and what goes in your dictionary. Closing
+              Settings frees its memory while Typen keeps working.
             </p>
           </div>
           <div className="card p-6 sm:p-7">
-            <p className="eyebrow">Adaptive personal model</p>
+            <p className="eyebrow">Learns as you write</p>
             <p className="mt-3 text-sm leading-relaxed text-ink-muted">
-              Eagerly learns your phrasing, custom terms and bigrams locally in SQLite so inline{" "}
-              <kbd className="kbd">Tab</kbd> predictions and contextual corrections get sharper the more you write.
+              Typen picks up the words and phrases you use most, so its suggestions and corrections fit the way you
+              write.
             </p>
           </div>
         </div>
       </Section>
 
-      {/* Typen Wrapped, stated plainly */}
-      <Section index="05" title="Typen Wrapped, plainly" aside="A yearly recap that stays on your computer">
-        <div className="card p-6 sm:p-8">
-          <p className="text-sm leading-relaxed text-ink-muted">
-            Typen keeps encrypted counts of the dictionary words you use and when you type, never your sentences,
-            names or anything outside the dictionary, and builds a year-end recap from them: your most-typed words,
-            speed, accuracy and a playful vocabulary age. It is on by default, stays on your computer and is never
-            uploaded. While a year is being collected it is sealed, even from you. It opens automatically at 00:00 UTC
-            on the Monday of New Year&apos;s Eve week and stays visible until the end of January. Past years can be
-            revisited and exported as share cards. There is no delete button, by design: the only thing that erases
-            Wrapped is uninstalling Typen, and the uninstaller asks first and offers to keep your data. You can pause
-            counting any time in Settings.
-          </p>
-        </div>
-      </Section>
-
-      {/* Platform status */}
-      <Section index="06" title="Platform status">
-        <div className="card grid gap-8 p-6 sm:p-8 lg:grid-cols-12 lg:items-center">
-          <p className="text-sm leading-relaxed text-ink-muted lg:col-span-8">
-            {available.length === 0 &&
-              `Builds for ${joinNames(platforms)} are produced by the release pipeline and attached to a GitHub release; the download page lists exactly what has been published.`}
-            {stable.length > 0 &&
-              `The ${joinNames(stable)} ${plural(stable.length, "build is", "builds are")} stable: verified end to end on real machines, and the ${plural(stable.length, "one", "ones")} we recommend.`}
-            {beta.length > 0 &&
-              ` The ${joinNames(beta)} ${plural(beta.length, "build is", "builds are")} in public beta — feature-complete for offline correction and customisation, but not yet tested on a real machine.`}
-            {alpha.length > 0 &&
-              ` The ${joinNames(alpha)} ${plural(alpha.length, "build is", "builds are")} in alpha — built and packaged, but not yet tested on a real machine, so expect rough edges.`}
-            {!CODE_SIGNED &&
-              " Installers are not code-signed yet, so your OS will warn on first run — verify the SHA-256 instead."}
-          </p>
-          <div className="flex flex-wrap gap-3 lg:col-span-4 lg:justify-end">
-            <Link href="/download#scope" className="btn-secondary text-xs">
-              What is included →
+      {/* Typen Wrapped */}
+      <Section index="06" title="Typen Wrapped" aside="A yearly recap that stays on your computer">
+        <div className="card grid grid-cols-1 gap-10 overflow-hidden p-6 sm:p-8 lg:grid-cols-12 lg:items-center">
+          <div className="lg:col-span-5">
+            <h3 className="display text-2xl sm:text-3xl">Your year in words</h3>
+            <p className="mt-4 text-sm leading-relaxed text-ink-muted">
+              At the end of each year, Typen turns your typing into a set of cards: how much you wrote, your speed,
+              your favourite words and a playful vocabulary age.
+            </p>
+            <ul className="mt-6 space-y-2.5">
+              <Check>Built from counts of dictionary words, never your sentences or names.</Check>
+              <Check>Encrypted on your computer and never uploaded.</Check>
+              <Check>Sealed, even from you, until the Monday of New Year&apos;s Eve week.</Check>
+              <Check>On by default. You can pause counting any time in Settings.</Check>
+              <Check>No delete button by design. Uninstalling Typen can erase it, and asks first.</Check>
+            </ul>
+            <Link href="/docs/security-privacy#typen-wrapped" className="link mt-6 inline-block text-sm">
+              More about Wrapped
             </Link>
-            <a
-              href={RELEASE_PAGE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-secondary text-xs"
-            >
-              Release notes on GitHub ↗
-            </a>
+          </div>
+          <figure className="lg:col-span-7">
+            <div className="flex items-center justify-center gap-3 sm:gap-5">
+              {WRAPPED_CARDS.map((c, i) => (
+                <Image
+                  key={c.src}
+                  src={c.src}
+                  alt={c.alt}
+                  width={540}
+                  height={960}
+                  sizes="(min-width: 1024px) 220px, 30vw"
+                  className={`h-auto w-0 min-w-0 max-w-[220px] flex-1 rounded-lg border border-line shadow-lg ${
+                    i === 1 ? "-translate-y-3" : "translate-y-3"
+                  }`}
+                />
+              ))}
+            </div>
+            <figcaption className="mt-8 text-center text-xs text-ink-faint">Sample cards with made-up numbers</figcaption>
+          </figure>
+        </div>
+      </Section>
+
+      {/* FAQ */}
+      <Section id="faq" index="07" title="Questions">
+        <div className="card divide-y divide-line">
+          {FAQ.map((f) => (
+            <details key={f.q} className="group px-6 py-5 sm:px-8">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-display text-lg text-ink [&::-webkit-details-marker]:hidden">
+                {f.q}
+                <span aria-hidden="true" className="text-ink-faint transition-transform group-open:rotate-45">
+                  +
+                </span>
+              </summary>
+              <p className="mt-3 max-w-3xl text-sm leading-relaxed text-ink-muted">{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </Section>
+
+      {/* Platform status and closing call to action */}
+      <Section index="08" title="Get Typen">
+        <div className="card grid gap-8 bg-paper-1 p-6 sm:p-10 lg:grid-cols-12 lg:items-center">
+          <div className="lg:col-span-8">
+            <h3 className="display text-2xl sm:text-4xl">Stop fixing your own typos.</h3>
+            <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ink-muted">
+              {available.length === 0 &&
+                `Builds for ${joinNames(platforms)} are produced by the release pipeline and attached to a GitHub release; the download page lists exactly what has been published.`}
+              {stable.length > 0 &&
+                `The ${joinNames(stable)} ${plural(stable.length, "build is", "builds are")} stable and tested on real machines.`}
+              {beta.length > 0 &&
+                ` ${joinNames(beta)} is in public beta: feature-complete, but not yet tested on a real machine.`}
+              {alpha.length > 0 &&
+                ` ${joinNames(alpha)} is in alpha and not yet tested on a real machine, so expect rough edges.`}
+            </p>
+            <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+              <Link href="/download#scope" className="link">
+                What is included
+              </Link>
+              <a href={RELEASE_PAGE_URL} target="_blank" rel="noopener noreferrer" className="link">
+                Release notes
+              </a>
+            </div>
+          </div>
+          <div className="flex lg:col-span-4 lg:justify-end">
+            <DownloadButton className="w-full sm:w-auto" />
           </div>
         </div>
       </Section>

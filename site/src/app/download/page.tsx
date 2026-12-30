@@ -1,7 +1,8 @@
 import React from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Check, Dash, PageHeader, Section, StatusBadge } from "@/components/Page";
+import { Check, Dash, Disclosure, PageHeader, Section, StatusBadge } from "@/components/Page";
+import { PlatformList } from "@/components/PlatformList";
 import {
   APP_VERSION,
   AVAILABLE_PLATFORMS,
@@ -52,15 +53,18 @@ function ArtifactCard({ artifact, primary }: { artifact: DownloadArtifact; prima
         <a href={artifact.url} className={`${primary ? "btn-primary" : "btn-secondary"} mt-4 w-full`}>
           Download · {artifact.sizeFormatted}
         </a>
-        <p className="mt-3 font-mono text-xs text-ink-muted">{artifact.filename}</p>
-        <p className="hash mt-1">sha256 {artifact.sha256}</p>
-        {artifact.signatureUrl && (
-          <p className="mt-1 text-xs">
-            <a href={artifact.signatureUrl} className="link">
-              minisign signature
-            </a>
-          </p>
-        )}
+        <details className="mt-3">
+          <summary className="cursor-pointer text-xs text-ink-faint hover:text-ink">File details and checksum</summary>
+          <p className="mt-2 break-all font-mono text-xs text-ink-muted">{artifact.filename}</p>
+          <p className="hash mt-1">sha256 {artifact.sha256}</p>
+          {artifact.signatureUrl && (
+            <p className="mt-1 text-xs">
+              <a href={artifact.signatureUrl} className="link">
+                minisign signature
+              </a>
+            </p>
+          )}
+        </details>
       </div>
     </div>
   );
@@ -94,7 +98,7 @@ function PlatformBlock({ platform }: { platform: PlatformRelease }) {
       </div>
 
       <div className="mt-6 grid gap-8 lg:grid-cols-12">
-        <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
+        <div className="grid content-start gap-4 sm:grid-cols-2 lg:col-span-7">
           {platform.artifacts.map((a, i) => (
             <ArtifactCard key={a.filename} artifact={a} primary={i === 0} />
           ))}
@@ -182,9 +186,7 @@ export default function DownloadPage() {
       </PageHeader>
 
       <div className="container-site space-y-6">
-        {AVAILABLE_PLATFORMS.map((p) => (
-          <PlatformBlock key={p.id} platform={p} />
-        ))}
+        <PlatformList blocks={AVAILABLE_PLATFORMS.map((p) => ({ id: p.id, node: <PlatformBlock platform={p} /> }))} />
 
         {UPCOMING_PLATFORMS.length > 0 && (
           <section className="grid gap-4 sm:grid-cols-3">
@@ -231,36 +233,37 @@ export default function DownloadPage() {
 
       <Section id="packs" index="02" title="Domain vocabulary packs" aside="Bundled with the app">
         <p className="max-w-3xl text-sm leading-relaxed text-ink-muted">
-          Specialist vocabularies and brand registries that protect field-specific terms and fuzzy-match common
-          domain typos via SymSpell. Enable them per variant or per application in Settings, or contribute new
-          terms in{" "}
+          Specialist vocabularies that protect the terms of your field and fix common typos in them. Turn them on
+          in Settings, or contribute new terms in{" "}
           <a href={GITHUB_LANGUAGE_DATA_URL} target="_blank" rel="noopener noreferrer" className="link">
             TypenApp/language-data
           </a>
           .
         </p>
         {DOMAIN_PACK_RELEASES.length > 0 ? (
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {DOMAIN_PACK_RELEASES.map((pack) => (
-              <div key={pack.id} className="card flex flex-col justify-between p-5 text-sm">
-                <div>
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="font-display text-lg text-ink">{pack.name}</span>
-                    <span className="font-mono text-xs text-ink-faint">v{pack.version}</span>
+          <Disclosure summary={`Show all ${DOMAIN_PACK_RELEASES.length} packs`}>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {DOMAIN_PACK_RELEASES.map((pack) => (
+                <div key={pack.id} className="card flex flex-col justify-between p-5 text-sm">
+                  <div>
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="font-display text-lg text-ink">{pack.name}</span>
+                      <span className="font-mono text-xs text-ink-faint">v{pack.version}</span>
+                    </div>
+                    <p className="mt-1.5 text-xs text-ink-muted">
+                      {pack.wordCount} terms · {pack.directTypoCount} direct typo rules
+                    </p>
                   </div>
-                  <p className="mt-1.5 text-xs text-ink-muted">
-                    {pack.wordCount} terms · {pack.directTypoCount} direct typo rules
-                  </p>
+                  <div className="mt-4 flex items-center justify-between border-t border-line pt-3">
+                    <a href={pack.downloadUrl} className="link font-mono text-xs">
+                      {pack.filename}
+                    </a>
+                    <span className="font-mono text-[11px] text-ink-faint">{pack.sizeFormatted}</span>
+                  </div>
                 </div>
-                <div className="mt-4 flex items-center justify-between border-t border-line pt-3">
-                  <a href={pack.downloadUrl} className="link font-mono text-xs">
-                    {pack.filename}
-                  </a>
-                  <span className="font-mono text-[11px] text-ink-faint">{pack.sizeFormatted}</span>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          </Disclosure>
         ) : (
           <p className="mt-6 text-sm text-ink-faint">
             Pack files are attached to the GitHub release alongside the installers once this version is built.
@@ -269,66 +272,72 @@ export default function DownloadPage() {
       </Section>
 
       <Section id="verify" index="03" title="Verify a download">
-        <div className="grid gap-8 lg:grid-cols-12">
-          <div className="lg:col-span-6">
-            <p className="text-sm leading-relaxed text-ink-muted">
-              Compare the file hash against the value shown next to each download. Every published hash is also
-              in{" "}
-              <a href={SHA256SUMS_URL} className="link">
-                SHA256SUMS.txt
-              </a>{" "}
-              on the release.
-            </p>
-            <pre className="card mt-5 overflow-x-auto p-4 font-mono text-xs leading-relaxed text-ink-muted">
-              {verifyLines.length > 0
-                ? verifyLines.join("\n\n")
-                : "# Windows\nGet-FileHash .\\<file> -Algorithm SHA256\n\n# macOS\nshasum -a 256 <file>\n\n# Linux\nsha256sum <file>"}
-            </pre>
-            <p className="mt-6 text-sm text-ink-faint">
-              Having trouble? Start with the{" "}
-              <Link href="/docs/getting-started" className="link">
-                getting-started guide
-              </Link>
-              , or browse all repositories under{" "}
-              <a href={GITHUB_ORG_URL} target="_blank" rel="noopener noreferrer" className="link">
-                github.com/TypenApp
-              </a>{" "}
-              ({ORG_REPOSITORIES.map((r) => r.name).join(", ")}).
-            </p>
-          </div>
+        <p className="max-w-3xl text-sm leading-relaxed text-ink-muted">
+          Every file is built in public and published with a checksum, so you can confirm it is exactly what the
+          release pipeline produced.
+        </p>
+        <Disclosure summary="Show verification details">
+          <div className="grid gap-8 lg:grid-cols-12">
+            <div className="lg:col-span-6">
+              <p className="text-sm leading-relaxed text-ink-muted">
+                Compare the file hash against the value under File details and checksum on each download. Every published hash is also
+                in{" "}
+                <a href={SHA256SUMS_URL} className="link">
+                  SHA256SUMS.txt
+                </a>{" "}
+                on the release.
+              </p>
+              <pre className="card mt-5 overflow-x-auto p-4 font-mono text-xs leading-relaxed text-ink-muted">
+                {verifyLines.length > 0
+                  ? verifyLines.join("\n\n")
+                  : "# Windows\nGet-FileHash .\\<file> -Algorithm SHA256\n\n# macOS\nshasum -a 256 <file>\n\n# Linux\nsha256sum <file>"}
+              </pre>
+              <p className="mt-6 text-sm text-ink-faint">
+                Having trouble? Start with the{" "}
+                <Link href="/docs/getting-started" className="link">
+                  getting-started guide
+                </Link>
+                , or browse all repositories under{" "}
+                <a href={GITHUB_ORG_URL} target="_blank" rel="noopener noreferrer" className="link">
+                  github.com/TypenApp
+                </a>{" "}
+                ({ORG_REPOSITORIES.map((r) => r.name).join(", ")}).
+              </p>
+            </div>
 
-          <div className="space-y-4 lg:col-span-6">
-            <details className="card p-5 text-sm" open>
-              <summary className="cursor-pointer font-medium text-ink">
-                Bundled language resources ({BASE_LANGUAGE_BUNDLE.id} v{BASE_LANGUAGE_BUNDLE.version} · lexicon v
-                {BASE_LANGUAGE_BUNDLE.schemaVersion})
-              </summary>
-              <div className="mt-4 divide-y divide-line border-t border-line">
-                {BASE_LANGUAGE_BUNDLE.artifacts.map((a) => (
-                  <div key={a.name} className="grid gap-1 py-2.5 sm:grid-cols-[160px_1fr]">
-                    <span className="font-mono text-xs text-ink">{a.name}</span>
-                    <div>
-                      <p className="text-xs text-ink-muted">{a.description}</p>
-                      <p className="hash mt-0.5">{a.sha256}</p>
+            <div className="space-y-4 lg:col-span-6">
+              <details className="card p-5 text-sm">
+                <summary className="cursor-pointer font-medium text-ink">
+                  Bundled language resources ({BASE_LANGUAGE_BUNDLE.id} v{BASE_LANGUAGE_BUNDLE.version} · lexicon v
+                  {BASE_LANGUAGE_BUNDLE.schemaVersion})
+                </summary>
+                <div className="mt-4 divide-y divide-line border-t border-line">
+                  {BASE_LANGUAGE_BUNDLE.artifacts.map((a) => (
+                    <div key={a.name} className="grid gap-1 py-2.5 sm:grid-cols-[160px_1fr]">
+                      <span className="font-mono text-xs text-ink">{a.name}</span>
+                      <div>
+                        <p className="text-xs text-ink-muted">{a.description}</p>
+                        <p className="hash mt-0.5">{a.sha256}</p>
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
-            </details>
+                  ))}
+                </div>
+              </details>
 
-            <details className="card p-5 text-sm">
-              <summary className="cursor-pointer font-medium text-ink">Update signing key (Ed25519)</summary>
-              <div className="mt-3 border-t border-line pt-3">
-                <p className="hash text-ink-muted">{ED25519_PUBLIC_KEY_HEX}</p>
-                {ED25519_KEY_IS_DEV_KEY && (
-                  <p className="mt-2 text-ink-faint">
-                    Development key embedded in this build; it will be rotated.
-                  </p>
-                )}
-              </div>
-            </details>
+              <details className="card p-5 text-sm">
+                <summary className="cursor-pointer font-medium text-ink">Update signing key (Ed25519)</summary>
+                <div className="mt-3 border-t border-line pt-3">
+                  <p className="hash text-ink-muted">{ED25519_PUBLIC_KEY_HEX}</p>
+                  {ED25519_KEY_IS_DEV_KEY && (
+                    <p className="mt-2 text-ink-faint">
+                      Development key embedded in this build; it will be rotated.
+                    </p>
+                  )}
+                </div>
+              </details>
+            </div>
           </div>
-        </div>
+        </Disclosure>
       </Section>
     </div>
   );

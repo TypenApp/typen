@@ -233,7 +233,7 @@ ApplicationWindow {
             Rectangle {
                 id: revealBackdrop
                 anchors.fill: parent
-                color: Theme.ink1
+                color: Theme.paper
                 visible: win.showReveal
                 z: 60
                 MouseArea { anchors.fill: parent; onClicked: {} }
@@ -244,8 +244,11 @@ ApplicationWindow {
                     spacing: 18
                     Eyebrow { label: "Typen Wrapped " + String(win.wrappedInfo.reveal_year || ""); color: Theme.proof }
                     Text {
-                        text: "Your year in words is ready."
-                        color: "#ffffff"
+                        text: String(win.wrappedInfo.name || "") !== ""
+                              ? String(win.wrappedInfo.name) + ", your year in words is ready."
+                              : "Your year in words is ready."
+                        textFormat: Text.PlainText
+                        color: Theme.ink
                         font.family: Theme.display
                         font.pixelSize: 54
                         font.weight: Font.Bold
@@ -255,7 +258,7 @@ ApplicationWindow {
                     }
                     Text {
                         text: "Built from counts only, kept on this computer, and yours to share. It stays here until the end of January."
-                        color: "#a6a6a6"
+                        color: Theme.inkMuted
                         font.family: Theme.sans
                         font.pixelSize: Theme.fsLead
                         wrapMode: Text.WordWrap

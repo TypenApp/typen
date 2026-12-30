@@ -66,9 +66,14 @@ const config: Config = {
           "0%, 49%": { opacity: "1" },
           "50%, 100%": { opacity: "0" },
         },
+        fix: {
+          "0%": { opacity: "0", transform: "translateY(0.3em)" },
+          "100%": { opacity: "1", transform: "translateY(0)" },
+        },
       },
       animation: {
         caret: "caret 1.1s steps(1) infinite",
+        fix: "fix 450ms cubic-bezier(0.2, 0.8, 0.2, 1) both",
       },
     },
   },
