@@ -155,6 +155,7 @@ def bridge_class() -> type:
         wrappedBusyChanged = Signal()
         wrappedJobProgress = Signal(str, int, int)  # kind, done, total
         wrappedJobFinished = Signal(str, bool, str)  # kind, ok, directory (save)
+        wrappedStageChanged = Signal()
 
         def __init__(self, ctrl: SettingsController, font_family: str, initial_screen: str = "") -> None:
             super().__init__()
@@ -171,6 +172,8 @@ def bridge_class() -> type:
             self._wrapped_job: str | None = None
             self._wrapped_result: tuple[bool, Any] = (False, None)
             self._share_title = "Typen Wrapped"
+            self._stage: Any = None
+            self._stage_state = "idle"
 
         # ------------------------------------------------------------ cache
         def _state(self, name: str) -> dict[str, Any]:
@@ -545,6 +548,77 @@ def bridge_class() -> type:
                 "share", lambda progress: self._ctrl.wrapped_share_files(int(year), shape, progress=progress)
             )
 
+        @Property(bool, constant=True)  # type: ignore[misc,arg-type]
+        def wrappedVideoAvailable(self) -> bool:
+            from typen.wrapped.video import video_available
+
+            return video_available()
+
+        @Slot(int, str, str, result=bool)  # type: ignore[misc,arg-type]
+        def saveWrappedVideo(self, year: int, card_id: str, shape: str) -> bool:
+            """Save one card, or the whole deck when `card_id` is empty, as an MP4."""
+            return self._start_wrapped_job(
+                "saveVideo",
+                lambda progress: self._ctrl.export_wrapped_cards(
+                    int(year), shapes=(shape,), progress=progress, card_id=card_id or None, video=True
+                ),
+            )
+
+        @Slot(int, str, str, result=bool)  # type: ignore[misc,arg-type]
+        def shareWrappedVideo(self, year: int, card_id: str, shape: str) -> bool:
+            """Open the system share sheet with one card, or the whole deck, as an MP4."""
+            self._share_title = f"Typen Wrapped {int(year)}"
+            return self._start_wrapped_job(
+                "shareVideo",
+                lambda progress: self._ctrl.wrapped_share_files(
+                    int(year), shape, card_id=card_id or None, progress=progress, video=True
+                ),
+            )
+
+        # ------------------------------------------------- Wrapped animation
+        @Property(bool, constant=True)  # type: ignore[misc,arg-type]
+        def wrappedMotion(self) -> bool:
+            from typen.ui.wrapped_stage import reduced_motion
+
+            return not reduced_motion()
+
+        @Property(str, notify=wrappedStageChanged)  # type: ignore[misc,arg-type]
+        def wrappedStage(self) -> str:
+            """idle, loading, ready or failed."""
+            return self._stage_state
+
+        @Slot(str)  # type: ignore[misc,arg-type]
+        def setWrappedStage(self, state: str) -> None:
+            if state != self._stage_state:
+                self._stage_state = state
+                self.wrappedStageChanged.emit()
+
+        @Slot(result=bool)  # type: ignore[misc,arg-type]
+        def attachWrappedStage(self) -> bool:
+            if self._stage is None:
+                from typen.ui.wrapped_stage import stage_class
+
+                self._stage = stage_class()(self._ctrl, self)
+                self._stage.stateChanged.connect(self.setWrappedStage)
+            return True
+
+        @Slot(int, str, str, str, str, int)  # type: ignore[misc,arg-type]
+        def playWrappedCard(self, year: int, card_id: str, shape: str, name: str, upcoming: str, direction: int) -> None:
+            if self._stage is None:
+                return
+            if not card_id:
+                self._stage.clear()
+                self._stage_state = "idle"
+                self.wrappedStageChanged.emit()
+                return
+            nxt = (int(year), upcoming, shape, name) if upcoming else None
+            self._stage.show_card((int(year), card_id, shape, name), nxt, int(direction))
+
+        @Slot(float, result=int)  # type: ignore[misc,arg-type]
+        def seekWrappedCard(self, ms: float) -> int:
+            """Move the animation to `ms`; returns the number of the frame to show."""
+            return int(self._stage.seek(float(ms))) if self._stage is not None else 0
+
         def _window_handle(self) -> int:
             try:
                 return int(self._window.winId()) if self._window is not None else 0
@@ -558,7 +632,7 @@ def bridge_class() -> type:
 
             mime = QMimeData()
             mime.setUrls([QUrl.fromLocalFile(str(p)) for p in paths])
-            if len(paths) == 1:
+            if len(paths) == 1 and paths[0].suffix.lower() == ".png":
                 mime.setImageData(QImage(str(paths[0])))
             QGuiApplication.clipboard().setMimeData(mime)
 
@@ -569,13 +643,16 @@ def bridge_class() -> type:
             self.wrappedBusyChanged.emit()
             detail = ""
             if not ok:
-                verb = {"save": "save the cards", "copy": "copy the card", "share": "share"}.get(kind, kind)
+                verb = {"save": "save the cards", "copy": "copy the card", "share": "share",
+                        "saveVideo": "save the video", "shareVideo": "share the video"}.get(kind, kind)
                 self.toast.emit(f"Could not {verb}: {result}", True)
-            elif kind == "save":
+            elif kind in ("save", "saveVideo"):
                 count = int(result.get("count", 0))
                 if count:
                     detail = str(result.get("directory", ""))
                     what = "the card" if count == 1 else f"{count} images"
+                    if kind == "saveVideo":
+                        what = "the video"
                     self.toast.emit(f"Saved {what} to {detail}", False)
                     self.openFolder(detail)
                 else:
@@ -591,7 +668,7 @@ def bridge_class() -> type:
                     self.toast.emit("Card copied. Paste it anywhere.", False)
                 else:
                     self.toast.emit("Could not copy the card: it did not render.", True)
-            elif kind == "share":
+            elif kind in ("share", "shareVideo"):
                 paths = [Path(p) for p in result or []]
                 ok = bool(paths)
                 shown = False
@@ -602,6 +679,8 @@ def bridge_class() -> type:
                 if ok and not shown:
                     self._copy_files(paths)
                     what = "The card was" if len(paths) == 1 else f"{len(paths)} images were"
+                    if kind == "shareVideo":
+                        what = "The video was"
                     self.toast.emit(f"Sharing isn't available here, so {what} copied. Paste anywhere.", False)
             self.wrappedJobFinished.emit(kind, bool(ok), detail)
 
@@ -789,6 +868,9 @@ def launch_pyside6_qml_ui(controller: SettingsController, initial_screen: str | 
     bridge = SettingsBridge(controller, font_family, initial_screen or "")
     engine.rootContext().setContextProperty("bridge", bridge)
     engine.addImageProvider("wrapped", wrapped_image_provider(controller))
+    from typen.ui.wrapped_stage import stage_image_provider
+
+    engine.addImageProvider("wrappedstage", stage_image_provider(bridge))
     engine.rootContext().setContextProperty("initialScreen", initial_screen or "")
     engine.load(QUrl.fromLocalFile(str(QML_FILE_PATH)))
     if not engine.rootObjects():

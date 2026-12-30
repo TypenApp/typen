@@ -12,8 +12,12 @@ Button {
     opacity: enabled ? 1 : 0.5
     background: Rectangle {
         radius: Theme.radiusSm
-        color: btn.active ? Theme.ink : (btn.hovered ? Theme.paper2 : "transparent")
-        border.color: btn.active ? Theme.ink : Theme.lineStrong
+        color: btn.active ? (Theme.dark ? Theme.ink : Theme.ink2)
+             : btn.hovered ? Theme.paper2
+             : (Theme.dark ? "transparent" : Theme.surface)
+        border.color: btn.active ? (Theme.dark ? Theme.ink : Theme.ink2)
+             : Theme.dark ? Theme.lineStrong
+             : (btn.hovered ? Theme.lineStrong : Theme.line)
         border.width: 1
         Behavior on color { ColorAnimation { duration: 120 } }
     }

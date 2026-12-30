@@ -3,6 +3,7 @@ import { Syne, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { Motion } from "@/components/Motion";
 import { FULL_VERSION } from "@/data/releases";
 
 // Syne is a variable font: one file covers 400–800, used for both display and UI text.
@@ -59,7 +60,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: light)", color: "#f7f3ec" },
     { media: "(prefers-color-scheme: dark)", color: "#000000" },
   ],
 };
@@ -72,6 +73,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Navbar />
         <main className="flex-1">{children}</main>
         <Footer />
+        <Motion />
       </body>
     </html>
   );

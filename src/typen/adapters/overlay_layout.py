@@ -16,6 +16,10 @@ Rect = tuple[int, int, int, int]
 PILL_MAX_INCHES: Final[float] = 2.25
 ELLIPSIS: Final[str] = "\u2026"
 SCREEN_MARGIN: Final[int] = 4
+# How far ahead of the caret the pill rests at 96 DPI, with no user offset.
+PILL_REST_PX: Final[int] = 8
+# Before 3.8.0 the pill rested half an inch ahead; saved pill offsets move by the difference.
+LEGACY_PILL_SHIFT_PX: Final[int] = 48 - PILL_REST_PX
 
 
 def pill_max_width_px(dpi: int) -> int:
@@ -136,10 +140,10 @@ def place_pill(
     pad = max(2, gap // 2)
     caret_box: Rect = (cx - pad, cy, max(cw, 1) + pad * 2, line_h)
     line_y = cy + (line_h - pill_h) // 2
-    half_inch = int(round(0.5 * max(72, dpi)))
+    rest = int(round(PILL_REST_PX * max(72, dpi) / 96.0))
 
     def right() -> tuple[int, int]:
-        return cx + half_inch + offset_x, line_y
+        return cx + rest + offset_x, line_y
 
     def left_of_field() -> tuple[int, int] | None:
         if field is None:
@@ -198,14 +202,15 @@ def resolve_reanchor(
     Decide what to do after re-reading the caret shortly after drawing at `first`.
 
     "keep" - the caret is where we drew; "move" - it settled somewhere else, redraw there;
-    "pill" - the readings still disagree, so an inline ghost cannot be trusted: use the pill.
+    "unsettled" - the readings still disagree; the latest one is returned so the caller can
+    keep looking or follow it.
     """
     if second is None or rects_agree(first, second):
         return "keep", first
     third = read_again()
     if rects_agree(second, third):
         return "move", second
-    return "pill", second
+    return "unsettled", third if third is not None else second
 
 
 # How far from the pointer an app's context menu can start and still count as "its" menu.

@@ -12,7 +12,9 @@ Button {
     opacity: enabled ? 1 : 0.5
     background: Rectangle {
         radius: Theme.radiusSm
-        color: btn.danger ? (btn.hovered ? Theme.proofStrong : Theme.proof) : (btn.hovered ? Theme.ink3 : Theme.ink)
+        color: btn.danger ? (btn.hovered ? Theme.proofStrong : Theme.proof)
+             : Theme.dark ? (btn.hovered ? Theme.ink3 : Theme.ink)
+             : (btn.hovered ? Theme.ink : Theme.ink2)
         Behavior on color { ColorAnimation { duration: 120 } }
     }
     contentItem: Text {

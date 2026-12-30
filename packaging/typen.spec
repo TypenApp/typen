@@ -44,6 +44,9 @@ hidden = [
     "typen.launcher",
     "typen.ui.settings_main",
     "typen.ui.qml_bridge",
+    "typen.ui.wrapped_stage",
+    "typen.wrapped.motion",
+    "typen.wrapped.video",
     "typen.ui.lgpl_compliance",
     "typen.feedback",
     "typen.branding",
@@ -151,6 +154,7 @@ if IS_WIN:
         "comtypes.stream",
         # Share sheet for Typen Wrapped cards (PyWinRT projections are imported lazily).
         "typen.adapters.windows.share_sheet",
+        "typen.adapters.windows.video_writer",
         "winrt.runtime",
         "winrt.system",
         "winrt.windows.foundation",

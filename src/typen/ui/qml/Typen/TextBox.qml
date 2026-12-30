@@ -14,8 +14,8 @@ Rectangle {
     Layout.fillWidth: true
     implicitHeight: Math.max(minimumHeight, area.implicitHeight + 16)
     radius: Theme.radiusSm
-    color: Theme.paper
-    border.color: area.activeFocus ? Theme.ink : Theme.line
+    color: area.activeFocus && !Theme.dark ? Theme.surface : Theme.field
+    border.color: area.activeFocus ? Theme.focus : Theme.line
     border.width: 1
     Behavior on border.color { ColorAnimation { duration: 120 } }
 

@@ -519,6 +519,33 @@ class InputSessionManager:
         self._features = base.with_overrides(overrides)
         self._tx_ledger.set_undo_window_ms(self._features.undo_window_ms)
 
+    def refresh_prediction(self) -> None:
+        """Recompute the suggestion for the current state (after a session was rebuilt)."""
+        self._update_prediction_state()
+
+    def offer_prediction(self, mode: str, display_text: str, full_word: str) -> bool:
+        """
+        Put back a suggestion the visitor was shown, if it still fits what is typed. Used by the
+        browser demo so Tab inserts exactly the suggestion on screen.
+        """
+        if not self._features.enable_predictive_tab or not display_text or not full_word:
+            return False
+        word = self._word_buffer.current_word
+        if mode == "SUFFIX":
+            if not word or full_word[len(word) :] != display_text:
+                return False
+            if full_word[: len(word)].lower() != word.lower():
+                return False
+        elif mode == "NEXT_WORD":
+            if word or not self._preceded_by_space or full_word != display_text:
+                return False
+        else:
+            return False
+        self._active_prediction = PredictionCandidate(
+            mode=mode, display_text=display_text, full_word=full_word, confidence=1.0
+        )
+        return True
+
     def drop_prediction(self) -> None:
         """Forget the visible suggestion (the key that would have accepted it already reached the app)."""
         self._active_prediction = None
@@ -882,6 +909,7 @@ class InputSessionManager:
         one_word: bool = False,
         screen_before: str | None = None,
         via_space: bool = False,
+        max_words: int | None = None,
     ) -> SessionEventOutcome:
         """
         Accept the currently displayed inline placeholder suggestion on Tab press.
@@ -936,6 +964,8 @@ class InputSessionManager:
         words = [w for w in pred.full_word.split(" ") if w]
         if one_word and pred.mode == "NEXT_WORD" and len(words) > 1:
             words = words[:1]
+        elif max_words and pred.mode == "NEXT_WORD":
+            words = words[:max_words]  # only what the ghost had room to show
         accepted_text = " ".join(words)
         # Diff against what is on screen: this also repairs the leading letter when the word's
         # casing differs from what was typed ('univers' at a sentence start -> 'University').

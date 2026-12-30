@@ -59,11 +59,12 @@ class CorrectionFeatures:
 
     # Predictive typing
     enable_predictive_tab: bool = True
-    predictive_display_style: str = "inline"  # inline | pill
-    # tab_space | tab | both | right (Ctrl+Right takes one word of a phrase)
-    predictive_accept_key: str = "tab_space"
-    predictive_font_scale: float = 1.0
-    predictive_offset_x: int = 0
+    predictive_display_style: str = "pill"  # pill | inline
+    # tab | tab_space | both | right (Ctrl+Right takes one word of a phrase)
+    predictive_accept_key: str = "tab"
+    predictive_font_scale: float = 0.95
+    predictive_offset_x: int = 0  # in-line ghost
+    predictive_pill_offset_x: int = 0  # word pill
     predictive_opacity: int = 100  # 40-100 percent
     local_ai_live_rescoring: bool = True
     # Spelling

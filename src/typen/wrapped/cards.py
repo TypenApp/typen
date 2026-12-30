@@ -1,6 +1,6 @@
 """
-Wrapped story cards: one spec list drives the shareable PNGs, and the in-app viewer shows those
-same PNGs, so what you see is exactly what you share.
+Wrapped story cards: one spec list drives the shareable PNGs, and the in-app viewer animates those
+same pieces (`typen.wrapped.motion`) until they settle on exactly that PNG.
 
 `card_specs(report)` is pure. `render_card` draws a spec with Pillow in Typen's own look: ink,
 paper and proof-red, Syne display type, the Aa_ mark and the squiggle. Two shapes are exported:
@@ -287,6 +287,18 @@ def card_specs(report: dict[str, Any], name: str = "") -> list[dict[str, Any]]:
 # ---------------------------------------------------------------------------- rendering
 
 Paint = Callable[[int], None]
+# (y, text) -> paints a number-like piece showing `text` instead of its final value.
+Recount = Callable[[int, str], None]
+
+
+@dataclass(slots=True)
+class _Piece:
+    """One part of a block that can move on its own when the card is animated."""
+
+    paint: Paint
+    motion: str = "rise"  # rise, pop, slide, drop, grow
+    value: str = ""  # the text `recount` can count up to
+    recount: Recount | None = None
 
 
 @dataclass(slots=True)
@@ -294,6 +306,8 @@ class _Block:
     height: int
     gap: int
     paint: Paint
+    pieces: list[_Piece]
+    stagger: int = 0  # ms between pieces when animated
 
 
 @dataclass(frozen=True, slots=True)
@@ -395,8 +409,16 @@ class _Composer:
     def px(self, fraction: float) -> int:
         return max(1, round(self.width * fraction * self.k))
 
-    def add(self, height: int, gap: int, paint: Paint) -> None:
-        self.blocks.append(_Block(int(height), int(gap), paint))
+    def add(self, height: int, gap: int, paint: Paint, motion: str = "rise", value: str = "",
+            recount: Recount | None = None) -> None:
+        self.blocks.append(_Block(int(height), int(gap), paint, [_Piece(paint, motion, value, recount)]))
+
+    def add_pieces(self, height: int, gap: int, pieces: list[_Piece], stagger: int) -> None:
+        def paint(y: int) -> None:
+            for piece in pieces:
+                piece.paint(y)
+
+        self.blocks.append(_Block(int(height), int(gap), paint, pieces, stagger))
 
     # ----------------------------------------------------------------- text
 
@@ -420,10 +442,10 @@ class _Composer:
         m, draw, fill = self.m, self.draw, self.tone["accent"]
         lead, ink_h = _ink_box(font, text)
 
-        def paint(y: int) -> None:
-            draw.text((m, y - lead), text, font=font, fill=fill, anchor="la")
+        def recount(y: int, shown: str) -> None:
+            draw.text((m, y - lead), shown, font=font, fill=fill, anchor="la")
 
-        self.add(ink_h, self.px(0.045), paint)
+        self.add(ink_h, self.px(0.045), lambda y: recount(y, text), "pop", text, recount)
 
     # ----------------------------------------------------------------- drawn heroes
 
@@ -441,13 +463,11 @@ class _Composer:
         font = _load_font(max(8, int(cap * 0.62)))
         comma_font = _load_font(max(8, int(cap * 0.5)))
 
-        def paint(y: int) -> None:
-            x = m
-            for ch in text:
+        def key(ch: str, x: int) -> Paint:
+            def paint(y: int) -> None:
                 if ch == ",":
                     draw.text((x + comma_w // 2, y + cap_h), ",", font=comma_font, fill=tone["fg"], anchor="ms")
-                    x += comma_w
-                    continue
+                    return
                 radius = max(6, cap // 6)
                 draw.rounded_rectangle((x, y + lip, x + cap, y + cap_h + lip), radius=radius, fill=tone["muted"])
                 draw.rounded_rectangle((x, y, x + cap, y + cap_h), radius=radius, fill=tone["fg"])
@@ -457,9 +477,15 @@ class _Composer:
                     radius=max(4, radius - inset), outline=tone["bg"], width=max(2, cap // 40),
                 )
                 draw.text((x + cap // 2, y + cap_h // 2 - inset // 2), ch, font=font, fill=tone["bg"], anchor="mm")
-                x += cap + gap
 
-        self.add(cap_h + lip, self.px(0.045), paint)
+            return paint
+
+        pieces: list[_Piece] = []
+        x = m
+        for ch in text:
+            pieces.append(_Piece(key(ch, x), "drop"))
+            x += comma_w if ch == "," else cap + gap
+        self.add_pieces(cap_h + lip, self.px(0.045), pieces, 70)
 
     def tiles(self, word: str) -> None:
         """Spell a word in letter tiles, each with its Scrabble value, wrapping onto more rows."""
@@ -475,20 +501,25 @@ class _Composer:
         point_font = _mono_font(max(8, int(tile * 0.2)))
         row_h = tile + lip + gap
 
-        def paint(y: int) -> None:
-            for r, chunk in enumerate(rows):
-                for i, ch in enumerate(chunk):
-                    x = m + i * (tile + gap)
-                    ty = y + r * row_h
-                    radius = max(5, tile // 8)
-                    draw.rounded_rectangle((x, ty + lip, x + tile, ty + tile + lip), radius=radius, fill=tone["accent"])
-                    draw.rounded_rectangle((x, ty, x + tile, ty + tile), radius=radius, fill=tone["fg"])
-                    draw.text((x + tile // 2, ty + tile // 2), ch.upper(), font=letter_font, fill=tone["bg"],
-                              anchor="mm")
-                    draw.text((x + tile - tile // 8, ty + tile - tile // 7), str(_TILE_POINTS.get(ch.lower(), 0)),
-                              font=point_font, fill=tone["bg"], anchor="rs")
+        def letter(ch: str, x: int, dy: int) -> Paint:
+            def paint(y: int) -> None:
+                ty = y + dy
+                radius = max(5, tile // 8)
+                draw.rounded_rectangle((x, ty + lip, x + tile, ty + tile + lip), radius=radius, fill=tone["accent"])
+                draw.rounded_rectangle((x, ty, x + tile, ty + tile), radius=radius, fill=tone["fg"])
+                draw.text((x + tile // 2, ty + tile // 2), ch.upper(), font=letter_font, fill=tone["bg"],
+                          anchor="mm")
+                draw.text((x + tile - tile // 8, ty + tile - tile // 7), str(_TILE_POINTS.get(ch.lower(), 0)),
+                          font=point_font, fill=tone["bg"], anchor="rs")
 
-        self.add(row_h * len(rows) - gap, self.px(0.035), paint)
+            return paint
+
+        pieces = [
+            _Piece(letter(ch, m + i * (tile + gap), r * row_h), "drop")
+            for r, chunk in enumerate(rows)
+            for i, ch in enumerate(chunk)
+        ]
+        self.add_pieces(row_h * len(rows) - gap, self.px(0.035), pieces, 60)
 
     def _calendar_painter(self, cal: dict[str, str], w: int) -> tuple[int, Callable[[int, int], None]]:
         """A desk-calendar page: month band, day number and weekday strip. Returns (height, paint(x, y))."""
@@ -530,7 +561,7 @@ class _Composer:
             w = self.px(0.42)
             h, paint_cal = self._calendar_painter(cal, w)
             m = self.m
-            self.add(h, self.px(0.07), lambda y: paint_cal(m, y))
+            self.add(h, self.px(0.07), lambda y: paint_cal(m, y), "pop")
             self.big(count)
             return
         w = self.px(0.3)
@@ -542,11 +573,13 @@ class _Composer:
         row_h = max(h, num_h)
         m, draw, fill = self.m, self.draw, self.tone["accent"]
 
-        def paint(y: int) -> None:
-            paint_cal(m, y + (row_h - h) // 2)
-            draw.text((m + w + gap, y + (row_h - num_h) // 2 - lead), count, font=font, fill=fill, anchor="la")
+        def recount(y: int, shown: str) -> None:
+            draw.text((m + w + gap, y + (row_h - num_h) // 2 - lead), shown, font=font, fill=fill, anchor="la")
 
-        self.add(row_h, self.px(0.04), paint)
+        self.add_pieces(row_h, self.px(0.04), [
+            _Piece(lambda y: paint_cal(m, y + (row_h - h) // 2), "pop"),
+            _Piece(lambda y: recount(y, count), "pop", count, recount),
+        ], 220)
 
     def bookshelf(self, count: float) -> None:
         """One spine per book; the last is filled only as far as the count goes, and '+N' caps the row."""
@@ -567,9 +600,8 @@ class _Composer:
         band = max(3, self.px(0.006))
         outline = max(2, self.px(0.005))
 
-        def paint(y: int) -> None:
-            x = float(m)
-            for i in range(shown):
+        def spine(i: int, x: float) -> Paint:
+            def paint(y: int) -> None:
                 h = round(shelf_h * heights[i % len(heights)])
                 top = y + shelf_h - h
                 colour = colours[i % len(colours)]
@@ -584,12 +616,23 @@ class _Composer:
                     for frac in (0.18, 0.8):
                         by = top + round(h * frac)
                         draw.rectangle((x + 6, by, x + spine_w - 6, by + band), fill=tone["bg"])
-                x += spine_w + gap
-            if tag:
-                draw.text((x + gap, y + shelf_h - plank), tag, font=tag_font, fill=tone["fg"], anchor="ls")
-            draw.rectangle((m - 10, y + shelf_h, self.width - m + 10, y + shelf_h + plank), fill=tone["fg"])
 
-        self.add(shelf_h + plank, self.px(0.04), paint)
+            return paint
+
+        pieces: list[_Piece] = []
+        x = float(m)
+        for i in range(shown):
+            pieces.append(_Piece(spine(i, x), "grow"))
+            x += spine_w + gap
+        if tag:
+            tag_x = x + gap
+            pieces.append(_Piece(
+                lambda y: draw.text((tag_x, y + shelf_h - plank), tag, font=tag_font, fill=tone["fg"], anchor="ls"),
+                "pop"))
+        pieces.append(_Piece(
+            lambda y: draw.rectangle((m - 10, y + shelf_h, self.width - m + 10, y + shelf_h + plank), fill=tone["fg"]),
+            "lead"))
+        self.add_pieces(shelf_h + plank, self.px(0.04), pieces, 70)
 
     # ----------------------------------------------------------------- lists, grids, bars
 
@@ -603,15 +646,18 @@ class _Composer:
                      default="")
         label_font = _fit(draw, widest, self.px(0.05), room, floor=max(14, self.px(0.025)))
 
-        def paint(y: int) -> None:
-            for i, item in enumerate(items):
+        def row(i: int, item: dict[str, str]) -> Paint:
+            def paint(y: int) -> None:
                 ry = y + i * row_h
                 draw.line((m, ry, width - m, ry), fill=tone["muted"], width=2)
                 draw.text((m, ry + row_h // 2), str(item["label"]), font=label_font, fill=tone["fg"], anchor="lm")
                 draw.text((width - m, ry + row_h // 2), str(item["value"]), font=value_font,
                           fill=tone["accent"], anchor="rm")
 
-        self.add(row_h * len(items), self.px(0.02), paint)
+            return paint
+
+        self.add_pieces(row_h * len(items), self.px(0.02),
+                        [_Piece(row(i, item), "slide") for i, item in enumerate(items)], 160)
 
     def grid(self, cells: list[dict[str, str]]) -> None:
         tone, draw, m = self.tone, self.draw, self.m
@@ -624,17 +670,20 @@ class _Composer:
         # The value sits right under its own label; the rest of the cell is the gap to the next row.
         value_top = 18 + _text_height(label_font) + self.px(0.012)
 
-        def paint(y: int) -> None:
-            for i, cell in enumerate(cells):
-                cx = m + (i % cols) * col_w
+        def cell_piece(i: int, cell: dict[str, str]) -> _Piece:
+            cx = m + (i % cols) * col_w
+            value = str(cell["value"])
+            font = _fit(draw, value, start, col_w - 30, floor=max(16, self.px(0.025)))
+
+            def recount(y: int, shown: str) -> None:
                 cy = y + (i // cols) * cell_h
                 draw.line((cx, cy, cx + col_w - 24, cy), fill=tone["muted"], width=2)
                 draw.text((cx, cy + 18), str(cell["label"]).upper(), font=label_font, fill=tone["muted"], anchor="la")
-                value = str(cell["value"])
-                font = _fit(draw, value, start, col_w - 30, floor=max(16, self.px(0.025)))
-                draw.text((cx, cy + value_top), value, font=font, fill=tone["accent"], anchor="la")
+                draw.text((cx, cy + value_top), shown, font=font, fill=tone["accent"], anchor="la")
 
-        self.add(rows_n * cell_h, self.px(0.02), paint)
+            return _Piece(lambda y: recount(y, value), "rise", value, recount)
+
+        self.add_pieces(rows_n * cell_h, self.px(0.02), [cell_piece(i, c) for i, c in enumerate(cells)], 150)
 
     def bars(self, bars: list[float], labels: list[str]) -> None:
         tone, draw, m = self.tone, self.draw, self.m
@@ -643,18 +692,24 @@ class _Composer:
         label_h = _text_height(label_font) + 14
         max_w = self.max_w
 
-        def paint(y: int) -> None:
-            gap = 6
-            bw = (max_w - gap * (len(bars) - 1)) / len(bars)
-            for i, v in enumerate(bars):
+        gap = 6
+        bw = (max_w - gap * (len(bars) - 1)) / len(bars)
+
+        def bar(i: int, v: float) -> Paint:
+            def paint(y: int) -> None:
                 h = max(4, round(bar_h * v))
                 x0 = m + i * (bw + gap)
                 hot = v >= 0.999
                 draw.rectangle((x0, y + bar_h - h, x0 + bw, y + bar_h), fill=tone["accent"] if hot else tone["muted"])
+
+            return paint
+
+        def axis(y: int) -> None:
             for lab, idx in zip(labels, (0, 6, 12, 18), strict=False):
                 draw.text((m + idx * (bw + gap), y + bar_h + 14), lab, font=label_font, fill=tone["muted"], anchor="la")
 
-        self.add(bar_h + label_h, self.px(0.02), paint)
+        pieces = [_Piece(bar(i, v), "grow") for i, v in enumerate(bars)] + [_Piece(axis, "lead")]
+        self.add_pieces(bar_h + label_h, self.px(0.02), pieces, 30)
 
     # ----------------------------------------------------------------- the card
 
@@ -693,15 +748,16 @@ class _Composer:
         return sum(b.height + b.gap for b in self.blocks) - self.blocks[-1].gap
 
 
-def _draw_deco(draw: ImageDraw.ImageDraw, kind: str, tone: dict[str, tuple[int, int, int]], w: int, h: int) -> None:
-    """A bold background shape, kept soft enough that text on top stays easy to read."""
+def _draw_deco(draw: ImageDraw.ImageDraw, kind: str, tone: dict[str, tuple[int, int, int]], w: int, h: int,
+               o: int = 0) -> None:
+    """A bold background shape, kept soft enough that text on top stays easy to read. `o` shifts it."""
     soft = _blend(tone["bg"], tone["accent"], 0.2 if tone["accent"] != _PAPER else 0.16)
     if kind == "circle":
         r = w * 0.5
-        cx, cy = w * 0.98, h * 0.2
+        cx, cy = w * 0.98 + o, h * 0.2 + o
         draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=soft)
     elif kind == "rings":
-        cx, cy = w * 0.95, h * 0.86
+        cx, cy = w * 0.95 + o, h * 0.86 + o
         for i, rr in enumerate((0.22, 0.38, 0.54, 0.7)):
             r = w * rr
             draw.ellipse((cx - r, cy - r, cx + r, cy + r), outline=soft, width=round(w * (0.045 - i * 0.006)))
@@ -709,20 +765,27 @@ def _draw_deco(draw: ImageDraw.ImageDraw, kind: str, tone: dict[str, tuple[int, 
         band = w * 0.09
         for i in range(5):
             off = w * 0.45 + i * band * 2.1
-            draw.polygon([(off, h), (off + band, h), (w * 1.4 + off - w * 0.4, h * 0.45),
-                          (w * 1.4 + off - w * 0.4 - band, h * 0.45)], fill=soft)
+            pts4 = [(off, h), (off + band, h), (w * 1.4 + off - w * 0.4, h * 0.45),
+                    (w * 1.4 + off - w * 0.4 - band, h * 0.45)]
+            if o:
+                # Run each stripe on past the card's bottom edge so drifting never shows its end.
+                (x0, y0), (x1, _), (x2, y2), (x3, _) = pts4
+                run = (x2 - x1) / (y0 - y2) * o
+                pts4 = [(x0 - run, y0 + o), (x1 - run, y0 + o), (x2, y2), (x3, y2)]
+                pts4 = [(px + o, py + o) for px, py in pts4]
+            draw.polygon(pts4, fill=soft)
     elif kind == "dots":
         r = w * 0.013
         for row in range(6):
             for col in range(7):
-                cx, cy = w * 0.6 + col * w * 0.06, h - w * 0.62 + row * w * 0.06
+                cx, cy = w * 0.6 + col * w * 0.06 + o, h - w * 0.62 + row * w * 0.06 + o
                 draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=soft)
     elif kind == "blob":
-        draw.ellipse((-w * 0.35, h * 0.62, w * 0.55, h * 0.62 + w * 0.9), fill=soft)
-        draw.ellipse((w * 0.62, -w * 0.25, w * 1.2, w * 0.33), fill=soft)
+        draw.ellipse((-w * 0.35 + o, h * 0.62 + o, w * 0.55 + o, h * 0.62 + w * 0.9 + o), fill=soft)
+        draw.ellipse((w * 0.62 + o, -w * 0.25 + o, w * 1.2 + o, w * 0.33 + o), fill=soft)
     elif kind == "squiggle":
         s = (w * 1.1) / 48.0
-        pts = _squiggle_points(s, -w * 0.05, h * 0.16)
+        pts = _squiggle_points(s, -w * 0.05 + o, h * 0.16 + o)
         _stroke_polyline(draw, pts, w * 0.035, (*soft, 255))  # type: ignore[arg-type]
 
 
@@ -759,39 +822,65 @@ def layout_card(spec: dict[str, Any], shape: str = "story") -> CardLayout:
     return _compose(draw, spec, shape)[1]
 
 
+def _deco_for(spec: dict[str, Any], shape: str) -> str:
+    deco = str(spec.get("deco", ""))
+    if shape != "story" and deco in ("dots", "stripes", "squiggle"):
+        return "rings"  # the square has no empty band for these to sit in
+    return deco
+
+
+def _draw_header(img: Image.Image, draw: ImageDraw.ImageDraw, spec: dict[str, Any]) -> None:
+    """Header: brand mark left, eyebrow right."""
+    width = img.width
+    tone = _TONES[spec["tone"]]
+    m = round(width * 0.08)
+    mark_h = round(width * 0.075)
+    mark = draw_mark(mark_h, theme="light" if spec["tone"] == "paper" else "dark", square=False)
+    if img.mode == "RGBA":
+        img.alpha_composite(mark.convert("RGBA"), (m, m))
+    else:
+        img.paste(mark, (m, m), mark)
+    eyebrow_font = _mono_font(round(width * 0.026))
+    eyebrow = str(spec["eyebrow"]).upper()
+    draw.text((width - m, m + mark_h // 2), eyebrow, font=eyebrow_font, fill=tone["muted"], anchor="rm")
+
+
+def _draw_footer_squiggle(draw: ImageDraw.ImageDraw, spec: dict[str, Any], shape: str) -> None:
+    _, _, pts, stroke = _frame(shape)
+    _stroke_polyline(draw, pts, stroke, (*_TONES[spec["tone"]]["accent"], 255))  # type: ignore[arg-type]
+
+
+def _draw_footer_text(draw: ImageDraw.ImageDraw, spec: dict[str, Any], shape: str) -> None:
+    width, height = SHAPES[shape]
+    tone = _TONES[spec["tone"]]
+    m = round(width * 0.08)
+    draw.text((m, height - m - round(width * 0.03)), PRIVACY_LINE, font=_body_font(round(width * 0.028)),
+              fill=tone["muted"], anchor="ls")
+    draw.text((width - m, height - m - round(width * 0.03)), SITE_URL, font=_load_font(round(width * 0.05)),
+              fill=tone["fg"], anchor="rs")
+
+
+def _content_top(layout: CardLayout) -> int:
+    return layout.top + max(0, (layout.available_h - layout.content_h) // 2)
+
+
 def render_card(spec: dict[str, Any], shape: str = "story") -> Image.Image:
     width, height = SHAPES[shape]
     tone = _TONES[spec["tone"]]
     img = Image.new("RGB", (width, height), tone["bg"])
     draw = ImageDraw.Draw(img)
-    m = round(width * 0.08)
-    story = shape == "story"
-    deco = str(spec.get("deco", ""))
-    if not story and deco in ("dots", "stripes", "squiggle"):
-        deco = "rings"  # the square has no empty band for these to sit in
-    _draw_deco(draw, deco, tone, width, height)
-
-    # Header: brand mark left, eyebrow right.
-    mark_h = round(width * 0.075)
-    mark = draw_mark(mark_h, theme="light" if spec["tone"] == "paper" else "dark", square=False)
-    img.paste(mark, (m, m), mark)
-    eyebrow_font = _mono_font(round(width * 0.026))
-    eyebrow = str(spec["eyebrow"]).upper()
-    draw.text((width - m, m + mark_h // 2), eyebrow, font=eyebrow_font, fill=tone["muted"], anchor="rm")
+    _draw_deco(draw, _deco_for(spec, shape), tone, width, height)
+    _draw_header(img, draw, spec)
 
     composer, layout = _compose(draw, spec, shape)
-    y = layout.top + max(0, (layout.available_h - layout.content_h) // 2)
+    y = _content_top(layout)
     for block in composer.blocks:
         block.paint(y)
         y += block.height + block.gap
 
     # Footer: squiggle, site, privacy line.
-    _, _, pts, stroke = _frame(shape)
-    _stroke_polyline(draw, pts, stroke, (*tone["accent"], 255))  # type: ignore[arg-type]
-    draw.text((m, height - m - round(width * 0.03)), PRIVACY_LINE, font=_body_font(round(width * 0.028)),
-              fill=tone["muted"], anchor="ls")
-    draw.text((width - m, height - m - round(width * 0.03)), SITE_URL, font=_load_font(round(width * 0.05)),
-              fill=tone["fg"], anchor="rs")
+    _draw_footer_squiggle(draw, spec, shape)
+    _draw_footer_text(draw, spec, shape)
     return img
 
 

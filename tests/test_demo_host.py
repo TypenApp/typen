@@ -258,3 +258,44 @@ def test_work_dir_is_relocatable(tmp_path: Path) -> None:
         assert h.handle("GET", "health", None, "")[0] == 200
     finally:
         h.close()
+
+
+def test_a_missed_request_number_rebuilds_the_session(host: EngineHost) -> None:
+    sid = "web-staleseq00000001"
+    host.handle("POST", "reset", {"seq": 1}, sid)
+    _, body = host.handle("POST", "key", {"keys": _keys("Hello wor"), "text": "", "seq": 2}, sid)
+    assert body["session_new"] is False
+    # Request 3 went to another instance; this one must rebuild from the field.
+    _, body = host.handle("POST", "key", {"keys": _keys(" "), "text": "Please send teh", "seq": 4}, sid)
+    assert body["session_new"] is True
+    assert body["plan"]["target_full"] == "the "
+
+
+def test_tab_works_after_a_rebuild(host: EngineHost) -> None:
+    tab = [{"key_name": "Tab", "char": "\t", "t": 100.0}]
+    _, body = host.handle("POST", "key", {"keys": tab, "text": "Thank ", "seq": 7}, "web-rebuilttab000001")
+    assert body["reason"] == "PREDICTIVE_TAB"
+
+
+def test_tab_inserts_the_suggestion_that_was_shown(host: EngineHost) -> None:
+    shown = {"mode": "NEXT_WORD", "display_text": "mate", "full_word": "mate"}
+    tab = [{"key_name": "Tab", "char": "\t", "t": 100.0, "accept": shown}]
+    _, body = host.handle(
+        "POST", "key", {"keys": tab, "text": "Thank ", "seq": 1, "compact": True}, "web-shownaccept00001"
+    )
+    assert body["plan"]["text_to_inject"] == "mate "
+    assert "issues" in body and "prediction" in body
+    assert "issues" not in body["results"][0]
+
+
+def test_demo_uses_desktop_defaults_and_the_visitors_variant(host: EngineHost) -> None:
+    from typen.core.models import CorrectionFeatures
+    from typen.demo_host import DEMO_DOMAIN_PACKS
+    from typen.intelligence.schema import RegionFlag
+
+    sid = "web-defaults00000001"
+    host.handle("POST", "reset", {"seq": 1, "locale": "en-US"}, sid)
+    visitor = host.pool.get(sid)
+    assert visitor.session.features == CorrectionFeatures()
+    assert not DEMO_DOMAIN_PACKS
+    assert visitor.preference_store.overlay.active_region == RegionFlag.EN_US

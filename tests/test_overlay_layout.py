@@ -39,7 +39,7 @@ def test_fit_text_adds_an_ellipsis_only_when_needed() -> None:
 def test_pill_goes_right_of_the_caret_when_there_is_room() -> None:
     caret = (400, 300, 1, 22)
     placed = place_pill(*PILL, caret, WORK)
-    assert placed.side == "right" and placed.x > 400
+    assert placed.side == "right" and placed.x == 408
     assert not _overlaps((placed.x, placed.y, *PILL), caret)
 
 
@@ -91,7 +91,7 @@ def test_rewrite_pill_shows_only_the_change() -> None:
     assert rewrite_change_text(["teh", "dog"], ["the", "cat"]) == "teh dog \u2192 the cat"
 
 
-def test_reanchor_keeps_moves_or_falls_back_to_the_pill() -> None:
+def test_reanchor_keeps_moves_or_reports_an_unsettled_caret() -> None:
     first = (400, 300, 1, 20)
     assert rects_agree(first, (401, 301, 1, 20))
     assert not rects_agree(first, None)
@@ -100,9 +100,10 @@ def test_reanchor_keeps_moves_or_falls_back_to_the_pill() -> None:
     # The app reported it late; two reads agree on the new place: move there.
     moved = (460, 300, 1, 20)
     assert resolve_reanchor(first, moved, lambda: (461, 300, 1, 20)) == ("move", moved)
-    # Readings keep disagreeing: the ghost cannot be trusted, use the pill.
-    assert resolve_reanchor(first, moved, lambda: (700, 340, 1, 20))[0] == "pill"
-    assert resolve_reanchor(first, moved, lambda: None)[0] == "pill"
+    # Readings keep disagreeing: hand back the latest one.
+    later = (700, 340, 1, 20)
+    assert resolve_reanchor(first, moved, lambda: later) == ("unsettled", later)
+    assert resolve_reanchor(first, moved, lambda: None) == ("unsettled", moved)
     # No second reading at all: keep what is drawn.
     assert resolve_reanchor(first, None, lambda: None) == ("keep", first)
 

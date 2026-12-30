@@ -59,8 +59,8 @@ SettingRow {
                 width: 16
                 height: 16
                 radius: 8
-                color: Theme.paper
-                border.color: Theme.ink
+                color: Theme.surface
+                border.color: Theme.dark ? Theme.ink : Theme.ink2
                 border.width: 2
             }
         }

@@ -71,7 +71,7 @@ ApplicationWindow {
         Rectangle {
             Layout.fillHeight: true
             Layout.preferredWidth: Theme.sidebarWidth
-            color: Theme.paper1
+            color: Theme.sidebar
 
             ColumnLayout {
                 anchors.fill: parent
@@ -105,7 +105,7 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         implicitHeight: 34
                         radius: Theme.radiusSm
-                        color: selected ? Theme.paper3 : (navHover.hovered ? Theme.paper2 : "transparent")
+                        color: selected ? (Theme.dark ? Theme.paper3 : Theme.surface) : (navHover.hovered ? (Theme.dark ? Theme.paper2 : Theme.paper1) : "transparent")
                         HoverHandler { id: navHover }
                         TapHandler { onTapped: win.currentIndex = index }
                         Rectangle {
@@ -146,7 +146,7 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     implicitHeight: footCol.implicitHeight + 24
                     radius: Theme.radius
-                    color: Theme.paper
+                    color: Theme.surface
                     border.color: Theme.line
                     ColumnLayout {
                         id: footCol
@@ -301,7 +301,7 @@ ApplicationWindow {
                     width: 440
                     implicitHeight: modalCol.implicitHeight + 48
                     radius: Theme.radius
-                    color: Theme.paper
+                    color: Theme.surface
                     border.color: Theme.lineStrong
                     border.width: 1
 

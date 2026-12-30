@@ -26,8 +26,8 @@ TextField {
     }
     background: Rectangle {
         radius: Theme.radiusSm
-        color: Theme.paper
-        border.color: field.activeFocus ? Theme.ink : Theme.line
+        color: field.activeFocus && !Theme.dark ? Theme.surface : Theme.field
+        border.color: field.activeFocus ? Theme.focus : Theme.line
         border.width: 1
         Behavior on border.color { ColorAnimation { duration: 120 } }
     }

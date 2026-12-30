@@ -57,7 +57,7 @@ Item {
             width: 48
             height: 10
             strokeWidth: 3.2
-            color: mark.accent ? "#ffffff" : (Theme.dark ? "#ff5a3c" : "#e5341a")
+            color: mark.accent ? "#ffffff" : Theme.proof
         }
     }
 }

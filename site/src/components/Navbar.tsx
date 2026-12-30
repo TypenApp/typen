@@ -26,6 +26,14 @@ export function Navbar() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [pathname]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -110,11 +118,11 @@ export function Navbar() {
 
   return (
     <>
-      {/* A floating bar: detached from the top edge, pill-shaped, translucent over the page. */}
+      {/* Flat on the page at the top; lifts into a floating, translucent bar once scrolled. */}
       <header className="sticky top-3 z-40 sm:top-4">
         <div className="container-site">
-          <div className="relative rounded-lg border border-line bg-paper/80 shadow-[0_8px_30px_-12px_rgb(var(--ink)/0.25)] backdrop-blur-xl">
-            <div className="flex h-14 items-center justify-between gap-2 pl-3.5 pr-2 sm:h-[60px] sm:pl-5 sm:pr-2.5">
+          <div className="nav-bar relative rounded-lg" data-lifted={scrolled || menuOpen ? "" : undefined}>
+            <div className="nav-row flex h-14 items-center justify-between gap-2 sm:h-[60px]">
               <Wordmark />
 
               <nav className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 md:flex" aria-label="Primary">
@@ -186,7 +194,7 @@ export function Navbar() {
 
             {menuOpen && (
               <nav
-                className="absolute inset-x-0 top-full mt-2 flex flex-col gap-0.5 rounded-lg border border-line bg-paper p-2 shadow-[0_16px_40px_-16px_rgb(var(--ink)/0.35)] md:hidden"
+                className="nav-menu absolute inset-x-0 top-full mt-2 flex flex-col gap-0.5 rounded-lg border border-line bg-surface p-2 shadow-[0_16px_40px_-16px_rgb(var(--ink)/0.35)] md:hidden"
                 aria-label="Mobile"
               >
                 {NAV_LINKS.map((link) => {

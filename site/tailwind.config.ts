@@ -3,8 +3,8 @@ import type { Config } from "tailwindcss";
 /**
  * Typen design tokens.
  *
- * Identity: text on paper. Literal black (#000) ink on literal white (#fff)
- * paper; greys exist only for secondary text and hairlines. The one accent is
+ * Identity: text on paper. Soft charcoal on warm off-white in the light theme,
+ * white on black in the dark one. The one accent is
  * the proofreader's red squiggle — the symbol every spell-checker shares — used
  * for the motif, status, links and focus. Syne (variable) for all headline and
  * interface text; JetBrains Mono for anything technical and for the live demo's
@@ -44,6 +44,7 @@ const config: Config = {
           2: v("--paper-2"),
           3: v("--paper-3"),
         },
+        surface: v("--surface"),
         line: {
           DEFAULT: v("--line"),
           strong: v("--line-strong"),

@@ -49,7 +49,7 @@ export default function DocsIndexPage() {
           <li key={doc.slug} className="flex">
             <Link
               href={`/docs/${doc.slug}`}
-              className="card group flex w-full flex-col justify-between p-6 transition-colors hover:border-ink-faint"
+              className="card card-lift group flex w-full flex-col justify-between p-6"
             >
               <div>
                 <div className="flex items-center justify-between gap-3">

@@ -5,6 +5,11 @@ import React from "react";
  * numbered Sections, so Download, Donate and Docs read as one site.
  */
 
+/** Stagger for the `.rise` entrance. */
+export function riseDelay(step: number): React.CSSProperties {
+  return { "--rise-delay": `${step * 90}ms` } as React.CSSProperties;
+}
+
 export function PageHeader({
   eyebrow,
   title,
@@ -18,13 +23,13 @@ export function PageHeader({
 }) {
   return (
     <header className="container-site pb-10 pt-12 sm:pt-16 lg:pb-14 lg:pt-20">
-      <p className="eyebrow">{eyebrow}</p>
+      <p className="eyebrow rise">{eyebrow}</p>
       <div className="mt-4 grid gap-6 lg:grid-cols-12 lg:items-end lg:gap-12">
-        <div className={lede || children ? "lg:col-span-7" : "lg:col-span-10"}>
+        <div className={`rise ${lede || children ? "lg:col-span-7" : "lg:col-span-10"}`} style={riseDelay(1)}>
           <h1 className="display text-4xl leading-[1.04] sm:text-5xl xl:text-6xl">{title}</h1>
         </div>
         {(lede || children) && (
-          <div className="lg:col-span-5">
+          <div className="rise lg:col-span-5" style={riseDelay(2)}>
             {lede && <div className="prose-site text-base sm:text-lg">{lede}</div>}
             {children}
           </div>
@@ -50,15 +55,15 @@ export function Section({
   className?: string;
 }) {
   return (
-    <section id={id} className={`container-site scroll-mt-24 py-12 sm:py-16 ${className}`}>
-      <div className="rule flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 pt-5">
+    <section id={id} data-section="" className={`container-site scroll-mt-24 py-12 sm:py-16 ${className}`}>
+      <div data-section-head="" className="rule flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 pt-5">
         <h2 className="display text-2xl sm:text-3xl">
           {index && <span className="eyebrow mr-4 align-middle">{index}</span>}
           {title}
         </h2>
         {aside && <div className="text-sm text-ink-muted">{aside}</div>}
       </div>
-      <div className="mt-8">{children}</div>
+      <div data-section-body="" className="mt-8">{children}</div>
     </section>
   );
 }
@@ -75,6 +80,33 @@ export function Disclosure({ summary, children }: { summary: string; children: R
       </summary>
       <div className="mt-6">{children}</div>
     </details>
+  );
+}
+
+export interface FaqItem {
+  q: string;
+  a: React.ReactNode;
+}
+
+/** Questions that fold open one at a time. */
+export function FaqList({ items }: { items: FaqItem[] }) {
+  return (
+    <div className="card divide-y divide-line">
+      {items.map((f) => (
+        <details key={f.q} className="faq group px-6 py-5 sm:px-8">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-display text-lg text-ink transition-colors hover:text-ink-3 [&::-webkit-details-marker]:hidden">
+            {f.q}
+            <span
+              aria-hidden="true"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-line text-base text-ink-faint transition duration-300 group-open:rotate-45 group-open:border-proof/50 group-open:text-proof"
+            >
+              +
+            </span>
+          </summary>
+          <p className="faq-answer mt-3 max-w-3xl text-sm leading-relaxed text-ink-muted">{f.a}</p>
+        </details>
+      ))}
+    </div>
   );
 }
 

@@ -1,13 +1,13 @@
 import React from "react";
 import Link from "next/link";
-import { Check, Dash, PageHeader, Section } from "@/components/Page";
+import { Check, Dash, FaqList, PageHeader, Section } from "@/components/Page";
 import { WalletCard } from "@/components/WalletCard";
 import { CRYPTO_WALLETS } from "@/data/donate";
 import { GITHUB_REPO_URL, LICENSE_NAME, LICENSE_URL } from "@/data/releases";
 
 const EVERYONE_GETS = [
   "Offline spelling, homophone, joined-word splitting, punctuation and capitalisation correction in every application",
-  "Inline placeholder predictive typing on Tab with an adaptive personal language model",
+  "Predictive typing on Tab with an adaptive personal language model",
   "English variants: EN_GB, EN_US, EN_CA, EN_AU, and the 6 specialist domain vocabulary packs",
   "Custom dictionary with fuzzy SymSpell matching, suggested words, CSV / JSON backup, Backspace-to-undo",
   "Per-application profiles and text-expansion snippets with date / time macros",
@@ -103,7 +103,7 @@ export default function DonatePage() {
         aside="No editions, no gates"
       >
         <div className="grid gap-8 lg:grid-cols-12">
-          <div className="card p-6 sm:p-8 lg:col-span-7">
+          <div className="card card-lift p-6 sm:p-8 lg:col-span-7">
             <p className="eyebrow">Included for everyone</p>
             <ul className="mt-4 grid gap-3 sm:grid-cols-2">
               {EVERYONE_GETS.map((f) => (
@@ -112,7 +112,7 @@ export default function DonatePage() {
             </ul>
           </div>
 
-          <div className="card flex flex-col justify-between p-6 sm:p-8 lg:col-span-5">
+          <div className="card card-lift flex flex-col justify-between p-6 sm:p-8 lg:col-span-5">
             <div>
               <p className="eyebrow">What donations pay for</p>
               <ul className="mt-4 space-y-3">
@@ -130,16 +130,7 @@ export default function DonatePage() {
       </Section>
 
       <Section index="03" title="Questions">
-        <dl className="grid gap-6 sm:grid-cols-2">
-          {FAQ.map(([q, a]) => (
-            <div key={q} className="card p-6">
-              <dt className="font-display text-lg font-medium text-ink">{q}</dt>
-              <dd className="mt-2.5 text-sm leading-relaxed text-ink-muted">
-                {a}
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <FaqList items={FAQ.map(([q, a]) => ({ q, a }))} />
         <p className="mt-8 text-sm text-ink-muted">
           Licence text:{" "}
           <a

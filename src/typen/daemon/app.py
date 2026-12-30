@@ -166,6 +166,10 @@ class TypenDaemon:
         # 2. Load local preferences & custom vocabulary + Adaptive Personal LM
         self.preference_store = SQLitePreferenceStore(self._data_dir / "preferences.sqlite3")
         try:
+            self.preference_store.migrate_prediction_offsets()
+        except Exception:
+            log.debug("prediction offset migration skipped", exc_info=True)
+        try:
             self.resource_manager.set_domain_pack_overrides(
                 self.preference_store.load_domain_pack_overrides()
             )
@@ -1511,7 +1515,7 @@ class TypenDaemon:
             self.ghost_overlay.hide()
         outcome = self.session.accept_space_completion(event.timestamp_ms)
         self._apply_outcome(outcome)
-        self._sync_ghost_overlay()
+        self._sync_ghost_overlay(settle=True)
 
     def _pass_key_through(self, event: KeyEvent) -> None:
         """Deliver an intercepted key to the focused app and let the session see it as a normal key."""
@@ -1546,7 +1550,9 @@ class TypenDaemon:
         via_space: bool = False,
     ) -> bool:
         """Accept the visible suggestion. Returns False when it no longer matches the screen."""
+        shown_words: int | None = None
         if self.ghost_overlay is not None:
+            shown_words = getattr(self.ghost_overlay, "shown_words", None)
             self.ghost_overlay.hide()
         pred = self.session.active_prediction if self.session.has_active_prediction else None
         screen_before = self._screen_text_before_caret() if pred is not None and pred.mode == "AI_REWRITE" else None
@@ -1556,6 +1562,7 @@ class TypenDaemon:
             one_word=one_word,
             screen_before=screen_before,
             via_space=via_space,
+            max_words=shown_words,
         )
         if outcome.reason_tag == "PREDICTION_STALE":
             self._sync_ghost_overlay()
@@ -1565,8 +1572,10 @@ class TypenDaemon:
             text = str((pred.full_word if pred.mode == "AI_REWRITE" else pred.display_text) or "").strip()
             if one_word and text:
                 text = text.split()[0]
+            elif shown_words and text:
+                text = " ".join(text.split()[:shown_words])
             self.wrapped.on_prediction(len(text))
-        self._sync_ghost_overlay()
+        self._sync_ghost_overlay(settle=True)
         return True
 
     # ------------------------------------------------------------ flagged words
@@ -1744,7 +1753,7 @@ class TypenDaemon:
         if self._issue_underlines is not None:
             self._issue_underlines.nudge()
 
-    def _sync_ghost_overlay(self) -> None:
+    def _sync_ghost_overlay(self, *, settle: bool = False) -> None:
         if self.ghost_overlay is None or self.caret_probe is None:
             return
         if self._issue_pill is not None:
@@ -1763,9 +1772,11 @@ class TypenDaemon:
             display_style=f.predictive_display_style,
             font_scale=f.predictive_font_scale,
             offset_x=f.predictive_offset_x,
+            pill_offset_x=f.predictive_pill_offset_x,
             ui_theme=ui_theme,
             ai_tag=(pred.mode == "AI_REWRITE"),
             opacity_pct=f.predictive_opacity,
+            settle=settle,
         )
 
     def _cancel_pause_pill_timer(self) -> None:

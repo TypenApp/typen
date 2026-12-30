@@ -106,7 +106,7 @@ Page {
     Card {
         SectionTitle {
             title: "Try it"
-            description: "Type a sentence with a few mistakes. Corrections land as you finish each word, and inline suggestions can be accepted with Tab or a quick double space (or Right Arrow, if you chose it in Corrections)."
+            description: "Type a sentence with a few mistakes. Corrections land as you finish each word, and suggestions can be accepted with Tab (or a double space or Right Arrow, if you chose that in Corrections)."
         }
         Item {
             Layout.fillWidth: true
@@ -131,7 +131,7 @@ Page {
                     }
                 }
                 Keys.onSpacePressed: function(event) {
-                    var choice = String(bridge.settings.predictive_accept_key || "tab_space")
+                    var choice = String(bridge.settings.predictive_accept_key || "tab")
                     var now = Date.now()
                     if (
                         choice === "tab_space"
@@ -188,18 +188,76 @@ Page {
                     applyTimer.restart()
                 }
             }
-            Text {
-                id: ghostHint
+            Item {
+                id: suggestion
+                anchors.fill: parent
                 visible: page.tryGhostText !== "" && tryField.activeFocus && tryField.cursorPosition >= tryField.text.length
-                x: tryField.cursorRectangle.x + 2 + Number(bridge.settings.predictive_offset_x || 0)
-                y: tryField.cursorRectangle.y
-                height: tryField.cursorRectangle.height
-                verticalAlignment: Text.AlignVCenter
-                text: page.tryGhostText
-                color: Theme.inkMuted
                 opacity: Math.max(0.4, Math.min(1.0, Number(bridge.settings.predictive_opacity || 100) / 100.0))
-                font.family: tryField.font.family
-                font.pixelSize: Math.max(10, Math.round(tryField.font.pixelSize * Number(bridge.settings.predictive_font_scale || 1.0)))
+                readonly property bool inline: bridge.settings.predictive_display_style === "inline"
+                readonly property int px: Math.max(10, Math.round(tryField.font.pixelSize * Number(bridge.settings.predictive_font_scale || 0.95)))
+
+                Text {
+                    id: ghostHint
+                    visible: suggestion.inline
+                    x: tryField.cursorRectangle.x + 2 + Number(bridge.settings.predictive_offset_x || 0)
+                    y: tryField.cursorRectangle.y
+                    height: tryField.cursorRectangle.height
+                    verticalAlignment: Text.AlignVCenter
+                    text: page.tryGhostText
+                    color: Theme.inkFaint
+                    font.family: tryField.font.family
+                    font.pixelSize: suggestion.px
+                }
+                Rectangle {
+                    id: pillHint
+                    readonly property real wanted: tryField.cursorRectangle.x + 10 + Number(bridge.settings.predictive_pill_offset_x || 0)
+                    readonly property bool fits: wanted + width <= suggestion.width - 4
+                    visible: !suggestion.inline
+                    x: fits ? wanted : Math.max(0, Math.min(tryField.cursorRectangle.x, suggestion.width - width))
+                    y: fits
+                        ? tryField.cursorRectangle.y + (tryField.cursorRectangle.height - height) / 2
+                        : suggestion.height + 4
+                    z: 2
+                    width: pillRow.implicitWidth + 16
+                    height: Math.max(20, suggestion.px + 7)
+                    radius: height / 2
+                    color: Theme.dark ? "#14161b" : "#ffffff"
+                    border.width: 1
+                    border.color: Theme.lineStrong
+
+                    Row {
+                        id: pillRow
+                        anchors.centerIn: parent
+                        spacing: 7
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.min(implicitWidth, 150)
+                            elide: Text.ElideRight
+                            text: page.tryGhostText
+                            color: Theme.ink
+                            font.family: tryField.font.family
+                            font.pixelSize: suggestion.px
+                            font.weight: Font.DemiBold
+                        }
+                        Rectangle {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: pillKey.implicitWidth + 8
+                            height: pillKey.implicitHeight + 2
+                            radius: 3
+                            color: "transparent"
+                            border.width: 1
+                            border.color: Theme.lineStrong
+                            Text {
+                                id: pillKey
+                                anchors.centerIn: parent
+                                text: bridge.settings.predictive_accept_key === "tab_space" ? "Tab / ␣␣" : "Tab"
+                                color: Theme.inkMuted
+                                font.family: tryField.font.family
+                                font.pixelSize: Math.max(9, Math.round(suggestion.px * 0.68))
+                            }
+                        }
+                    }
+                }
             }
         }
         Timer {

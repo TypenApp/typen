@@ -44,7 +44,7 @@ function formatDate(iso: string): string {
 
 function ArtifactCard({ artifact, primary }: { artifact: DownloadArtifact; primary: boolean }) {
   return (
-    <div className="flex flex-col justify-between rounded-lg border border-line bg-paper p-5">
+    <div className="card card-lift flex flex-col justify-between p-5">
       <div>
         <p className="font-display text-lg text-ink">{artifact.label}</p>
         <p className="mt-1 text-sm text-ink-muted">{artifact.description}</p>
@@ -244,7 +244,7 @@ export default function DownloadPage() {
           <Disclosure summary={`Show all ${DOMAIN_PACK_RELEASES.length} packs`}>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {DOMAIN_PACK_RELEASES.map((pack) => (
-                <div key={pack.id} className="card flex flex-col justify-between p-5 text-sm">
+                <div key={pack.id} className="card card-lift flex flex-col justify-between p-5 text-sm">
                   <div>
                     <div className="flex items-baseline justify-between gap-2">
                       <span className="font-display text-lg text-ink">{pack.name}</span>
