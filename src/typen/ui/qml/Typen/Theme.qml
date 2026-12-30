@@ -11,22 +11,28 @@ QtObject {
     property string displayFamily: ""   // Syne, set by Main.qml from the bridge
 
     // --- palette --------------------------------------------------------
-    readonly property color ink:        dark ? "#ffffff" : "#000000"
-    readonly property color ink1:       dark ? "#f5f5f5" : "#0a0a0a"
-    readonly property color ink2:       dark ? "#e8e8e8" : "#171717"
-    readonly property color ink3:       dark ? "#d9d9d9" : "#262626"
-    readonly property color inkMuted:   dark ? "#a6a6a6" : "#595959"
-    readonly property color inkFaint:   dark ? "#757575" : "#8a8a8a"
-    readonly property color paper:      dark ? "#000000" : "#ffffff"
-    readonly property color paper1:     dark ? "#0a0a0a" : "#fafafa"
-    readonly property color paper2:     dark ? "#111111" : "#f4f4f4"
-    readonly property color paper3:     dark ? "#1a1a1a" : "#ececec"
-    readonly property color line:       dark ? "#262626" : "#e4e4e4"
-    readonly property color lineStrong: dark ? "#3a3a3a" : "#c9c9c9"
-    readonly property color proof:      dark ? "#ff5a3c" : "#e5341a"
-    readonly property color proofStrong:dark ? "#ff7b61" : "#c42a12"
-    readonly property color proofSoft:  dark ? "#2a120c" : "#fdece8"
-    readonly property color ok:         dark ? "#5fd38d" : "#1f8a4c"
+    readonly property color ink:        dark ? "#ffffff" : "#2b2723"
+    readonly property color ink1:       dark ? "#f5f5f5" : "#332e29"
+    readonly property color ink2:       dark ? "#e8e8e8" : "#3d3731"
+    readonly property color ink3:       dark ? "#d9d9d9" : "#4a433c"
+    readonly property color inkMuted:   dark ? "#a6a6a6" : "#6b635a"
+    readonly property color inkFaint:   dark ? "#757575" : "#8f867b"
+    readonly property color paper:      dark ? "#000000" : "#f7f3ec"
+    readonly property color paper1:     dark ? "#0a0a0a" : "#faf7f1"
+    readonly property color paper2:     dark ? "#111111" : "#efe9df"
+    readonly property color paper3:     dark ? "#1a1a1a" : "#e6dfd3"
+    readonly property color line:       dark ? "#262626" : "#e7e0d5"
+    readonly property color lineStrong: dark ? "#3a3a3a" : "#cfc5b7"
+    readonly property color proof:      dark ? "#ff5a3c" : "#d9462a"
+    readonly property color proofStrong:dark ? "#ff7b61" : "#b83a21"
+    readonly property color proofSoft:  dark ? "#2a120c" : "#fbeae3"
+    readonly property color ok:         dark ? "#5fd38d" : "#2f8a55"
+    // Raised surfaces and controls: white cards on the warm page in the light theme.
+    readonly property color surface:    dark ? "#000000" : "#ffffff"
+    readonly property color sidebar:    dark ? "#0a0a0a" : "#f1ebe1"
+    readonly property color field:      dark ? "#000000" : "#fcfaf6"
+    readonly property color focus:      dark ? "#ffffff" : "#a89c8d"
+    readonly property color shadow:     dark ? "transparent" : "#0d4a3a28"
 
     // --- type -----------------------------------------------------------
     readonly property string sans: Qt.application.font.family
@@ -41,8 +47,8 @@ QtObject {
     readonly property int fsHero: 34
 
     // --- geometry -------------------------------------------------------
-    readonly property int radius: 8
-    readonly property int radiusSm: 4
+    readonly property int radius: dark ? 8 : 12
+    readonly property int radiusSm: dark ? 4 : 7
     readonly property int gutter: 28
     readonly property int gap: 12
     readonly property int sidebarWidth: 236

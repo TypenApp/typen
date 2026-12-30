@@ -17,6 +17,10 @@ may reach a process that has never seen them. The `key` request therefore
 carries the text already in the field (`text`) and the visitor's custom words
 (`words`); when the session is new on this process it is primed from those
 first, so corrections keep their context and nothing already typed is touched.
+
+A process may also hold an older copy of a session whose later keys went
+elsewhere. The page numbers its requests (`seq`); when a number is missing the
+session is rebuilt from the field's text in the same way.
 """
 
 from __future__ import annotations
@@ -32,17 +36,20 @@ from typing import Any
 from typen import __version__
 from typen.ai.local_model_manager import LocalModelManager
 from typen.core.engine import TypenEngine
+from typen.core.models import CorrectionFeatures
 from typen.input.ports import KeyEvent
 from typen.input.session_state import EntitlementCheckPort, InputSessionManager
 from typen.intelligence.adaptive_lm import AdaptivePersonalLM
 from typen.intelligence.resource_manager import DEFAULT_BUNDLED_DIR, ResourceManager
+from typen.preferences import settings_schema
 from typen.preferences.sqlite_store import SQLitePreferenceStore
+from typen.preferences.system_locale import region_for_locale_tag
 from typen.productivity.snippet_engine import SnippetEngine
 
 SESSION_ID_RE = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
 
-# What the public demo enables beyond the bare engine.
-DEMO_DOMAIN_PACKS: frozenset[str] = frozenset({"programming", "medicine", "finance", "business", "academic"})
+# The public demo runs the desktop app's defaults, plus one sample snippet.
+DEMO_DOMAIN_PACKS: frozenset[str] = frozenset(settings_schema.default_for("enabled_domain_packs"))
 DEMO_SNIPPETS: tuple[tuple[str, str], ...] = ((";sig", "Best regards, the Typen team"),)
 
 # Longest field text a `key` request may carry for priming (characters). Priming
@@ -88,6 +95,8 @@ class DemoSession:
     session: InputSessionManager
     db_path: Path
     last_seen: float = field(default_factory=time.monotonic)
+    seq: int | None = None
+    locale: str | None = None
 
 
 class SessionPool:
@@ -153,6 +162,10 @@ class SessionPool:
                 active_region=store.overlay.active_region,
                 adaptive_lm=adaptive_lm,
             )
+            values = store.get_all_typed("correction")
+            values.update(store.get_all_typed("dictionary"))
+            values.update(store.get_all_typed("language"))
+            session.configure_features(CorrectionFeatures.from_mapping(values))
             created = DemoSession(
                 session_id=session_id,
                 preference_store=store,
@@ -162,6 +175,10 @@ class SessionPool:
             )
             self._sessions[session_id] = created
             return created, True
+
+    def use(self, visitor: DemoSession) -> None:
+        """Point the shared context checker's second opinion at this visitor's engine."""
+        self._local_ai.set_context_judge(visitor.engine.swap_margin)
 
     def _evict_locked(self) -> None:
         now = time.monotonic()
@@ -219,7 +236,10 @@ class EngineHost:
             resource_manager.set_enabled_domain_packs(set(domain_packs))
         self.resource_manager = resource_manager
         if snippet_engine is None:
-            snippet_engine = SnippetEngine()
+            snippet_engine = SnippetEngine(
+                case_matching=bool(settings_schema.default_for("snippet_case_matching")),
+                prefix=str(settings_schema.default_for("snippet_prefix")),
+            )
             for trigger, expansion in snippets:
                 snippet_engine.add_snippet(trigger, expansion)
         self.snippet_engine = snippet_engine
@@ -327,6 +347,13 @@ class EngineHost:
             if created:
                 for word in _clean_words(payload.get("words")):
                     store.add_custom_word(word)
+            self.pool.use(visitor)
+            locale = payload.get("locale")
+            if isinstance(locale, str) and locale[:35] != visitor.locale:
+                visitor.locale = locale[:35]
+                region = region_for_locale_tag(visitor.locale)
+                store.set_resolved_region(region)
+                sess.set_active_region(region)
 
             if route == "dictionary":
                 return 200, _dictionary(store)
@@ -351,6 +378,12 @@ class EngineHost:
                     sess.issues.dismiss(raw_id)
                 return 200, self.telemetry(sess, session_new=created)
 
+            raw_seq = payload.get("seq")
+            seq = raw_seq if isinstance(raw_seq, int) and not isinstance(raw_seq, bool) else None
+            stale = seq is not None and not created and (visitor.seq is None or seq != visitor.seq + 1)
+            if seq is not None:
+                visitor.seq = seq
+
             if route == "reset":
                 sess.reset_all_state()
                 sess.issues.clear()
@@ -371,19 +404,34 @@ class EngineHost:
             keys = _clean_keys(payload)
             if not keys:
                 return 400, {"ok": False, "error": "no key"}
-            if created:
-                sess.prime_from_text(
-                    _clean_text(payload.get("text")),
-                    typed_at_ms=_previous_key_time(payload, keys[-1]),
-                )
-            results = [self._handle_key(sess, k, created and i == 0) for i, k in enumerate(keys)]
+            text = _clean_text(payload.get("text"))
+            rebuilt = created or stale
+            if stale:
+                for word in _clean_words(payload.get("words")):
+                    store.add_custom_word(word)
+            if payload.get("resync") is True:
+                sess.resync_from_caret(text)
+                sess.refresh_prediction()
+            elif rebuilt:
+                sess.prime_from_text(text, typed_at_ms=_previous_key_time(payload, keys[-1]))
+                sess.refresh_prediction()
+            compact = payload.get("compact") is True
+            results = [self._handle_key(sess, k, rebuilt and i == 0, compact=compact) for i, k in enumerate(keys)]
             body = dict(results[-1])
+            if compact:
+                state = self.telemetry(sess)
+                body["prediction"] = state["prediction"]
+                body["issues"] = state["issues"]
             body["results"] = results
-            body["session_new"] = created
+            body["session_new"] = rebuilt
             return 200, body
 
-    def _handle_key(self, sess: InputSessionManager, key: _Key, session_new: bool) -> dict[str, Any]:
+    def _handle_key(
+        self, sess: InputSessionManager, key: _Key, session_new: bool, *, compact: bool = False
+    ) -> dict[str, Any]:
         t0 = time.perf_counter()
+        if key.accept is not None and not sess.offer_prediction(*key.accept):
+            sess.drop_prediction()
         outcome = sess.handle_key_event(
             KeyEvent(key_name=key.key_name, char=key.char, timestamp_ms=key.timestamp_ms),
             suppress_delimiter_on_replace=True,
@@ -398,11 +446,20 @@ class EngineHost:
                 "original_full": p.original_full,
                 "target_full": p.target_full,
             }
+        reason = outcome.decision.reason.value if outcome.decision else outcome.reason_tag
+        if compact:
+            return {
+                "action": outcome.action.value,
+                "plan": plan,
+                "reason": reason,
+                "reverted_word": outcome.reverted_word,
+                "latency_ms": round(elapsed_ms, 2),
+            }
         return self.telemetry(
             sess,
             action=outcome.action.value,
             plan=plan,
-            reason=outcome.decision.reason.value if outcome.decision else outcome.reason_tag,
+            reason=reason,
             reverted=outcome.reverted_word,
             latency_ms=elapsed_ms,
             session_new=session_new,
@@ -418,6 +475,7 @@ class _Key:
     char: str
     timestamp_ms: float
     page_t: float | None = None  # the page's own clock reading, if it sent one
+    accept: tuple[str, str, str] | None = None  # the suggestion the visitor accepted
 
 
 def _page_time(value: object) -> float | None:
@@ -448,9 +506,22 @@ def _clean_keys(payload: dict[str, Any]) -> list[_Key]:
                 char=str(item.get("char", ""))[:1],
                 timestamp_ms=ts,
                 page_t=t,
+                accept=_clean_accept(item.get("accept")),
             )
         )
     return out
+
+
+def _clean_accept(value: object) -> tuple[str, str, str] | None:
+    if not isinstance(value, dict):
+        return None
+    parts = [value.get(k) for k in ("mode", "display_text", "full_word")]
+    if not all(isinstance(p, str) and 0 < len(p) <= 80 for p in parts):
+        return None
+    mode, display, full = (str(p) for p in parts)
+    if any(ch in display + full for ch in "\n\r\t"):
+        return None
+    return mode, display, full
 
 
 def _previous_key_time(payload: dict[str, Any], last_key: _Key) -> float | None:

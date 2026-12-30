@@ -30,7 +30,14 @@ Page {
     property bool held: false
     property bool userPaused: false
     readonly property bool atEnd: cardList.length > 0 && cardIndex >= cardList.length - 1 && elapsed >= cardMs
-    readonly property bool cardShown: cardImage.status === Image.Ready
+    // Animated unless Windows animations are off; if a card cannot be animated it shows as a picture.
+    readonly property bool animated: bridge.wrappedMotion && stage.attached && bridge.wrappedStage !== "failed"
+    readonly property bool cardShown: animated ? bridge.wrappedStage === "ready" : cardImage.status === Image.Ready
+    readonly property string stageKey: cardList.length > 0 ? year + "/" + String(current.id || "") + "/" + shape + "/" + name : ""
+    property int lastIndex: -1
+    property string lastDeck: ""
+    // Before the show can start (the window is in the background), show the finished card.
+    readonly property real stageMs: elapsed === 0 && !userPaused && !held && Qt.application.state !== Qt.ApplicationActive ? cardMs : elapsed
     readonly property bool playing: cardList.length > 0 && page.visible && Qt.application.state === Qt.ApplicationActive
                                     && !held && !userPaused && !atEnd && cardShown
                                     && !(page.Window.window && page.Window.window.showReveal === true)
@@ -45,17 +52,19 @@ Page {
     property double nowMs: Date.now()
     readonly property double unlockMs: sealed.unlocks_at ? Date.parse(String(sealed.unlocks_at)) : NaN
 
-    // The one menu behind both Save and Share: this card, or the whole deck in the shown shape.
+    // The one menu behind both Save and Share: this card or the whole deck, as pictures or a video.
     component CardMenu: Menu {
         id: cardMenu
         property string shapeLabel: ""
+        property bool videos: false
         signal cardPicked()
         signal deckPicked()
+        signal videoPicked(bool deck)
         padding: 4
         background: Rectangle {
-            implicitWidth: 200
+            implicitWidth: 240
             radius: Theme.radiusSm
-            color: Theme.paper
+            color: Theme.surface
             border.color: Theme.lineStrong
         }
         delegate: MenuItem {
@@ -73,9 +82,42 @@ Page {
                 color: cardItem.highlighted ? Theme.paper2 : "transparent"
             }
         }
-        Action { text: "This card"; onTriggered: cardMenu.cardPicked() }
-        Action { text: "Whole deck (" + cardMenu.shapeLabel + ")"; onTriggered: cardMenu.deckPicked() }
+        Action { text: "This card as a picture"; onTriggered: cardMenu.cardPicked() }
+        Action { text: "Whole deck as pictures (" + cardMenu.shapeLabel + ")"; onTriggered: cardMenu.deckPicked() }
+        Component.onCompleted: {
+            if (!videos)
+                return
+            addAction(cardVideo)
+            addAction(deckVideo)
+        }
+        property Action cardVideo: Action { text: "This card as a video"; onTriggered: cardMenu.videoPicked(false) }
+        property Action deckVideo: Action { text: "Whole deck as a video (" + cardMenu.shapeLabel + ")"; onTriggered: cardMenu.videoPicked(true) }
     }
+
+    function playStage() {
+        if (!bridge.wrappedMotion || !stage.attached || !visible)
+            return
+        if (stageKey === "") {
+            bridge.playWrappedCard(0, "", "", "", "", 0)
+            return
+        }
+        var deck = year + "/" + shape + "/" + name
+        var dir = deck === lastDeck && lastIndex >= 0 && lastIndex !== cardIndex ? (cardIndex > lastIndex ? 1 : -1) : 0
+        lastIndex = cardIndex
+        lastDeck = deck
+        var next = cardIndex + 1 < cardList.length ? String(cardList[cardIndex + 1].id) : ""
+        bridge.playWrappedCard(year, String(current.id || ""), shape, name, next, dir)
+        stage.serial = bridge.seekWrappedCard(stageMs)
+    }
+    onStageKeyChanged: playStage()
+    onStageMsChanged: {
+        // About 30 frames a second is plenty for the cards.
+        if (animated && (stageMs < stage.shownMs || stageMs - stage.shownMs >= 30 || stageMs >= cardMs)) {
+            stage.shownMs = stageMs
+            stage.serial = bridge.seekWrappedCard(stageMs)
+        }
+    }
+    onCardShownChanged: if (animated && cardShown) stage.serial = bridge.seekWrappedCard(stageMs)
 
     function cardSource(i) {
         if (i < 0 || i >= cardList.length)
@@ -86,8 +128,12 @@ Page {
     function go(i) {
         if (cardList.length === 0)
             return
-        cardIndex = Math.max(0, Math.min(cardList.length - 1, i))
+        var target = Math.max(0, Math.min(cardList.length - 1, i))
+        var replay = target === cardIndex
+        cardIndex = target
         elapsed = 0
+        if (replay)
+            playStage()
     }
 
     function step(delta) {
@@ -137,6 +183,10 @@ Page {
             if (jobTotal === 1)
                 return "Saving the card…"
             return jobTotal > 0 ? "Saving " + jobDone + " of " + jobTotal + " images…" : "Getting ready to save…"
+        if (jobKind === "saveVideo" || jobKind === "shareVideo") {
+            var pct = jobTotal > 0 ? " " + Math.round(100 * jobDone / jobTotal) + "%" : ""
+            return (jobKind === "saveVideo" ? "Making the video…" : "Making the video to share…") + pct
+        }
         if (jobKind === "share")
             return jobTotal > 1 ? "Preparing " + jobDone + " of " + jobTotal + " images to share…" : "Preparing the card to share…"
         return "Copying the card…"
@@ -147,20 +197,20 @@ Page {
     onVisibleChanged: {
         if (visible) {
             viewer.forceActiveFocus()
+            playStage()
             return
         }
         // Coming back to Wrapped starts the show from the first card again.
         userPaused = false
         held = false
+        lastIndex = -1
         go(0)
     }
 
-    Timer {
-        interval: 50
-        repeat: true
+    FrameAnimation {
         running: page.playing
         onTriggered: {
-            page.elapsed += interval
+            page.elapsed += Math.min(100, frameTime * 1000)
             if (page.elapsed >= page.cardMs) {
                 if (page.cardIndex < page.cardList.length - 1)
                     page.go(page.cardIndex + 1)
@@ -186,7 +236,7 @@ Page {
             page.jobTotal = total
         }
         function onWrappedJobFinished(kind, ok, detail) {
-            if (kind === "save" && ok)
+            if ((kind === "save" || kind === "saveVideo") && ok)
                 page.lastFolder = detail
             page.jobDone = 0
             page.jobTotal = 0
@@ -281,6 +331,7 @@ Page {
                     id: shownImage
                     anchors.fill: parent
                     anchors.margins: 1
+                    visible: !page.animated
                     fillMode: Image.PreserveAspectFit
                     asynchronous: true
                     smooth: true
@@ -294,14 +345,33 @@ Page {
                     asynchronous: true
                     smooth: true
                     mipmap: true
-                    visible: status === Image.Ready
-                    source: page.cardSource(page.cardIndex)
+                    visible: !page.animated && status === Image.Ready
+                    source: page.animated ? "" : page.cardSource(page.cardIndex)
                     onStatusChanged: if (status === Image.Ready) shownImage.source = source
                 }
                 Image {
                     visible: false
                     asynchronous: true
-                    source: page.cardSource(page.cardIndex + 1)
+                    source: page.animated ? "" : page.cardSource(page.cardIndex + 1)
+                }
+                Image {
+                    id: stage
+                    anchors.fill: parent
+                    anchors.margins: 1
+                    visible: page.animated
+                    fillMode: Image.PreserveAspectFit
+                    cache: false
+                    smooth: true
+                    mipmap: true
+                    property bool attached: false
+                    property int serial: 0
+                    property real shownMs: 0
+                    source: serial > 0 ? "image://wrappedstage/" + serial : ""
+                    Component.onCompleted: {
+                        if (bridge.wrappedMotion)
+                            attached = bridge.attachWrappedStage()
+                        page.playStage()
+                    }
                 }
 
                 BusyIndicator {
@@ -370,8 +440,12 @@ Page {
                     id: saveMenu
                     y: saveButton.height + 4
                     shapeLabel: page.shapeLabel
+                    videos: bridge.wrappedVideoAvailable
                     onCardPicked: if (bridge.saveWrappedCard(page.year, String(page.current.id || ""), page.shape)) page.jobKind = "save"
                     onDeckPicked: if (bridge.saveWrappedDeck(page.year, page.shape)) page.jobKind = "save"
+                    onVideoPicked: function (deck) {
+                        if (bridge.saveWrappedVideo(page.year, deck ? "" : String(page.current.id || ""), page.shape)) page.jobKind = "saveVideo"
+                    }
                 }
             }
             SecondaryButton {
@@ -388,8 +462,12 @@ Page {
                     id: shareMenu
                     y: shareButton.height + 4
                     shapeLabel: page.shapeLabel
+                    videos: bridge.wrappedVideoAvailable
                     onCardPicked: if (bridge.shareWrappedCard(page.year, String(page.current.id || ""), page.shape)) page.jobKind = "share"
                     onDeckPicked: if (bridge.shareWrappedDeck(page.year, page.shape)) page.jobKind = "share"
+                    onVideoPicked: function (deck) {
+                        if (bridge.shareWrappedVideo(page.year, deck ? "" : String(page.current.id || ""), page.shape)) page.jobKind = "shareVideo"
+                    }
                 }
             }
             Text {

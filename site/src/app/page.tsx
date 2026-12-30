@@ -3,8 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { InteractiveSandbox } from "@/components/InteractiveSandbox";
 import { DownloadButton } from "@/components/DownloadButton";
-import { HeroFixes } from "@/components/HeroFixes";
-import { Check, Section, StatusBadge } from "@/components/Page";
+import { HeroFixes, HeroTab } from "@/components/HeroFixes";
+import { Check, FaqList, Section, StatusBadge, riseDelay, type FaqItem } from "@/components/Page";
 import { ArrowRightIcon, CheckIcon, GitHubIcon, PlayIcon } from "@/components/Icons";
 import {
   AVAILABLE_PLATFORMS,
@@ -94,7 +94,7 @@ const WRAPPED_CARDS = [
   { src: "/wrapped/recap.webp", alt: "Sample Wrapped recap card with words, speed and accuracy" },
 ];
 
-const FAQ: Array<{ q: string; a: React.ReactNode }> = [
+const FAQ: FaqItem[] = [
   {
     q: "Can Typen see what I type?",
     a: (
@@ -164,7 +164,7 @@ export default function HomePage() {
               href={RELEASE_PAGE_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="group inline-flex max-w-full items-center gap-2 rounded border border-line bg-paper-1 py-1.5 pl-3 pr-2.5 text-xs text-ink-muted transition-colors hover:border-ink-faint hover:text-ink"
+              className="rise group inline-flex max-w-full items-center gap-2 rounded border border-line bg-surface py-1.5 pl-3 pr-2.5 text-xs text-ink-muted transition-colors hover:border-ink-faint hover:text-ink"
             >
               <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" aria-hidden="true" />
               <span className="truncate">
@@ -174,20 +174,20 @@ export default function HomePage() {
               <ArrowRightIcon size={13} className="shrink-0 transition-transform group-hover:translate-x-0.5" />
             </a>
 
-            <h1 className="display mt-6 text-[2.5rem] leading-[1.04] sm:text-6xl xl:text-[4.25rem]">
+            <h1 className="rise display mt-6 text-[2.5rem] leading-[1.04] sm:text-6xl xl:text-[4.25rem]" style={riseDelay(1)}>
               Autocorrect for{" "}
-              <span className="typo line-through decoration-ink-faint decoration-[2px]" aria-hidden="true">
+              <span className="typo strike" aria-hidden="true">
                 evry
               </span>{" "}
               every app on your desktop.
             </h1>
-            <p className="prose-site mt-6 max-w-2xl text-base sm:mt-7 sm:text-xl">
+            <p className="rise prose-site mt-6 max-w-2xl text-base sm:mt-7 sm:text-xl" style={riseDelay(2)}>
               Typen fixes typos, grammar slips and punctuation as you type, in any app. It runs entirely on your
               computer and keeps up with every keystroke.
             </p>
 
             {/* Calls to action: download, demo, source. */}
-            <div className="mt-8 flex flex-wrap items-center gap-2.5 sm:mt-9 sm:gap-3">
+            <div className="rise mt-8 flex flex-wrap items-center gap-2.5 sm:mt-9 sm:gap-3" style={riseDelay(3)}>
               <DownloadButton className="w-full sm:w-auto" />
               <a
                 href="#demo"
@@ -208,7 +208,7 @@ export default function HomePage() {
               </a>
             </div>
 
-            <ul className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-ink-faint sm:text-[13px]">
+            <ul className="rise mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-ink-faint sm:text-[13px]" style={riseDelay(4)}>
               {[
                 "Free and open source",
                 "Works offline",
@@ -241,8 +241,8 @@ export default function HomePage() {
           </div>
 
           {/* Right column on desktop: Live Proofreader Specimen Panel */}
-          <div className="lg:col-span-5">
-            <div className="card overflow-hidden bg-paper-1/60">
+          <div className="rise lg:col-span-5" style={riseDelay(3)}>
+            <div className="card card-tint overflow-hidden">
               <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
                 <span className="eyebrow">Fixed as you type</span>
                 <span className="font-mono text-[11px] text-ink-faint">
@@ -250,12 +250,9 @@ export default function HomePage() {
                 </span>
               </div>
               <HeroFixes fixes={HERO_FIXES} />
-              <div className="flex items-center justify-between border-t border-line bg-paper px-5 py-3 text-xs text-ink-muted">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-line bg-surface px-5 py-3 text-xs text-ink-muted">
                 <span>Finish words with Tab</span>
-                <span className="font-mono">
-                  Thank <span className="text-ink-faint">you</span>{" "}
-                  <kbd className="kbd ml-1">Tab</kbd>
-                </span>
+                <HeroTab />
               </div>
             </div>
           </div>
@@ -276,7 +273,7 @@ export default function HomePage() {
       <Section index="02" title="Why it is different" aside="Built for speed, privacy and zero friction">
         <div className="grid gap-6 md:grid-cols-3">
           {PILLARS.map((p) => (
-            <div key={p.title} className="card p-6 sm:p-7">
+            <div key={p.title} className="card card-lift p-6 sm:p-7">
               <p className="eyebrow">{p.eyebrow}</p>
               <h3 className="mt-3 font-display text-xl text-ink">{p.title}</h3>
               <p className="mt-3 text-sm leading-relaxed text-ink-muted">{p.body}</p>
@@ -296,15 +293,24 @@ export default function HomePage() {
         }
       >
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {LAYERS.map(([name, body, example]) => (
-            <div key={name} className="card flex flex-col justify-between p-6">
-              <div>
-                <h3 className="font-display text-lg text-ink">{name}</h3>
-                <p className="mt-2.5 text-sm leading-relaxed text-ink-muted">{body}</p>
+          {LAYERS.map(([name, body, example]) => {
+            const [from, to] = example.split(" → ");
+            return (
+              <div key={name} className="fix-card card card-lift flex flex-col justify-between p-6">
+                <div>
+                  <h3 className="font-display text-lg text-ink">{name}</h3>
+                  <p className="mt-2.5 text-sm leading-relaxed text-ink-muted">{body}</p>
+                </div>
+                <p className="mt-5 flex flex-wrap items-baseline gap-x-2 border-t border-line pt-3 font-mono text-xs text-ink-faint">
+                  <span className="fix-from">{from}</span>
+                  <span aria-hidden="true" className="fix-arrow">
+                    →
+                  </span>
+                  <span className="fix-to">{to}</span>
+                </p>
               </div>
-              <p className="mt-5 border-t border-line pt-3 font-mono text-xs text-ink-faint">{example}</p>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </Section>
 
@@ -312,7 +318,7 @@ export default function HomePage() {
       <Section index="04" title="More than autocorrect" aside="All included, all on your computer">
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {EXTRAS.map((e) => (
-            <div key={e.title} className="card flex flex-col justify-between bg-paper-1 p-6">
+            <div key={e.title} className="card card-lift card-tint flex flex-col justify-between p-6">
               <div>
                 <h3 className="font-display text-lg text-ink">{e.title}</h3>
                 <p className="mt-2.5 text-sm leading-relaxed text-ink-muted">{e.body}</p>
@@ -343,21 +349,21 @@ export default function HomePage() {
         }
       >
         <div className="grid gap-6 md:grid-cols-3">
-          <div className="card p-6 sm:p-7">
+          <div className="card card-lift p-6 sm:p-7">
             <p className="eyebrow">In the background</p>
             <p className="mt-3 text-sm leading-relaxed text-ink-muted">
               Typen sits quietly in your tray and uses about 30–60 MB of memory. Pause or quit it any time. Password
               fields and apps you exclude are never touched.
             </p>
           </div>
-          <div className="card p-6 sm:p-7">
+          <div className="card card-lift p-6 sm:p-7">
             <p className="eyebrow">Settings when you need them</p>
             <p className="mt-3 text-sm leading-relaxed text-ink-muted">
               Choose your English variant, how eager corrections are, and what goes in your dictionary. Closing
               Settings frees its memory while Typen keeps working.
             </p>
           </div>
-          <div className="card p-6 sm:p-7">
+          <div className="card card-lift p-6 sm:p-7">
             <p className="eyebrow">Learns as you write</p>
             <p className="mt-3 text-sm leading-relaxed text-ink-muted">
               Typen picks up the words and phrases you use most, so its suggestions and corrections fit the way you
@@ -369,7 +375,7 @@ export default function HomePage() {
 
       {/* Typen Wrapped */}
       <Section index="06" title="Typen Wrapped" aside="A yearly recap that stays on your computer">
-        <div className="card grid grid-cols-1 gap-10 overflow-hidden p-6 sm:p-8 lg:grid-cols-12 lg:items-center">
+        <div className="card grid grid-cols-1 gap-10 p-6 sm:p-8 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-5">
             <h3 className="display text-2xl sm:text-3xl">Your year in words</h3>
             <p className="mt-4 text-sm leading-relaxed text-ink-muted">
@@ -388,19 +394,21 @@ export default function HomePage() {
             </Link>
           </div>
           <figure className="lg:col-span-7">
-            <div className="flex items-center justify-center gap-3 sm:gap-5">
+            <div className="wrapped-deck flex items-center justify-center gap-3 sm:gap-5">
               {WRAPPED_CARDS.map((c, i) => (
-                <Image
+                <div
                   key={c.src}
-                  src={c.src}
-                  alt={c.alt}
-                  width={540}
-                  height={960}
-                  sizes="(min-width: 1024px) 220px, 30vw"
-                  className={`h-auto w-0 min-w-0 max-w-[220px] flex-1 rounded-lg border border-line shadow-lg ${
-                    i === 1 ? "-translate-y-3" : "translate-y-3"
-                  }`}
-                />
+                  className={`wrapped-card w-0 min-w-0 max-w-[220px] flex-1 ${i === 1 ? "-translate-y-3" : "translate-y-3"}`}
+                >
+                  <Image
+                    src={c.src}
+                    alt={c.alt}
+                    width={540}
+                    height={960}
+                    sizes="(min-width: 1024px) 260px, 36vw"
+                    className="h-auto w-full rounded-lg border border-line shadow-lg"
+                  />
+                </div>
               ))}
             </div>
             <figcaption className="mt-8 text-center text-xs text-ink-faint">Sample cards with made-up numbers</figcaption>
@@ -410,24 +418,12 @@ export default function HomePage() {
 
       {/* FAQ */}
       <Section id="faq" index="07" title="Questions">
-        <div className="card divide-y divide-line">
-          {FAQ.map((f) => (
-            <details key={f.q} className="group px-6 py-5 sm:px-8">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-display text-lg text-ink [&::-webkit-details-marker]:hidden">
-                {f.q}
-                <span aria-hidden="true" className="text-ink-faint transition-transform group-open:rotate-45">
-                  +
-                </span>
-              </summary>
-              <p className="mt-3 max-w-3xl text-sm leading-relaxed text-ink-muted">{f.a}</p>
-            </details>
-          ))}
-        </div>
+        <FaqList items={FAQ} />
       </Section>
 
       {/* Platform status and closing call to action */}
       <Section index="08" title="Get Typen">
-        <div className="card grid gap-8 bg-paper-1 p-6 sm:p-10 lg:grid-cols-12 lg:items-center">
+        <div className="card card-tint grid gap-8 p-6 sm:p-10 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-8">
             <h3 className="display text-2xl sm:text-4xl">Stop fixing your own typos.</h3>
             <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ink-muted">

@@ -523,6 +523,30 @@ class SQLitePreferenceStore:
         """The daemon resolved an AUTO region from the system locale; apply it without storing it."""
         self._overlay.set_active_region(region)
 
+    def migrate_prediction_offsets(self) -> None:
+        """
+        Once per install (3.8.0): the single suggestion offset is split in two. A saved offset
+        goes to the style the user had chosen; the pill's is rebased onto its new resting spot.
+        """
+        flag = "prediction_offsets_split_v1"
+        if self.get_setting(flag, "false") == "true":
+            return
+        shift = 40
+        style = self.get_setting("predictive_display_style", "inline")  # inline was the old default
+        if self.get_setting("predictive_offset_x", None) is not None and style == "pill":
+            self.set_typed("predictive_pill_offset_x", int(self.get_typed("predictive_offset_x")) + shift)
+            self.set_typed("predictive_offset_x", 0)
+        for profile in self.list_app_profiles():
+            over = profile.get("overrides")
+            if not isinstance(over, dict) or "predictive_offset_x" not in over:
+                continue
+            if over.get("predictive_display_style", style) != "pill":
+                continue
+            old = int(settings_schema.coerce("predictive_offset_x", over.pop("predictive_offset_x")))
+            over["predictive_pill_offset_x"] = settings_schema.coerce("predictive_pill_offset_x", old + shift)
+            self.save_app_profile(profile)
+        self.set_setting(flag, "true")
+
     def clear_all_preferences(self) -> None:
         """One-click privacy wipe of all local preferences and custom vocabulary."""
         with self._connect() as conn:
@@ -547,6 +571,7 @@ class SQLitePreferenceStore:
         self._note_db_mtime()
         self._overlay.clear_all()
         self._bump()
+        self.set_setting("prediction_offsets_split_v1", "true")
 
     def export_json(self) -> str:
         """Export user dictionary and preferences as portable JSON (Pro / Standard backup)."""

@@ -104,6 +104,7 @@ class SettingsController:
 
         self._ipc_client = LocalIPCClient(data_dir=self._data_dir, max_retries=1)
         self._prefs = SQLitePreferenceStore(self._data_dir / "preferences.sqlite3")
+        self._prefs.migrate_prediction_offsets()
         self._api_keys = ApiKeyManager(use_memory_backend=use_memory_keyring)
         self._usage_tracker = UsageTracker(self._data_dir / "ai_usage.sqlite3")
         self._spending = SpendingController(usage_tracker=self._usage_tracker)
@@ -463,13 +464,22 @@ class SettingsController:
         shapes: tuple[str, ...] | list[str] = ("story", "square"),
         progress: Callable[[int, int], None] | None = None,
         card_id: str | None = None,
+        video: bool = False,
     ) -> dict[str, Any]:
-        """Save the cards of a revealed year, or only `card_id`, as PNG. `progress(done, total)`."""
+        """Save the cards of a revealed year, or only `card_id`, as PNG, or as one MP4 per shape."""
         from typen.wrapped.cards import SHAPES
 
         shapes = tuple(s for s in shapes if s in SHAPES)
         base = Path(directory) if directory else _default_share_dir()
         out = base / f"Typen Wrapped {int(year)}"
+        if video:
+            from typen.wrapped.video import export_video
+
+            report = self._wrapped_report(year)
+            clips: list[Path] = []
+            for shape in shapes if report is not None else ():
+                clips += export_video(report or {}, out, shape, progress, self._wrapped_name(), card_id)
+            return {"directory": str(out), "count": len(clips), "files": [str(f) for f in clips], "video": True}
         try:
             files = self._wrapped.export(
                 int(year),
@@ -496,12 +506,22 @@ class SettingsController:
                 return self._wrapped_render(spec, shape)
         return b""
 
+    def wrapped_card_spec(self, year: int, card_id: str) -> dict[str, Any] | None:
+        """One card's spec for the animated viewer. Refuses sealed years."""
+        from typen.wrapped.cards import card_specs
+
+        report = self._wrapped_report(year)
+        if report is None:
+            return None
+        return next((s for s in card_specs(report, self._wrapped_name()) if s["id"] == card_id), None)
+
     def wrapped_share_files(
         self,
         year: int,
         shape: str = "story",
         card_id: str | None = None,
         progress: Callable[[int, int], None] | None = None,
+        video: bool = False,
     ) -> list[Path]:
         """One card, or the whole deck in one shape, written to a scratch folder for the share sheet."""
         from typen.wrapped.cards import SHAPES, export_cards
@@ -511,11 +531,15 @@ class SettingsController:
             return []
         out = self._data_dir / "share" / f"wrapped-{int(year)}"
         out.mkdir(parents=True, exist_ok=True)
-        for old in out.glob("*.png"):
+        for old in [*out.glob("*.png"), *out.glob("*.mp4")]:
             try:
                 old.unlink()
             except OSError:
                 pass
+        if video:
+            from typen.wrapped.video import export_video
+
+            return export_video(report, out, shape, progress, self._wrapped_name(), card_id)
         return export_cards(
             report, out, (shape,), progress=progress, render=self._wrapped_render,
             name=self._wrapped_name(), card_id=card_id,

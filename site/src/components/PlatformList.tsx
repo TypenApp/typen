@@ -29,7 +29,7 @@ export function PlatformList({ blocks }: { blocks: { id: PlatformId; node: React
         </div>
       )}
       {platform === "mobile" && (
-        <div className="card bg-paper-1 p-5 text-sm leading-relaxed" role="status">
+        <div className="card card-tint p-5 text-sm leading-relaxed" role="status">
           <p className="font-display text-lg text-ink">Typen runs on desktop</p>
           <p className="mt-1 text-ink-muted">Open typen.org/download on your computer to install it.</p>
         </div>

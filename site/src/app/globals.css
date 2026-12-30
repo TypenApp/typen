@@ -5,8 +5,8 @@
 /*
   Typen — site styles.
   Tokens live in tailwind.config.ts and resolve to the RGB channel variables
-  below. Light theme: black text on white paper. Dark theme: the same two
-  colours, reversed, chosen by the device (`prefers-color-scheme`) with no
+  below. Light theme: soft charcoal text on warm off-white paper with white
+  cards. Dark theme: white on black, chosen by the device (`prefers-color-scheme`) with no
   toggle or stored choice. This file holds the few primitives every
   page shares, so the visual grammar is identical everywhere: one container,
   one card, two buttons, one eyebrow, one squiggle.
@@ -14,23 +14,30 @@
 
 :root {
   color-scheme: light;
-  --ink: 0 0 0;
-  --ink-1: 10 10 10;
-  --ink-2: 23 23 23;
-  --ink-3: 38 38 38;
-  --ink-muted: 89 89 89;
-  --ink-faint: 138 138 138;
-  --paper: 255 255 255;
-  --paper-1: 250 250 250;
-  --paper-2: 244 244 244;
-  --paper-3: 236 236 236;
-  --line: 228 228 228;
-  --line-strong: 201 201 201;
-  --proof: 229 52 26;
-  --proof-strong: 196 42 18;
-  --proof-soft: 253 236 232;
+  --ink: 43 39 35;
+  --ink-1: 51 46 41;
+  --ink-2: 61 55 49;
+  --ink-3: 74 67 60;
+  --ink-muted: 107 99 90;
+  --ink-faint: 143 134 123;
+  --paper: 247 243 236;
+  --paper-1: 250 247 241;
+  --paper-2: 239 233 223;
+  --paper-3: 230 223 211;
+  --line: 231 224 213;
+  --line-strong: 207 197 183;
+  --proof: 217 70 42;
+  --proof-strong: 184 58 33;
+  --proof-soft: 251 234 227;
+  --surface: 255 255 255;
+  --tint: 255 253 249;
+  --card-shadow: 0 1px 2px rgb(74 58 40 / 0.05), 0 8px 24px -14px rgb(74 58 40 / 0.18);
+  --card-shadow-lift: 0 2px 4px rgb(74 58 40 / 0.06), 0 18px 36px -16px rgb(74 58 40 / 0.28);
+  --nav-shadow: 0 10px 30px -14px rgb(74 58 40 / 0.3);
+  --secondary-line: var(--line-strong);
+  --secondary-bg: rgb(var(--surface));
   /* The proofreader's squiggle, drawn as an SVG so it scales with the font. */
-  --squiggle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='4' viewBox='0 0 12 4'%3E%3Cpath d='M0 3 Q1.5 1 3 3 T6 3 T9 3 T12 3' fill='none' stroke='%23e5341a' stroke-width='1.3'/%3E%3C/svg%3E");
+  --squiggle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='4' viewBox='0 0 12 4'%3E%3Cpath d='M0 3 Q1.5 1 3 3 T6 3 T9 3 T12 3' fill='none' stroke='%23d9462a' stroke-width='1.3'/%3E%3C/svg%3E");
 }
 
 @media (prefers-color-scheme: dark) {
@@ -51,6 +58,13 @@
   --proof: 255 90 60;
   --proof-strong: 255 123 97;
   --proof-soft: 42 18 12;
+  --surface: 0 0 0;
+  --tint: 10 10 10;
+  --card-shadow: 0 0 0 0 transparent;
+  --card-shadow-lift: 0 0 0 0 transparent;
+  --nav-shadow: 0 8px 30px -12px rgb(255 255 255 / 0.25);
+  --secondary-line: var(--ink);
+  --secondary-bg: transparent;
   --squiggle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='4' viewBox='0 0 12 4'%3E%3Cpath d='M0 3 Q1.5 1 3 3 T6 3 T9 3 T12 3' fill='none' stroke='%23ff5a3c' stroke-width='1.3'/%3E%3C/svg%3E");
   }
 }
@@ -109,28 +123,38 @@ samp {
   }
 
   .card {
-    @apply rounded-lg border border-line bg-paper;
+    @apply rounded-lg border border-line bg-surface;
+    box-shadow: var(--card-shadow);
+  }
+  .card-tint {
+    background-color: rgb(var(--tint));
   }
 
   .btn {
-    @apply inline-flex h-10 items-center justify-center gap-2 rounded px-4 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-proof focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex h-10 items-center justify-center gap-2 rounded px-4 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-proof focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
     @apply btn bg-ink text-paper hover:bg-ink-3;
   }
   .btn-secondary {
-    @apply btn border border-ink bg-transparent text-ink hover:bg-paper-2;
+    @apply btn border text-ink hover:bg-paper-2;
+    border-color: rgb(var(--secondary-line));
+    background-color: var(--secondary-bg);
   }
   .btn-ghost {
     @apply btn px-2 text-ink-muted hover:text-ink;
   }
   /* A square icon-only button: GitHub in the hero, social links in the footer. */
   .icon-btn {
-    @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded border border-line text-ink-muted transition-colors hover:border-ink-faint hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-proof focus-visible:ring-offset-2 focus-visible:ring-offset-paper;
+    @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded border border-line text-ink-muted hover:border-ink-faint hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-proof focus-visible:ring-offset-2 focus-visible:ring-offset-paper;
   }
 
   .link {
-    @apply text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-proof;
+    @apply text-ink underline decoration-line-strong underline-offset-4 hover:decoration-proof;
+    transition: text-decoration-color 200ms ease, text-underline-offset 200ms ease, color 200ms ease;
+  }
+  .link:hover {
+    text-underline-offset: 6px;
   }
 
   /* A word the engine would flag: muted text with the squiggle under it.
@@ -150,7 +174,7 @@ samp {
   }
 
   .field {
-    @apply w-full rounded border border-line bg-paper px-3 py-2 text-sm text-ink placeholder-ink-faint transition-colors focus:border-ink focus:outline-none disabled:opacity-60;
+    @apply w-full rounded border border-line bg-surface px-3 py-2 text-sm text-ink placeholder-ink-faint transition-colors focus:border-ink focus:outline-none disabled:opacity-60;
   }
 
   .kbd {
@@ -166,5 +190,294 @@ samp {
   }
   .prose-site strong {
     @apply font-medium text-ink;
+  }
+}
+
+/* --- Buttons ------------------------------------------------------------- */
+.btn-primary,
+.btn-secondary,
+.btn-ghost,
+.icon-btn {
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    translate 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    scale 120ms ease,
+    box-shadow 180ms ease;
+}
+@media (hover: hover) {
+  .btn-primary:not(:disabled):hover,
+  .btn-secondary:not(:disabled):hover,
+  .icon-btn:hover {
+    translate: 0 -1px;
+  }
+}
+.btn-primary:not(:disabled):active,
+.btn-secondary:not(:disabled):active,
+.btn-ghost:not(:disabled):active,
+.icon-btn:active {
+  scale: 0.97;
+}
+
+/* --- Top bar ------------------------------------------------------------- */
+.nav-bar {
+  margin-inline: -1px;
+  border: 1px solid transparent;
+  background-color: rgb(var(--paper) / 0);
+  box-shadow: 0 0 0 0 transparent;
+  transition:
+    background-color 320ms ease,
+    border-color 320ms ease,
+    box-shadow 320ms ease,
+    margin 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    backdrop-filter 320ms ease;
+}
+.nav-row {
+  padding-inline: 0;
+  transition: padding 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.nav-bar[data-lifted] {
+  margin-inline: 0;
+  border-color: rgb(var(--line));
+  background-color: rgb(var(--paper) / 0.8);
+  box-shadow: var(--nav-shadow);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+}
+.nav-bar[data-lifted] .nav-row {
+  padding-left: 0.875rem;
+  padding-right: 0.5rem;
+}
+@media (min-width: 640px) {
+  .nav-bar[data-lifted] .nav-row {
+    padding-left: 1.25rem;
+    padding-right: 0.625rem;
+  }
+}
+.nav-menu {
+  animation: drop 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* --- Prediction pill ----------------------------------------------------- */
+.predict-pill {
+  display: inline-flex;
+  max-width: 216px;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid rgb(var(--line-strong));
+  border-radius: 999px;
+  background: rgb(var(--surface));
+  padding: 3px 8px 3px 10px;
+  color: rgb(var(--ink));
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.12);
+  animation: pill-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@media (prefers-color-scheme: dark) {
+  .predict-pill {
+    border-color: rgb(255 255 255 / 0.27);
+    background: rgb(20 22 27);
+  }
+}
+.predict-pill-sm {
+  font-size: 12px;
+  padding: 2px 6px 2px 8px;
+}
+.predict-key {
+  flex-shrink: 0;
+  border: 1px solid rgb(var(--line-strong));
+  border-radius: 4px;
+  padding: 0 4px;
+  color: rgb(var(--ink-muted));
+  font-size: 0.72em;
+  transition: background-color 120ms ease, color 120ms ease, scale 120ms ease;
+}
+.predict-key-down {
+  background: rgb(var(--ink));
+  color: rgb(var(--paper));
+  scale: 0.9;
+}
+
+/* --- Entrances and reveals ----------------------------------------------- */
+.rise {
+  animation: rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--rise-delay, 0ms) backwards;
+}
+[data-reveal="wait"] {
+  opacity: 0;
+  transform: translateY(18px);
+}
+[data-reveal="in"] {
+  animation: rise 650ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--reveal-delay, 0ms) backwards;
+}
+
+.strike {
+  position: relative;
+  display: inline-block;
+}
+.strike::after {
+  content: "";
+  position: absolute;
+  left: -0.04em;
+  right: -0.04em;
+  top: 54%;
+  height: 2px;
+  background: rgb(var(--ink-faint));
+  transform-origin: left center;
+  animation: strike 450ms cubic-bezier(0.6, 0, 0.2, 1) 650ms backwards;
+}
+
+/* --- Hover --------------------------------------------------------------- */
+.card-lift {
+  transition:
+    translate 260ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 260ms ease,
+    border-color 260ms ease;
+}
+@media (hover: hover) {
+  .card-lift:hover {
+    translate: 0 -4px;
+    border-color: rgb(var(--line-strong));
+    box-shadow: var(--card-shadow-lift);
+  }
+}
+
+.fix-from,
+.fix-arrow,
+.fix-to {
+  display: inline-block;
+  transition: color 200ms ease;
+}
+@media (hover: hover) {
+  .fix-card:hover .fix-from {
+    color: rgb(var(--ink-muted));
+    background-image: var(--squiggle);
+    background-repeat: repeat-x;
+    background-position: 0 100%;
+    animation: fade-down 300ms ease both;
+  }
+  .fix-card:hover .fix-arrow {
+    color: rgb(var(--proof));
+    animation: nudge 450ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .fix-card:hover .fix-to {
+    color: rgb(var(--ink));
+    animation: fix-in 450ms cubic-bezier(0.2, 0.8, 0.2, 1) 120ms both;
+  }
+}
+
+.wrapped-card {
+  position: relative;
+  z-index: 0;
+}
+.wrapped-card img {
+  transition:
+    transform 420ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 420ms ease,
+    filter 420ms ease;
+}
+@media (hover: hover) {
+  .wrapped-card:hover {
+    z-index: 2;
+  }
+  .wrapped-card:hover img {
+    transform: translateY(-10px) scale(1.18);
+    box-shadow: 0 28px 50px -18px rgb(0 0 0 / 0.45);
+  }
+  .wrapped-deck:hover .wrapped-card:not(:hover) img {
+    filter: saturate(0.85) brightness(0.94);
+  }
+}
+
+/* --- FAQ ----------------------------------------------------------------- */
+.faq {
+  interpolate-size: allow-keywords;
+}
+.faq::details-content {
+  block-size: 0;
+  overflow: clip;
+  transition:
+    block-size 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    content-visibility 320ms allow-discrete;
+}
+.faq[open]::details-content {
+  block-size: auto;
+}
+.faq[open] .faq-answer {
+  animation: fix-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@keyframes pill-in {
+  from {
+    opacity: 0;
+    transform: translateX(-4px) scale(0.96);
+  }
+}
+@keyframes strike {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes fix-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.3em);
+  }
+}
+@keyframes fade-down {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.7;
+  }
+}
+@keyframes nudge {
+  50% {
+    transform: translateX(3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .faq::details-content {
+    transition: none;
+  }
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .card-lift:hover,
+  .btn-primary:hover,
+  .btn-secondary:hover,
+  .icon-btn:hover {
+    translate: none !important;
   }
 }

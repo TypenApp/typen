@@ -38,7 +38,7 @@ export function HeroFixes({ fixes }: { fixes: Array<[string, string, string]> })
           <li
             key={from}
             className={`relative flex items-center justify-between gap-4 px-5 py-3.5 transition-colors duration-500 ${
-              on ? "bg-paper" : ""
+              on ? "bg-surface" : ""
             }`}
           >
             <span
@@ -58,7 +58,7 @@ export function HeroFixes({ fixes }: { fixes: Array<[string, string, string]> })
             </span>
             <span
               className={`shrink-0 rounded border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider transition-colors duration-500 ${
-                on ? "border-proof/50 text-proof" : "border-line bg-paper text-ink-faint"
+                on ? "border-proof/50 text-proof" : "border-line bg-surface text-ink-faint"
               }`}
             >
               {tag}
@@ -67,5 +67,57 @@ export function HeroFixes({ fixes }: { fixes: Array<[string, string, string]> })
         );
       })}
     </ul>
+  );
+}
+
+const TAB_EXAMPLES: Array<[string, string]> = [
+  ["Thank ", "you"],
+  ["See you ", "tomorrow"],
+  ["univer", "sity"],
+];
+
+/** The hero's Tab example: a suggestion pill appears, Tab is pressed and the word lands. */
+export function HeroTab() {
+  const [step, setStep] = useState({ i: 0, phase: 0 });
+
+  useEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let timer: number | undefined;
+    const run = (i: number, phase: number) => {
+      setStep({ i, phase });
+      const wait = [1500, 260, 1300][phase];
+      timer = window.setTimeout(
+        () => (phase < 2 ? run(i, phase + 1) : run((i + 1) % TAB_EXAMPLES.length, 0)),
+        wait,
+      );
+    };
+    const sync = () => {
+      window.clearTimeout(timer);
+      if (motion.matches) setStep({ i: 0, phase: 0 });
+      else run(0, 0);
+    };
+    sync();
+    motion.addEventListener("change", sync);
+    return () => {
+      window.clearTimeout(timer);
+      motion.removeEventListener("change", sync);
+    };
+  }, []);
+
+  const [typed, word] = TAB_EXAMPLES[step.i];
+  return (
+    <span className="flex h-7 items-center whitespace-pre font-mono">
+      <span className="sr-only">Thank you, accepted with Tab</span>
+      <span aria-hidden="true" className="text-ink">
+        {typed}
+        {step.phase === 2 && <span className="inline-block animate-fix">{word}</span>}
+      </span>
+      {step.phase < 2 && (
+        <span key={step.i} aria-hidden="true" className="predict-pill predict-pill-sm ml-2.5">
+          <span className="font-semibold">{word}</span>
+          <span className={`predict-key ${step.phase === 1 ? "predict-key-down" : ""}`}>Tab</span>
+        </span>
+      )}
+    </span>
   );
 }

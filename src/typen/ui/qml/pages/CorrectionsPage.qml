@@ -18,14 +18,14 @@ Page {
 
     Card {
         SectionTitle { title: "Predictive typing" }
-        ToggleRow { key: "enable_predictive_tab"; label: "Inline placeholder suggestions"; description: "Show muted completions and next-word predictions right on the typing line." }
+        ToggleRow { key: "enable_predictive_tab"; label: "Word suggestions"; description: "Show completions and next-word predictions on the typing line." }
         ChoiceRow {
             key: "predictive_display_style"; label: "Display style"; indent: true
             enabled: s.enable_predictive_tab === true
-            description: "In-line draws frameless ghost text directly at the cursor (and falls back to a word pill ahead of the cursor when an app hides caret geometry)."
+            description: "The word pill sits just ahead of the cursor. In-line draws frameless ghost text at the cursor and uses the pill when an app hides where the cursor is."
             options: [
-                { value: "inline", label: "In-line ghost" },
-                { value: "pill", label: "Word pill ahead" }
+                { value: "pill", label: "Word pill ahead" },
+                { value: "inline", label: "In-line ghost" }
             ]
         }
         ChoiceRow {
@@ -33,8 +33,8 @@ Page {
             enabled: s.enable_predictive_tab === true
             description: "Which key inserts the whole suggestion. A double space only accepts while a suggestion is showing; otherwise it still adds a full stop. Ctrl + → always takes one word of a phrase."
             options: [
-                { value: "tab_space", label: "Tab or double space" },
                 { value: "tab", label: "Tab only" },
+                { value: "tab_space", label: "Tab or double space" },
                 { value: "both", label: "Tab or Right →" }
             ]
         }
@@ -51,9 +51,20 @@ Page {
             formatter: function (v) { return Math.round(v) + "%" }
         }
         SliderRow {
-            key: "predictive_offset_x"; label: "Horizontal placement (X-axis)"; from: -60; to: 120; step: 2; indent: true
+            visible: s.predictive_display_style !== "inline"
+            key: "predictive_pill_offset_x"; label: "Word pill placement (X-axis)"; from: -60; to: 160; step: 2; indent: true
             enabled: s.enable_predictive_tab === true
-            description: "Shift the inline ghost text or word pill left (−) or right (+) relative to the cursor."
+            description: "Shift the word pill left (−) or right (+) relative to the cursor."
+            formatter: function (v) {
+                var n = Math.round(v)
+                return n > 0 ? ("+" + n + " px") : (n + " px")
+            }
+        }
+        SliderRow {
+            visible: s.predictive_display_style === "inline"
+            key: "predictive_offset_x"; label: "In-line ghost placement (X-axis)"; from: -60; to: 120; step: 2; indent: true
+            enabled: s.enable_predictive_tab === true
+            description: "Shift the in-line ghost text left (−) or right (+) relative to the cursor."
             formatter: function (v) {
                 var n = Math.round(v)
                 return n > 0 ? ("+" + n + " px") : (n + " px")

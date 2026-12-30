@@ -12,7 +12,7 @@ Rectangle {
     implicitWidth: 170
     implicitHeight: Theme.controlHeight
     radius: Theme.radiusSm
-    color: capturing ? Theme.proofSoft : Theme.paper
+    color: capturing ? Theme.proofSoft : Theme.field
     border.color: capturing ? Theme.proof : Theme.line
     border.width: 1
 

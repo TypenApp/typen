@@ -22,7 +22,9 @@ def rm() -> Any:
 
 @pytest.fixture()
 def session(rm: ResourceManager) -> InputSessionManager:
-    return InputSessionManager(engine=TypenEngine(rm), adaptive_lm=AdaptivePersonalLM())
+    manager = InputSessionManager(engine=TypenEngine(rm), adaptive_lm=AdaptivePersonalLM())
+    manager.configure_features(predictive_accept_key="tab_space")
+    return manager
 
 
 def _type(session: InputSessionManager, text: str, t0: float = 0.0, gap: float = 40.0) -> float:

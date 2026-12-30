@@ -14,6 +14,23 @@ Each release is tagged `vMAJOR.MINOR.PATCH` and published on
 Releases up to 2.1.0 were published as `-beta` pre-releases; from 3.0.0 on, every release is a plain
 `MAJOR.MINOR.PATCH` version.
 
+## [3.8.0] - 2026-12-30
+
+### Added
+- **Wrapped cards are animated.** Each card now comes to life: headlines slide in, numbers count up, tiles drop into place, bars grow and lists appear one by one, while the background drifts. Cards wipe into one another, pausing holds the animation where it is, and every card settles on the same picture as before. If you have turned animations off in Windows, the cards stay still.
+- **Save or share Wrapped as a video.** Save and Share now offer a video alongside the usual pictures. Pick this card for a short clip, or the whole deck for one video that plays through your year.
+- **Separate placement for the word pill and the in-line ghost.** Each suggestion style now remembers its own horizontal position.
+
+### Changed
+- **New defaults for suggestions.** Suggestions now appear as a word pill just ahead of the cursor, are accepted with Tab, and use 95% text size. The pill's resting spot is closer to the cursor, and a position you had set for it is kept.
+- **A warmer light theme.** The light theme now uses an off-white background, soft charcoal text and white cards with gentle shadows. Dark mode is unchanged.
+- **Softer in-line ghost text.** The in-line ghost uses a lighter weight and a softer grey.
+- **A livelier website.** The top bar lifts as you scroll, sections fade in, cards respond when you hover over them, and the questions on the Donate page open like the ones on the homepage.
+
+### Fixed
+- **The in-line ghost stays in-line after Tab.** Accepting a suggestion no longer turns the next one into a pill.
+- **The website demo corrects reliably.** Corrections land where you are typing, including in the middle of the text, Backspace responds at once, and the demo uses the same settings as the app.
+
 ## [3.7.1] - 2026-12-29
 
 ### Fixed
